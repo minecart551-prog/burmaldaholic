@@ -5,7 +5,7 @@ import dev.nezo.burmaldaholic.client.pvp.PvpScreens;
 import dev.nezo.burmaldaholic.client.pvp.kit.KitButton;
 import dev.nezo.burmaldaholic.client.pvp.kit.PvpDraw;
 import dev.nezo.burmaldaholic.pvp.logic.Taunts;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -54,7 +54,7 @@ final class PvpTauntScreen extends PvpScreen {
 	@Override
 	public void onClose() {
 		if (minecraft != null) {
-			minecraft.gui.setScreen(parent);
+			minecraft.setScreen(parent);
 		}
 	}
 }

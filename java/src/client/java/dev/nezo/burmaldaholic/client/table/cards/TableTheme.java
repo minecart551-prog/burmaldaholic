@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.client.table.cards;
 import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.client.fx.FxSprites;
 import dev.nezo.burmaldaholic.client.ui.CasinoTheme;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -83,16 +83,16 @@ public enum TableTheme {
 		return CardGfx.alpha(print, alpha);
 	}
 
-	public Identifier backdrop() {
+	public ResourceLocation backdrop() {
 		return Burmaldaholic.id("textures/gui/core/cards/backdrop_" + id + ".png");
 	}
 
-	public Identifier table(Shape shape, boolean compact) {
+	public ResourceLocation table(Shape shape, boolean compact) {
 		return Burmaldaholic.id("textures/gui/core/cards/table_" + shape.id + "_" + id + (compact ? "_compact" : "") + ".png");
 	}
 
 	/** A themed sprite: {@code cards/<group>/<name>_<theme>}. */
-	public Identifier themed(String groupAndName) {
+	public ResourceLocation themed(String groupAndName) {
 		return FxSprites.sprite("cards/" + groupAndName + "_" + id);
 	}
 

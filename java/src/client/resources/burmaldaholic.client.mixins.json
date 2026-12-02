@@ -1,0 +1,26 @@
+{
+	"required": true,
+	"package": "dev.nezo.burmaldaholic.core.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"refmap": "client-burmaldaholic-refmap.json",
+	"mixins": [],
+	"client": [
+		"client.GridLayoutTabAccessor",
+		"client.AbstractWidgetAccessor",
+		"client.BossHealthOverlayAccessor",
+		"client.CreateWorldGameTabMixin",
+		"client.CreateWorldScreenMixin",
+		"client.HudV2Mixin",
+		"client.MouseHandlerFitMixin",
+		"client.SetTimeNetLagMixin",
+		"client.ToastManagerV2Mixin",
+		"client.WorldCreationUiStateMixin"
+	],
+	"server": [],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

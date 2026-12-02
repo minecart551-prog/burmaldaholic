@@ -32,22 +32,22 @@ public final class ExtrasClientModule implements CasinoClientModule {
 			dev.nezo.burmaldaholic.games.extras.present.LocalBets.clear();
 			PlinkoScreen.clearSession();
 		});
-		ClientPlayNetworking.registerGlobalReceiver(ExtrasScreenPayload.TYPE, (payload, context) -> accept(context.client(), payload));
-		ClientPlayNetworking.registerGlobalReceiver(ExtrasErrorPayload.TYPE, (payload, context) -> {
-			if (context.client().gui.screen() instanceof ExtrasSceneScreen<?> screen) {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(ExtrasScreenPayload.TYPE, (payload, context) -> accept(context.client(), payload));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(ExtrasErrorPayload.TYPE, (payload, context) -> {
+			if (context.client().screen instanceof ExtrasSceneScreen<?> screen) {
 				screen.showError(payload.message());
 			}
 		});
 	}
 
 	private static void accept(Minecraft client, ExtrasScreenPayload payload) {
-		Screen current = client.gui.screen();
+		Screen current = client.screen;
 		String screen = payload.screen();
 		CompoundTag state = payload.state();
 		if (screen.equals("duel_invite")) {
 			// Never interrupt another screen (combat, inventory...): chat + the dice screen list the challenge.
 			if (current == null) {
-				client.gui.setScreen(new DuelInviteScreen(state));
+				client.setScreen(new DuelInviteScreen(state));
 			}
 			return;
 		}
@@ -65,7 +65,7 @@ public final class ExtrasClientModule implements CasinoClientModule {
 			default -> null;
 		};
 		if (next != null) {
-			client.gui.setScreen(next);
+			client.setScreen(next);
 		}
 	}
 }

@@ -13,8 +13,8 @@ import dev.nezo.burmaldaholic.core.anim.motion.Streak;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.games.roulette.logic.RouletteSpin;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -36,8 +36,8 @@ final class RouletteWheelView {
 	/** Ball-path unit Rw on the 208 wheel (px) and on the 72 mini wheel. */
 	static final double RW_BIG = 92;
 	static final double RW_MINI = 31.4;
-	static final Identifier HEAD_208 = TableGfx.sheet("roulette/wheel_head_208");
-	private static final Identifier MINI_HEAD = TableGfx.sheet("roulette/wheel_mini_head");
+	static final ResourceLocation HEAD_208 = TableGfx.sheet("roulette/wheel_head_208");
+	private static final ResourceLocation MINI_HEAD = TableGfx.sheet("roulette/wheel_mini_head");
 	private static final int IVORY = 0xFFF4ECE0;
 
 	private RouletteWheelView() {}
@@ -134,7 +134,7 @@ final class RouletteWheelView {
 		if ((fade >>> 24) == 0) return;
 		double rot = drawnRotor(w.art, w.rotor);
 		// 1–2. shadow and bowl (static: on the art grid, snapped as a whole)
-		Identifier sh = shadowTex(w.art);
+		ResourceLocation sh = shadowTex(w.art);
 		if (sh != null) {
 			int size = shadowSize(w.art);
 			double q = w.art / 208.0;
@@ -159,7 +159,7 @@ final class RouletteWheelView {
 		if (w.badge >= 0) badge(g, font, w);
 	}
 
-	private static Identifier bowlTex(int art, TableTheme t) {
+	private static ResourceLocation bowlTex(int art, TableTheme t) {
 		return switch (art) {
 			case 72 -> TableGfx.sheet("roulette/wheel_mini_bowl_" + t.id);
 			case 104, 144 -> TableGfx.sheet("roulette/wheel_bowl_m" + art + "_" + t.id);
@@ -167,7 +167,7 @@ final class RouletteWheelView {
 		};
 	}
 
-	private static @Nullable Identifier shadowTex(int art) {
+	private static @Nullable ResourceLocation shadowTex(int art) {
 		return switch (art) {
 			case 104, 144 -> TableGfx.sheet("roulette/wheel_shadow_m" + art);
 			case 208 -> TableGfx.sheet("roulette/wheel_shadow");
@@ -209,7 +209,7 @@ final class RouletteWheelView {
 		}
 		int hs = w.art == 104 ? 76 : 105;
 		int f = headFrame(rot, HEAD_FRAMES);
-		Identifier sheet = TableGfx.sheet("roulette/wheel_head_m" + w.art);
+		ResourceLocation sheet = TableGfx.sheet("roulette/wheel_head_m" + w.art);
 		int rows = (HEAD_FRAMES + HEAD_COLS - 1) / HEAD_COLS;
 		SnapDraw.regionF(g, sheet, hs * HEAD_COLS, hs * rows, (f % HEAD_COLS) * hs, (f / HEAD_COLS) * hs, hs, hs, w.cx - hs / 2.0 * w.scale,
 			w.cy - hs / 2.0 * w.scale, fade, w.scale, w.k);

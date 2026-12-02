@@ -40,7 +40,7 @@ public final class ChaosFxNet {
 
 	/** True when this player's client draws the chaos FX itself. */
 	static boolean modded(ServerPlayer p) {
-		return ChaosFxPayload.TYPE != null && ServerPlayNetworking.canSend(p, ChaosFxPayload.TYPE);
+		return ChaosFxPayload.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(p, ChaosFxPayload.TYPE);
 	}
 
 	/** The intro of {@code event} for its target (tone sound, card, shake / vignette / veil). */
@@ -60,11 +60,11 @@ public final class ChaosFxNet {
 		double r2 = SPECTATORS * SPECTATORS;
 		for (ServerPlayer p : level.players()) {
 			if (p != target && p.distanceToSqr(center) > r2) continue;
-			if (modded(p)) ServerPlayNetworking.send(p, payload);
+			if (modded(p)) dev.nezo.burmaldaholic.core.network.Net.send(p, payload);
 			else if (fallback != null) fallback.accept(p);
 		}
 		if (target != null && target.level() != level) {
-			if (modded(target)) ServerPlayNetworking.send(target, payload);
+			if (modded(target)) dev.nezo.burmaldaholic.core.network.Net.send(target, payload);
 			else if (fallback != null) fallback.accept(target);
 		}
 	}

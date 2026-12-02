@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.client.ui;
 
 import dev.nezo.burmaldaholic.Burmaldaholic;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
@@ -20,20 +20,19 @@ public enum CasinoTheme {
 	VILLAGE("village", "textures/gui/core/cards/backdrop_village.png", 428, 240, 0xFFFFD640),
 	BASTION("bastion", "textures/gui/core/cards/backdrop_bastion.png", 428, 240, 0xFFFF6020),
 	END("end", "textures/gui/core/cards/backdrop_end.png", 428, 240, 0xFFD696FF),
-	LOBBY("lobby", "textures/gui/core/menu/lobby_backdrop.png", 400, 240, 0xFFFFD640),
-	LOAN("loan", "textures/gui/core/menu/loan_backdrop.png", 400, 240, 0xFFD83440);
+	LOBBY("lobby", "textures/gui/core/menu/lobby_backdrop.png", 400, 240, 0xFFFFD640);
 
 	public final String id;
 	/** Backdrop sheet (UV-blitted) and its size. */
-	public final Identifier backdrop;
+	public final ResourceLocation backdrop;
 	public final int backdropW;
 	public final int backdropH;
 	/** Celebration / highlight accent (ARGB). */
 	public final int accent;
 	/** Gold nine-slice frame (64², border 12, transparent centre): {@code burmaldaholic:core/ui/frame_<id>}. */
-	public final Identifier frame;
+	public final ResourceLocation frame;
 	/** Title banner nine-slice (48 × 24, border 10): {@code burmaldaholic:core/ui/banner_<id>}. */
-	public final Identifier banner;
+	public final ResourceLocation banner;
 
 	CasinoTheme(String id, String backdrop, int w, int h, int accent) {
 		this.id = id;

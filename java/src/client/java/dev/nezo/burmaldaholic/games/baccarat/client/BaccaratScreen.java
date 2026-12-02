@@ -44,13 +44,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Baccarat / chemin de fer, table UI v2 (REDESIGN.md §7.2, docs/architecture/ui-v2.md): the PLAYER (blue) and BANKER
@@ -87,34 +88,34 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 	// ---- state -------------------------------------------------------------------------------------------------------
 
 	private CompoundTag ch() {
-		return state().getCompoundOrEmpty("chemmy");
+		return Tags.compoundOrEmpty(state(), "chemmy");
 	}
 
 	private boolean chemmy() {
-		return !state().getBooleanOr("house_coup", true);
+		return !Tags.booleanOr(state(), "house_coup", true);
 	}
 
 	private long[] slip(String key) {
-		CompoundTag t = state().getCompoundOrEmpty(key);
+		CompoundTag t = Tags.compoundOrEmpty(state(), key);
 		long[] out = new long[BaccaratPub.BOXES];
-		for (int k = 0; k < BaccaratPub.BOXES; k++) out[k] = t.getLongOr(BaccaratPub.BOX_IDS[k], 0);
+		for (int k = 0; k < BaccaratPub.BOXES; k++) out[k] = Tags.longOr(t, BaccaratPub.BOX_IDS[k], 0);
 		return out;
 	}
 
 	private int[] arr(String key) {
-		return state().getIntArray(key).orElse(new int[0]);
+		return Tags.optIntArray(state(), key).orElse(new int[0]);
 	}
 
 	@Override
 	protected BaccaratView view(CompoundTag s) {
-		long coup = s.getLongOr("coup_no", 0);
+		long coup = Tags.longOr(s, "coup_no", 0);
 		if (coup != lastCoup) {
 			lastCoup = coup;
 			flipSeen.clear();
 			placed.clear();
 			resultAt = -1;
 		}
-		String phase = s.getStringOr("phase", "idle");
+		String phase = Tags.stringOr(s, "phase", "idle");
 		if (!"betting".equals(phase) && !"bank_offer".equals(phase)) {
 			draft = 0;
 			history.clear();
@@ -134,18 +135,18 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 				break;
 			}
 		}
-		int seated = s.getListOrEmpty("seat_list").size();
-		return new BaccaratView(mySeat() >= 0, seated < s.getIntOr("seat_count", 7), chemmy(), s.getStringOr("phase", "idle"),
-			Math.max(1, s.getLongOr("bet_min", minBet())), maxBet(), s.getLongOr("min_total", 0), balance(), slip("slip"), s.getBooleanOr("ready", false),
-			s.getBooleanOr("can_rebet", false), s.getBooleanOr("pairs", true), secs, s.getBooleanOr("waiting_next", false), draft,
-			c.getBooleanOr("offer_you", false), c.getBooleanOr("offer_keep", false), c.getBooleanOr("you_bank", false), c.getBooleanOr("held", false),
-			c.getLongOr("open", 0), c.getLongOr("my_punt", 0), !c.getStringOr("banco", "").isEmpty() || !c.getStringOr("banco_bot", "").isEmpty(),
-			c.getLongOr("min_bank", 0), who(c, "banker").getString(), chrome.pending() != null);
+		int seated = Tags.listOrEmpty(s, "seat_list").size();
+		return new BaccaratView(mySeat() >= 0, seated < Tags.intOr(s, "seat_count", 7), chemmy(), Tags.stringOr(s, "phase", "idle"),
+			Math.max(1, Tags.longOr(s, "bet_min", minBet())), maxBet(), Tags.longOr(s, "min_total", 0), balance(), slip("slip"), Tags.booleanOr(s, "ready", false),
+			Tags.booleanOr(s, "can_rebet", false), Tags.booleanOr(s, "pairs", true), secs, Tags.booleanOr(s, "waiting_next", false), draft,
+			Tags.booleanOr(c, "offer_you", false), Tags.booleanOr(c, "offer_keep", false), Tags.booleanOr(c, "you_bank", false), Tags.booleanOr(c, "held", false),
+			Tags.longOr(c, "open", 0), Tags.longOr(c, "my_punt", 0), !Tags.stringOr(c, "banco", "").isEmpty() || !Tags.stringOr(c, "banco_bot", "").isEmpty(),
+			Tags.longOr(c, "min_bank", 0), who(c, "banker").getString(), chrome.pending() != null);
 	}
 
 	private static Component who(CompoundTag c, String field) {
-		String bot = c.getStringOr(field + "_bot", "");
-		return bot.isEmpty() ? Texts.raw(c.getStringOr(field, "")) : Component.translatable(bot);
+		String bot = Tags.stringOr(c, field + "_bot", "");
+		return bot.isEmpty() ? Texts.raw(Tags.stringOr(c, field, "")) : Component.translatable(bot);
 	}
 
 	@Override
@@ -195,14 +196,14 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 
 	/** GameTests: the total return of the viewer's slip in the shown coup (-1 = none). */
 	public long myReturnForTests() {
-		return state().contains("my_result") ? state().getCompoundOrEmpty("my_result").getLongOr("ret", 0) : -1;
+		return state().contains("my_result") ? Tags.longOr(Tags.compoundOrEmpty(state(), "my_result"), "ret", 0) : -1;
 	}
 
 	private long myNet() {
-		CompoundTag res = state().getCompoundOrEmpty("my_result");
-		long net = res.getLongOr("ret", 0) - res.getLongOr("staked", 0);
-		if (state().contains("my_punt")) net += state().getLongOr("my_punt_return", 0) - state().getLongOr("my_punt", 0);
-		if (state().contains("my_bank_delta")) net += state().getLongOr("my_bank_delta", 0);
+		CompoundTag res = Tags.compoundOrEmpty(state(), "my_result");
+		long net = Tags.longOr(res, "ret", 0) - Tags.longOr(res, "staked", 0);
+		if (state().contains("my_punt")) net += Tags.longOr(state(), "my_punt_return", 0) - Tags.longOr(state(), "my_punt", 0);
+		if (state().contains("my_bank_delta")) net += Tags.longOr(state(), "my_bank_delta", 0);
 		return net;
 	}
 
@@ -243,7 +244,7 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 	/** Who squeezes the card being peeled now (status line, never on the cards). */
 	private @Nullable Component squeezeLine() {
 		double now = nowMs();
-		long rv = state().getLongOr("rv_start", 0);
+		long rv = Tags.longOr(state(), "rv_start", 0);
 		for (int side = 0; side < 2; side++) {
 			String key = side == 0 ? "player" : "banker";
 			int[] rev = arr(key + "_rev");
@@ -252,7 +253,7 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 				if (rev[i] < 0 || sqz[i] <= 0) continue;
 				double start = (rv + rev[i]) * 50.0;
 				if (now >= start && now < start + sqz[i] * 50.0) {
-					String w = state().getStringOr(side == 0 ? "sq_player" : "sq_banker", "");
+					String w = Tags.stringOr(state(), side == 0 ? "sq_player" : "sq_banker", "");
 					String me = minecraft != null && minecraft.player != null ? minecraft.player.getName().getString() : "";
 					if (!w.isEmpty() && w.equals(me)) return Component.translatable("gui.burmaldaholic.baccarat.fx.you_squeeze");
 					if (!w.isEmpty()) return Component.translatable("gui.burmaldaholic.baccarat.fx.squeezing", Texts.raw(w));
@@ -436,13 +437,13 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 
 	private boolean[] open() {
 		boolean ch = chemmy();
-		boolean pairs = state().getBooleanOr("pairs", true);
+		boolean pairs = Tags.booleanOr(state(), "pairs", true);
 		return new boolean[] {true, true, !ch, !ch && pairs, !ch && pairs};
 	}
 
 	@Override
 	protected void layoutPlay(TableGrid grid, BaccaratView v, HitMap hits) {
-		int seats = Math.max(1, state().getIntOr("seat_count", 7));
+		int seats = Math.max(1, Tags.intOr(state(), "seat_count", 7));
 		layout = BaccaratLayout.of(grid, open(), seats, new int[] {font.width(Component.translatable("gui.burmaldaholic.baccarat.player")),
 			font.width(Component.translatable("gui.burmaldaholic.baccarat.banker"))});
 		BaccaratLayout l = layout;
@@ -467,8 +468,8 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 	}
 
 	private @Nullable CompoundTag seatAt(int index) {
-		ListTag list = state().getListOrEmpty("seat_list");
-		for (int i = 0; i < list.size(); i++) if (list.getCompoundOrEmpty(i).getIntOr("index", -1) == index) return list.getCompoundOrEmpty(i);
+		ListTag list = Tags.listOrEmpty(state(), "seat_list");
+		for (int i = 0; i < list.size(); i++) if (Tags.intOr(Tags.compoundOrEmpty(list, i), "index", -1) == index) return Tags.compoundOrEmpty(list, i);
 		return null;
 	}
 
@@ -483,7 +484,7 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 		int print = V2Felt.print(theme);
 		// S1: the ONE smoothed shared clock with the partial tick (was raw level time: jumped on every time packet)
 		double now = Minecraft.getInstance().level == null ? 0 : dev.nezo.burmaldaholic.client.anim.SmoothClock.nowMs(partial);
-		deals.frame(state().getLongOr("rv_start", 0));
+		deals.frame(Tags.longOr(state(), "rv_start", 0));
 		// the players' rail along the bottom (decor, under the plates)
 		if (l.plates().length > 0) {
 			Box p0 = l.plates()[0];
@@ -501,13 +502,13 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 		// bet boxes
 		long[] mine = v.bets();
 		long[] others = slip("others");
-		CompoundTag rets = state().getCompoundOrEmpty("my_result").getCompoundOrEmpty("returns");
+		CompoundTag rets = Tags.compoundOrEmpty(Tags.compoundOrEmpty(state(), "my_result"), "returns");
 		boolean result = "result".equals(v.phase()) && state().contains("my_result");
 		if (v.chemmy()) {
 			mine = new long[BaccaratPub.BOXES];
 			mine[BaccaratPub.P] = v.myPunt() + (v.youBank() ? 0 : draft);
 			others = new long[BaccaratPub.BOXES];
-			others[BaccaratPub.B] = ch().getLongOr("bank", 0);
+			others[BaccaratPub.B] = Tags.longOr(ch(), "bank", 0);
 		}
 		boolean armed = v.houseOpen() && v.seated() && !v.ready();
 		for (int k : BaccaratLayout.ORDER) {
@@ -533,7 +534,7 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 				Component vt = Texts.number(mine[k]);
 				ValuePill.Style st = ValuePill.Style.YOU;
 				if (result && rets.contains(BaccaratPub.BOX_IDS[k])) {
-					long net = rets.getLongOr(BaccaratPub.BOX_IDS[k], 0) - mine[k];
+					long net = Tags.longOr(rets, BaccaratPub.BOX_IDS[k], 0) - mine[k];
 					vt = V2Draw.net(net);
 					st = ValuePill.ofNet(net);
 				}
@@ -552,10 +553,10 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 				}
 				continue;
 			}
-			String bot = s.getStringOr("bot", "");
-			Component name = bot.isEmpty() ? Texts.raw(s.getStringOr("name", "")) : Component.translatable(bot);
-			boolean you = s.getBooleanOr("you", false);
-			SeatPlate.Kind kind = you ? SeatPlate.Kind.YOU : s.getBooleanOr("banker", false) ? SeatPlate.Kind.ACTING : SeatPlate.Kind.OTHER;
+			String bot = Tags.stringOr(s, "bot", "");
+			Component name = bot.isEmpty() ? Texts.raw(Tags.stringOr(s, "name", "")) : Component.translatable(bot);
+			boolean you = Tags.booleanOr(s, "you", false);
+			SeatPlate.Kind kind = you ? SeatPlate.Kind.YOU : Tags.booleanOr(s, "banker", false) ? SeatPlate.Kind.ACTING : SeatPlate.Kind.OTHER;
 			SeatPlate.draw(g, font, p, name, kind, !bot.isEmpty());
 		}
 		maybeResult();
@@ -566,13 +567,13 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 	}
 
 	private Component pays(int k, boolean chemmy) {
-		if (chemmy) return k == BaccaratPub.B ? Component.translatable("gui.burmaldaholic.baccarat.v2.pays.bank", Texts.number(ch().getLongOr("bank", 0)))
+		if (chemmy) return k == BaccaratPub.B ? Component.translatable("gui.burmaldaholic.baccarat.v2.pays.bank", Texts.number(Tags.longOr(ch(), "bank", 0)))
 			: Component.translatable("gui.burmaldaholic.baccarat.v2.pays.odds", 1);
-		int bp = state().getIntOr("commission_bp", 500);
+		int bp = Tags.intOr(state(), "commission_bp", 500);
 		return switch (k) {
 			case BaccaratPub.B -> Component.translatable("gui.burmaldaholic.baccarat.v2.pays.banker", Texts.decimal(trim(bp / 100.0)));
-			case BaccaratPub.T -> Component.translatable("gui.burmaldaholic.baccarat.v2.pays.odds", state().getIntOr("tie_pays", 8));
-			case BaccaratPub.PP, BaccaratPub.BP -> Component.translatable("gui.burmaldaholic.baccarat.v2.pays.odds", state().getIntOr("pair_pays", 11));
+			case BaccaratPub.T -> Component.translatable("gui.burmaldaholic.baccarat.v2.pays.odds", Tags.intOr(state(), "tie_pays", 8));
+			case BaccaratPub.PP, BaccaratPub.BP -> Component.translatable("gui.burmaldaholic.baccarat.v2.pays.odds", Tags.intOr(state(), "pair_pays", 11));
 			default -> Component.translatable("gui.burmaldaholic.baccarat.v2.pays.odds", 1);
 		};
 	}
@@ -583,7 +584,7 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 
 	/** 1 Player, 2 Banker, 3 Tie once the result phase shows it; 0 before. */
 	private int winner() {
-		if (!"result".equals(state().getStringOr("phase", ""))) return 0;
+		if (!"result".equals(Tags.stringOr(state(), "phase", ""))) return 0;
 		List<Card> p = cardsOf("player");
 		List<Card> b = cardsOf("banker");
 		if (p.size() < 2 || b.size() < 2) return 0;
@@ -606,7 +607,7 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 		int[] codes = arr(key + "_cards");
 		int[] deal = arr(key + "_deal");
 		int[] rev = arr(key + "_rev");
-		long rv = state().getLongOr("rv_start", 0);
+		long rv = Tags.longOr(state(), "rv_start", 0);
 		int cw = t == Tier.T1 ? t.seatW : t.heroW;
 		boolean anyFace = false;
 		for (int i = 0; i < codes.length; i++) {
@@ -649,20 +650,20 @@ public class BaccaratScreen extends V2TableScreen<BaccaratView> {
 	}
 
 	private void maybeResult() {
-		if (!"result".equals(state().getStringOr("phase", "")) || !hasMyResult()) return;
+		if (!"result".equals(Tags.stringOr(state(), "phase", "")) || !hasMyResult()) return;
 		if (bannerCoup != lastCoup) {
 			bannerCoup = lastCoup;
 			int w = winner();
 			Component word = Component.translatable("gui.burmaldaholic.baccarat.v2.banner." + (w == 1 ? "player" : w == 2 ? "banker" : "tie"));
 			chrome.banner.show(word, myNet(), 1500);
 		}
-		CompoundTag res = state().getCompoundOrEmpty("my_result");
+		CompoundTag res = Tags.compoundOrEmpty(state(), "my_result");
 		if (celebratedCoup != lastCoup && resultAt > 0 && Util.getMillis() - resultAt > 1300) {
 			celebratedCoup = lastCoup;
-			long ret = res.getLongOr("ret", 0);
-			long staked = res.getLongOr("staked", 0);
+			long ret = Tags.longOr(res, "ret", 0);
+			long staked = Tags.longOr(res, "staked", 0);
 			try {
-				WinTier tier = WinTier.valueOf(res.getStringOr("tier", ""));
+				WinTier tier = WinTier.valueOf(Tags.stringOr(res, "tier", ""));
 				if (tier.isWin() && ret >= 10 * Math.max(1, staked)) {
 					chrome.banner.hide();
 					CelebrationOverlay.get().play(CelebrationRequest.core(tier, ret, staked, SeedMix.mix((int) lastCoup, mySeat())));

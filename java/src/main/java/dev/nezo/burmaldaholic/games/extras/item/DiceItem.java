@@ -12,8 +12,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.InteractionResultHolder;
 
 /** Dice (GAME_DESIGN.md §11.5): used on air → duel the house; used on a player → challenge them. */
 public class DiceItem extends Item {
@@ -22,11 +22,12 @@ public class DiceItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp) {
 			DiceGame.open(sp, null);
 		}
-		return InteractionResult.SUCCESS;
+		return InteractionResultHolder.success(stack);
 	}
 
 	@Override
@@ -42,7 +43,8 @@ public class DiceItem extends Item {
 
 	@Override
 	@SuppressWarnings("deprecation")
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+		java.util.function.Consumer<Component> builder = tooltip::add;
 		builder.accept(Component.translatable("tooltip.burmaldaholic.dice").withStyle(ChatFormatting.GRAY));
 	}
 }

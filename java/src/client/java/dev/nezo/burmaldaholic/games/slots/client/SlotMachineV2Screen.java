@@ -41,14 +41,15 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Slots v2 machine screen (SLOTS.md §10.5, slots.md §4; JS2) on the table-screen protocol. Everything visual is the
@@ -118,7 +119,7 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 	}
 
 	private void ensureBody(CompoundTag s) {
-		Machine m = Machine.byId(s.getStringOr("machine", "overworld"));
+		Machine m = Machine.byId(Tags.stringOr(s, "machine", "overworld"));
 		MachineDef def = readDef(m, s);
 		if (body != null && m == machine && def.equals(model.def)) return;
 		machine = m;
@@ -321,48 +322,48 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 
 	@Override
 	protected SlotView view(CompoundTag state) {
-		CompoundTag s = state.getCompoundOrEmpty("v2");
+		CompoundTag s = Tags.compoundOrEmpty(state, "v2");
 		ensureBody(s);
-		latestBalance = state.getLongOr("balance", latestBalance);
+		latestBalance = Tags.longOr(state, "balance", latestBalance);
 		// F6: the balance panel follows the reels, never ahead of them
 		if (!body.stage().spinning()) model.balance = latestBalance;
-		long[] bets = s.getLongArray("bets").orElse(new long[0]);
+		long[] bets = Tags.optLongArray(s, "bets").orElse(new long[0]);
 		if (bets.length > 0) model.bets = bets;
-		model.coin = s.getLongOr("coin", 0);
+		model.coin = Tags.longOr(s, "coin", 0);
 		if (!body.stage().spinning()) {
-			long bet = s.getLongOr("bet", model.bet());
+			long bet = Tags.longOr(s, "bet", model.bet());
 			for (int i = 0; i < model.bets.length; i++) if (model.bets[i] == bet) model.betIndex = i;
 		}
-		long[] pools = s.getLongArray("jackpots").orElse(null);
+		long[] pools = Tags.optLongArray(s, "jackpots").orElse(null);
 		if (pools != null && pools.length == 4) model.pools = pools;
-		boolean vipOk = s.getBooleanOr("vip_ok", true);
-		model.playable = s.getBooleanOr("enabled", true) && vipOk && bets.length > 0;
+		boolean vipOk = Tags.booleanOr(s, "vip_ok", true);
+		model.playable = Tags.booleanOr(s, "enabled", true) && vipOk && bets.length > 0;
 		// a machine above the player's VIP tier: a lock state with its reason, not just a greyed-out SPIN
-		Component minTier = dev.nezo.burmaldaholic.core.service.VipTiers.name(s.getIntOr("min_vip", 0));
-		Component myTier = dev.nezo.burmaldaholic.core.service.VipTiers.name(s.getIntOr("vip", 0));
+		Component minTier = dev.nezo.burmaldaholic.core.service.VipTiers.name(Tags.intOr(s, "min_vip", 0));
+		Component myTier = dev.nezo.burmaldaholic.core.service.VipTiers.name(Tags.intOr(s, "vip", 0));
 		model.lockReason = vipOk ? null : Component.translatable("gui.burmaldaholic.slots.vip_lock", minTier, myTier);
 		lockArgs = new String[] {minTier.getString(), myTier.getString()};
-		model.turboAllowed = s.getBooleanOr("turbo_allowed", true);
-		model.turbo = model.turboAllowed && s.getBooleanOr("turbo", model.turbo);
-		model.buyAllowed = s.getBooleanOr("buy_enabled", false);
-		model.autoplayAllowed = s.getBooleanOr("autoplay", true);
-		model.autoCounts = s.getIntArray("auto_counts").orElse(model.autoCounts);
-		model.lossLimits = s.getIntArray("auto_loss_limits").orElse(model.lossLimits);
-		model.rtpBasisPoints = (int) Math.round(s.getDoubleOr("rtp", model.rtpBasisPoints / 10000.0) * 10000);
-		model.buyRtpBasisPoints = (int) Math.round(s.getDoubleOr("buy_rtp", model.buyRtpBasisPoints / 10000.0) * 10000);
-		model.autoSummary = s.contains("auto_summary") ? autoSummary(s.getCompoundOrEmpty("auto_summary")) : null;
-		CompoundTag auto = s.getCompoundOrEmpty("auto");
-		model.autoLeft = s.contains("auto") && auto.getBooleanOr("mine", false) ? auto.getIntOr("left", 0) : -1;
-		bigWinTiers = s.getIntArray("big_win_tiers").filter(a -> a.length == 4).orElse(null);
-		int[] rest = s.getIntArray("rest").filter(a -> a.length == 5).orElse(new int[5]);
-		int[] restCells = s.getIntArray("rest_cells").filter(a -> a.length == 15).orElse(null);
+		model.turboAllowed = Tags.booleanOr(s, "turbo_allowed", true);
+		model.turbo = model.turboAllowed && Tags.booleanOr(s, "turbo", model.turbo);
+		model.buyAllowed = Tags.booleanOr(s, "buy_enabled", false);
+		model.autoplayAllowed = Tags.booleanOr(s, "autoplay", true);
+		model.autoCounts = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(s, "auto_counts").orElse(model.autoCounts);
+		model.lossLimits = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(s, "auto_loss_limits").orElse(model.lossLimits);
+		model.rtpBasisPoints = (int) Math.round(Tags.doubleOr(s, "rtp", model.rtpBasisPoints / 10000.0) * 10000);
+		model.buyRtpBasisPoints = (int) Math.round(Tags.doubleOr(s, "buy_rtp", model.buyRtpBasisPoints / 10000.0) * 10000);
+		model.autoSummary = s.contains("auto_summary") ? autoSummary(Tags.compoundOrEmpty(s, "auto_summary")) : null;
+		CompoundTag auto = Tags.compoundOrEmpty(s, "auto");
+		model.autoLeft = s.contains("auto") && Tags.booleanOr(auto, "mine", false) ? Tags.intOr(auto, "left", 0) : -1;
+		bigWinTiers = Tags.optIntArray(s, "big_win_tiers").filter(a -> a.length == 4).orElse(null);
+		int[] rest = Tags.optIntArray(s, "rest").filter(a -> a.length == 5).orElse(new int[5]);
+		int[] restCells = Tags.optIntArray(s, "rest_cells").filter(a -> a.length == 15).orElse(null);
 		if (s.contains("spin")) {
-			playSpin(s.getCompoundOrEmpty("spin"), rest, restCells);
+			playSpin(Tags.compoundOrEmpty(s, "spin"), rest, restCells);
 		} else if (!body.stage().active()) {
 			body.stage().rest(rest, restCells);
 		}
 		// Slot Showdown: refresh the open panel when the PvP part of the state changes (the Dock entry follows the view)
-		CompoundTag pvp = state.getCompoundOrEmpty("pvp");
+		CompoundTag pvp = Tags.compoundOrEmpty(state, "pvp");
 		if (!pvp.equals(lastPvp)) {
 			lastPvp = pvp.copy();
 			if (showdown.open() && minecraft != null) rebuildShowdown();
@@ -372,9 +373,9 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 
 	/** "Autoplay stopped: …" and "Spins N: bet X, won Y" (SLOTS.md §6.4). */
 	static Component autoSummary(CompoundTag summary) {
-		Component line = Component.translatable("gui.burmaldaholic.slots.auto_summary", Texts.number(summary.getIntOr("spins", 0)),
-			Texts.chipsAcc(summary.getLongOr("bet", 0)), Texts.chipsAcc(summary.getLongOr("won", 0)));
-		String notice = summary.getStringOr("notice", "");
+		Component line = Component.translatable("gui.burmaldaholic.slots.auto_summary", Texts.number(Tags.intOr(summary, "spins", 0)),
+			Texts.chipsAcc(Tags.longOr(summary, "bet", 0)), Texts.chipsAcc(Tags.longOr(summary, "won", 0)));
+		String notice = Tags.stringOr(summary, "notice", "");
 		if (notice.isEmpty()) return line;
 		String key = switch (notice) {
 			case "big_win" -> "gui.burmaldaholic.slots.auto_stopped_big_win";
@@ -396,10 +397,10 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 	}
 
 	private void playSpin(CompoundTag spin, int[] restStops, int[] restCells) {
-		int seq = spin.getIntOr("seq", -1);
+		int seq = Tags.intOr(spin, "seq", -1);
 		SpinTape tape;
 		try {
-			tape = TapeCodec.decode(spin.getStringOr("tape", ""));
+			tape = TapeCodec.decode(Tags.stringOr(spin, "tape", ""));
 		} catch (RuntimeException malformed) {
 			return;
 		}
@@ -408,11 +409,11 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 			return;
 		}
 		playedSeq = seq;
-		seed = spin.getIntOr("seed", 0);
-		speedPct = Math.max(25, Math.min(400, spin.getIntOr("speed", 100)));
-		anticipation = spin.getBooleanOr("anticipation", true);
-		long startTick = spin.getLongOr("start_tick", 0);
-		int holdMs = spin.getIntOr("hold_ms", -1);
+		seed = Tags.intOr(spin, "seed", 0);
+		speedPct = Math.max(25, Math.min(400, Tags.intOr(spin, "speed", 100)));
+		anticipation = Tags.booleanOr(spin, "anticipation", true);
+		long startTick = Tags.longOr(spin, "start_tick", 0);
+		int holdMs = Tags.intOr(spin, "hold_ms", -1);
 		Minecraft mc = Minecraft.getInstance();
 		if (holdMs >= 0 && mc.level != null) {
 			// the server's shared clock stands at the Treasure Hunt pause: start the local clock there
@@ -423,7 +424,7 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 		huntComplete = tape.totalFifths() >= 0;
 		TimelineSeed ts = new TimelineSeed("slots." + machine.id, seq, startTick, seed, speedPct);
 		Timeline tl = timeline(tape);
-		boolean mine = spin.getBooleanOr("mine", false);
+		boolean mine = Tags.booleanOr(spin, "mine", false);
 		body.interactive(mine);
 		body.stage().rest(restStops, restCells);
 		double sharedNow = SpinClock.timeSource().sharedMs(ts, 0);
@@ -434,7 +435,7 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 		if (actor) {
 			elapsed = body.stage().playActor(tape, tl, seed, SpinClock.wallNow());
 		} else {
-			body.stage().play(tape, tl, SpinClock.server(tl, ts, () -> mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)), seed);
+			body.stage().play(tape, tl, SpinClock.server(tl, ts, () -> dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick()), seed);
 			elapsed = sharedNow;
 		}
 		if (mine) {
@@ -462,9 +463,9 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 		MachineDef base = SlotDefaults.def(m);
 		if (d.isEmpty()) return base;
 		int[][] strips = new int[5][];
-		for (int r = 0; r < 5; r++) strips[r] = d.getIntArray("strip" + r).filter(a -> a.length >= 3).orElse(base.strips()[r]);
+		for (int r = 0; r < 5; r++) strips[r] = Tags.optIntArray(d, "strip" + r).filter(a -> a.length >= 3).orElse(base.strips()[r]);
 		int[][] pays = base.paysFifths();
-		int[] flat = d.getIntArray("pays").orElse(null);
+		int[] flat = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(d, "pays").orElse(null);
 		if (flat != null && flat.length == pays.length * 3) {
 			pays = new int[pays.length][3];
 			for (int i = 0; i < pays.length; i++) System.arraycopy(flat, i * 3, pays[i], 0, 3);
@@ -473,17 +474,17 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 		int[][] rings = f.wheelRings();
 		if (rings.length > 0) {
 			int[][] wr = new int[rings.length][];
-			for (int i = 0; i < rings.length; i++) wr[i] = d.getIntArray("wheel" + i).filter(a -> a.length > 0).orElse(rings[i]);
+			for (int i = 0; i < rings.length; i++) wr[i] = Tags.optIntArray(d, "wheel" + i).filter(a -> a.length > 0).orElse(rings[i]);
 			rings = wr;
 		}
-		MachineDef.Features features = new MachineDef.Features(d.getIntOr("hunt_board", f.pickBoard()), f.pickValues(), f.pickWeights(),
-			d.getIntOr("hold_trigger", f.holdTrigger()), d.getIntOr("hold_respins", f.holdRespins()), f.holdCoinPpm(), f.holdValues(),
-			f.holdWeights(), rings, d.getLongOr("jackpot_ref", f.jackpotRef()), f.jackpotSeedMult(), f.contributionPpm(), f.ownedMult(),
-			d.getIntArray("gem").filter(a -> a.length == 2).orElse(f.gemPpm()));
-		return new MachineDef(m, base.codes(), base.roles(), strips, pays, d.getIntArray("scatter_pays").orElse(base.scatterFifths()),
-			d.getIntOr("bonus_mask", base.bonusReelsMask()), d.getIntArray("free_spins").orElse(base.freeSpins()), d.getIntOr("retrigger", base.retrigger()),
-			d.getIntOr("fs_cap", base.fsCap()), d.getIntOr("fs_mult", base.fsMultiplier()), d.getIntArray("ladder").orElse(base.ladder()),
-			d.getIntArray("ladder_free").orElse(base.ladderFree()), d.getIntOr("max_win", base.capMultiple()), d.getIntOr("buy", base.buyPriceFifths()),
+		MachineDef.Features features = new MachineDef.Features(Tags.intOr(d, "hunt_board", f.pickBoard()), f.pickValues(), f.pickWeights(),
+			Tags.intOr(d, "hold_trigger", f.holdTrigger()), Tags.intOr(d, "hold_respins", f.holdRespins()), f.holdCoinPpm(), f.holdValues(),
+			f.holdWeights(), rings, Tags.longOr(d, "jackpot_ref", f.jackpotRef()), f.jackpotSeedMult(), f.contributionPpm(), f.ownedMult(),
+			Tags.optIntArray(d, "gem").filter(a -> a.length == 2).orElse(f.gemPpm()));
+		return new MachineDef(m, base.codes(), base.roles(), strips, pays, dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(d, "scatter_pays").orElse(base.scatterFifths()),
+			Tags.intOr(d, "bonus_mask", base.bonusReelsMask()), dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(d, "free_spins").orElse(base.freeSpins()), Tags.intOr(d, "retrigger", base.retrigger()),
+			Tags.intOr(d, "fs_cap", base.fsCap()), Tags.intOr(d, "fs_mult", base.fsMultiplier()), dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(d, "ladder").orElse(base.ladder()),
+			dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(d, "ladder_free").orElse(base.ladderFree()), Tags.intOr(d, "max_win", base.capMultiple()), Tags.intOr(d, "buy", base.buyPriceFifths()),
 			features);
 	}
 
@@ -499,7 +500,8 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		// a slot panel (paytable, buy, autoplay) is modal over the PlayArea and the Dock
 		if (bodyShown() && body.overlays().mode() != Overlays.Mode.NONE) return body.mouseClicked(event.x(), event.y());
 		if (moreOpen) { // a click anywhere but More and its entries closes the menu (and still acts)
@@ -509,17 +511,18 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 				refresh();
 			}
 		}
-		if (super.mouseClicked(event, doubleClick)) return true;
+		if (super.mouseClicked(event.x(), event.y(), event.button())) return true;
 		return bodyShown() && body.mouseClicked(event.x(), event.y());
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double dx, double dy) {
-		return bodyShown() && body.mouseScrolled(dy) || super.mouseScrolled(x, y, dx, dy);
+	public boolean mouseScrolled(double x, double y, double dy) {
+		return bodyShown() && body.mouseScrolled(dy) || super.mouseScrolled(x, y, dy);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		// Esc closes an open slot panel first; Space / A / T are kit keys (primary, autoplay, turbo)
 		if (bodyShown() && body.overlays().mode() != Overlays.Mode.NONE && body.keyPressed(event.key())) return true;
 		String name = V2Input.keyName(event.key());
@@ -529,14 +532,15 @@ public class SlotMachineV2Screen extends V2TableScreen<SlotView> {
 			return true;
 		}
 		if (dockMore && moreKey(name)) return true;
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	@Override
-	public boolean keyReleased(KeyEvent event) {
+	public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		String name = V2Input.keyName(event.key());
 		if (name != null) heldMore.remove(name);
-		return super.keyReleased(event);
+		return super.keyReleased(event.key(), event.scancode(), event.modifiers());
 	}
 
 	@Override

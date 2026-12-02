@@ -13,7 +13,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.logic.Machine;
 import dev.nezo.burmaldaholic.games.slots.v2.logic.SlotTiers;
 import dev.nezo.burmaldaholic.games.slots.v2.present.preview.PreviewTapes;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
@@ -47,7 +47,7 @@ public final class SlotsClientModule implements CasinoClientModule {
 		SlotsParticles.register();
 		SlotsWorldFx.register(); // cabinet world FX, played per viewer with their FX settings
 		CelebrationStyles.register(SlotsModule.ID, SlotTiers.TABLE, SlotTiers.WORDS, BigWinFx.SlotStems.STEMS, JACKPOT_NAMES);
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
 			for (Tier tier : Tier.values()) {
 				TableType<SlotMachineBlockEntity> type = SlotsModule.MACHINES.get(tier);
 				if (type != null && stack.is(type.item())) {
@@ -55,15 +55,15 @@ public final class SlotsClientModule implements CasinoClientModule {
 				}
 			}
 		});
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(ClientCommands.literal("casino_slots_preview")
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> dispatcher.register(ClientCommandManager.literal("casino_slots_preview")
 			.executes(c -> open(Machine.OVERWORLD, null))
-			.then(ClientCommands.argument("machine", StringArgumentType.word())
+			.then(ClientCommandManager.argument("machine", StringArgumentType.word())
 				.suggests((c, b) -> {
 					for (Machine m : Machine.values()) b.suggest(m.id);
 					return b.buildFuture();
 				})
 				.executes(c -> open(machine(StringArgumentType.getString(c, "machine")), null))
-				.then(ClientCommands.argument("tape", StringArgumentType.word())
+				.then(ClientCommandManager.argument("tape", StringArgumentType.word())
 					.suggests((c, b) -> {
 						for (String n : PreviewTapes.NAMES) b.suggest(n);
 						return b.buildFuture();
@@ -71,8 +71,8 @@ public final class SlotsClientModule implements CasinoClientModule {
 					.executes(c -> open(machine(StringArgumentType.getString(c, "machine")), StringArgumentType.getString(c, "tape")))))));
 		// the chat screen closes after a command: open the preview on the next free tick
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (pending != null && mc.gui.screen() == null) {
-				mc.gui.setScreen(pending);
+			if (pending != null && mc.screen == null) {
+				mc.setScreen(pending);
 				pending = null;
 			}
 		});

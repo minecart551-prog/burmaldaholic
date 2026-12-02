@@ -78,7 +78,7 @@ public final class BasicStrategy {
 	/** Picks the basic-strategy action among the legal ones. */
 	public static Action choose(List<Card> cards, Card dealerUp, List<Action> legal) {
 		int up = dealerUp.value();
-		if (legal.contains(Action.SPLIT) && Hands.isPair(cards) && pair(cards.getFirst().rank(), up) == Want.P) {
+		if (legal.contains(Action.SPLIT) && Hands.isPair(cards) && pair(cards.get(0).rank(), up) == Want.P) {
 			return Action.SPLIT;
 		}
 		if (!legal.contains(Action.HIT)) {

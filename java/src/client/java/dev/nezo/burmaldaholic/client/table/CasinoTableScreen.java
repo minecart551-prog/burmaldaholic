@@ -6,16 +6,17 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.input.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Base screen for tables: renders {@link #state()} (sent by the block entity) and sends input with
@@ -89,8 +90,11 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor graphics = GuiGraphicsExtractor.of(gg);
+		// 1.20.1 Screen#render never calls renderBackground (26.x called the extract hooks itself): draw it here
+		renderBackground(gg);
+		super.render(gg, mouseX, mouseY, a);
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(leftPos, topPos);
 		extractLabels(graphics, mouseX, mouseY);
@@ -98,9 +102,10 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (super.keyPressed(event)) return true;
-		if (minecraft.options.keyInventory.matches(event)) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+		if (super.keyPressed(event.key(), event.scancode(), event.modifiers())) return true;
+		if (minecraft.options.keyInventory.matches(event.key(), event.scancode())) {
 			onClose();
 			return true;
 		}
@@ -109,7 +114,7 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 
 	/** Container-screen parity: scrolls reach only what a screen routes itself (vanilla widgets never got them). */
 	@Override
-	public boolean mouseScrolled(double x, double y, double dx, double dy) {
+	public boolean mouseScrolled(double x, double y, double dy) {
 		return false;
 	}
 
@@ -129,10 +134,6 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 		return false;
 	}
 
-	@Override
-	public boolean isInGameUi() {
-		return true;
-	}
 
 	/** Opt in to the compact layout ({@link dev.nezo.burmaldaholic.client.ui.FitScaled}; the extras machines). Default false. */
 	protected boolean fitToScreen() {
@@ -182,14 +183,14 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 	 * ({@link dev.nezo.burmaldaholic.client.ui.CasinoTheme#force}, the {@code cards.theme} config) wins.
 	 */
 	protected dev.nezo.burmaldaholic.client.ui.CasinoTheme theme() {
-		return dev.nezo.burmaldaholic.client.ui.CasinoTheme.resolve(state.getStringOr("theme", ""));
+		return dev.nezo.burmaldaholic.client.ui.CasinoTheme.resolve(Tags.stringOr(state, "theme", ""));
 	}
 
 	private final dev.nezo.burmaldaholic.core.ui.NarrationThrottle<Component> narration = new dev.nezo.burmaldaholic.core.ui.NarrationThrottle<>();
 
 	/** Throttled narration of a public table event (≤ 1 per 600 ms, newest wins; J-L2 kit hook, cards.md §0.6). */
 	public void narrate(Component message) {
-		Component now = narration.offer(message, net.minecraft.util.Util.getMillis());
+		Component now = narration.offer(message, net.minecraft.Util.getMillis());
 		if (now != null) dev.nezo.burmaldaholic.client.ui.CasinoUi.say(now);
 	}
 
@@ -230,7 +231,7 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 
 	/** Per-tick update while the player is alive (the container-screen hook). */
 	protected void containerTick() {
-		Component pendingNarration = narration.poll(net.minecraft.util.Util.getMillis());
+		Component pendingNarration = narration.poll(net.minecraft.Util.getMillis());
 		if (pendingNarration != null) dev.nezo.burmaldaholic.client.ui.CasinoUi.say(pendingNarration);
 		if (errorTicks > 0 && --errorTicks == 0) {
 			error = null;
@@ -238,7 +239,7 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 	}
 
 	protected void sendAction(String action, CompoundTag args) {
-		ClientPlayNetworking.send(new TableActionPayload(menu.pos(), action, args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new TableActionPayload(menu.pos(), action, args));
 	}
 
 	protected void sendAction(String action) {
@@ -248,48 +249,48 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 	// ---- common state helpers -----------------------------------------------------------------
 
 	protected long balance() {
-		return state.getLongOr("balance", 0);
+		return Tags.longOr(state, "balance", 0);
 	}
 
 	protected long minBet() {
-		return state.getLongOr("min", 1);
+		return Tags.longOr(state, "min", 1);
 	}
 
 	protected long maxBet() {
-		return state.getLongOr("max", 0);
+		return Tags.longOr(state, "max", 0);
 	}
 
 	protected long myStake() {
-		return state.getLongOr("stake", 0);
+		return Tags.longOr(state, "stake", 0);
 	}
 
 	protected int mySeat() {
-		return state.getIntOr("seat", -1);
+		return Tags.intOr(state, "seat", -1);
 	}
 
 	protected String phase() {
-		return state.getStringOr("phase", "idle");
+		return Tags.stringOr(state, "phase", "idle");
 	}
 
 	/** Seconds left on a server timer, or -1. */
 	protected long timerSeconds(String id) {
-		long ticks = state.getCompoundOrEmpty("timers").getLongOr(id, -1);
+		long ticks = Tags.longOr(Tags.compoundOrEmpty(state, "timers"), id, -1);
 		return ticks < 0 ? -1 : (ticks + 19) / 20;
 	}
 
 	/** Player names per seat index ("" = empty). */
 	protected List<String> seatNames() {
-		int count = state.getIntOr("seat_count", 0);
+		int count = Tags.intOr(state, "seat_count", 0);
 		List<String> names = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
 			names.add("");
 		}
-		ListTag seats = state.getListOrEmpty("seats");
+		ListTag seats = Tags.listOrEmpty(state, "seats");
 		for (int i = 0; i < seats.size(); i++) {
-			CompoundTag s = seats.getCompoundOrEmpty(i);
-			int index = s.getIntOr("index", -1);
+			CompoundTag s = Tags.compoundOrEmpty(seats, i);
+			int index = Tags.intOr(s, "index", -1);
 			if (index >= 0 && index < names.size()) {
-				names.set(index, s.getStringOr("name", ""));
+				names.set(index, Tags.stringOr(s, "name", ""));
 			}
 		}
 		return names;
@@ -314,8 +315,11 @@ public abstract class CasinoTableScreen extends Screen implements MenuAccess<Cas
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
+	public void renderBackground(net.minecraft.client.gui.GuiGraphics gg) {
+		int mouseX = 0, mouseY = 0;
+		float a = dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick();
+		GuiGraphicsExtractor graphics = GuiGraphicsExtractor.of(gg);
+		super.renderBackground(gg);
 		if (!drawsPanel()) return;
 		// J-L2 kit: the felt nine-slice (global.md §2.2 panel/felt); flat felt when the art is missing
 		if (!dev.nezo.burmaldaholic.client.ui.CasinoUi.sprite(graphics, dev.nezo.burmaldaholic.client.ui.UiSprites.PANEL_FELT, leftPos, topPos, imageWidth,

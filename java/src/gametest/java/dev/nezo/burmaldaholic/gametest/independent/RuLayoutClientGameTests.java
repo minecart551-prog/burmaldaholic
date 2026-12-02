@@ -74,7 +74,7 @@ public class RuLayoutClientGameTests implements FabricClientGameTest {
 					}
 				});
 			}
-			for (String page : List.of("wallet", "contracts", "loan", "achievements", "challenges", "my_casino", "rules")) {
+			for (String page : List.of("wallet", "contracts", "achievements", "challenges", "my_casino", "rules")) {
 				open(context, world, "menu_" + page, server -> CasinoMenu.open(server.getPlayerList().getPlayers().getFirst(), page));
 			}
 			open(context, world, "coin_flip", server -> CoinFlipGame.open(server.getPlayerList().getPlayers().getFirst()));

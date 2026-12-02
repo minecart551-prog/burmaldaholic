@@ -16,7 +16,8 @@ public final class WorldQuads {
 
 	public static void vertex(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float u, float v, int argb, int light, float nx, float ny,
 			float nz) {
-		vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+		vc.vertex(p.pose(), x, y, z).color(argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+				.normal(p.normal(), nx, ny, nz).endVertex();
 	}
 
 	/**

@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "dev.nezo.burmaldaholic.bots.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"refmap": "client-burmaldaholic-refmap.json",
+	"mixins": [],
+	"client": [
+		"client.TextDisplayRendererMixin"
+	],
+	"server": [],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

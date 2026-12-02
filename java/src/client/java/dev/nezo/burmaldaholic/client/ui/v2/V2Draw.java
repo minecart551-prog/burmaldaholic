@@ -8,9 +8,9 @@ import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import dev.nezo.burmaldaholic.core.ui.v2.Gate;
 import dev.nezo.burmaldaholic.core.ui.v2.V2Keys;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -40,14 +40,14 @@ public final class V2Draw {
 	}
 
 	/** The sprite if present, else {@link #pill}. */
-	public static void sprite(GuiGraphicsExtractor g, Identifier id, Box b, int fallbackFill, int fallbackRim) {
+	public static void sprite(GuiGraphicsExtractor g, ResourceLocation id, Box b, int fallbackFill, int fallbackRim) {
 		if (b.isEmpty()) return;
 		if (!(forceFallback || !FxSprites.blit(g, id, b.x(), b.y(), b.w(), b.h(), 0xFFFFFFFF))) return;
 		pill(g, b, fallbackFill, fallbackRim);
 	}
 
 	/** True when the sprite is drawn (tinted {@code argb}); false = the caller draws its fallback. */
-	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, Box b, int argb) {
+	public static boolean sprite(GuiGraphicsExtractor g, ResourceLocation id, Box b, int argb) {
 		return !forceFallback && !b.isEmpty() && FxSprites.blit(g, id, b.x(), b.y(), b.w(), b.h(), argb);
 	}
 

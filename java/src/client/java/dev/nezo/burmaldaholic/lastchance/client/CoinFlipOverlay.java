@@ -12,12 +12,12 @@ import dev.nezo.burmaldaholic.core.anim.SeedMix;
 import dev.nezo.burmaldaholic.lastchance.logic.CoinFlipTimeline;
 import dev.nezo.burmaldaholic.lastchance.net.CoinFlipPayload;
 import java.util.List;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -31,10 +31,10 @@ import net.minecraft.util.FormattedCharSequence;
  * change on landing.
  */
 final class CoinFlipOverlay {
-	private static final Identifier SHEET = Burmaldaholic.id("textures/gui/lastchance/coin_spin.png");
-	private static final Identifier[] CRACK = {Burmaldaholic.id("textures/gui/lastchance/coin_crack_0.png"),
+	private static final ResourceLocation SHEET = Burmaldaholic.id("textures/gui/lastchance/coin_spin.png");
+	private static final ResourceLocation[] CRACK = {Burmaldaholic.id("textures/gui/lastchance/coin_crack_0.png"),
 		Burmaldaholic.id("textures/gui/lastchance/coin_crack_1.png")};
-	private static final Identifier VIGNETTE = Burmaldaholic.id("lastchance/vignette");
+	private static final ResourceLocation VIGNETTE = Burmaldaholic.id("lastchance/vignette");
 	private static final int COIN = 64;
 	private static final int SPARKLE = 1;
 
@@ -93,7 +93,7 @@ final class CoinFlipOverlay {
 				if (!reduced) burst();
 			} else {
 				FxSounds.play("lose", 1f, 0.6f);
-				FxSounds.playRaw(Identifier.withDefaultNamespace("block.chain.break"), SoundSource.PLAYERS, 0.5f, 1.6f, 2, null);
+				FxSounds.playRaw(new ResourceLocation("block.chain.break"), SoundSource.PLAYERS, 0.5f, 1.6f, 2, null);
 			}
 		}
 	}
@@ -168,7 +168,7 @@ final class CoinFlipOverlay {
 			int sw = (int) (COIN * (0.7f - 0.25f * lift));
 			g.fill(cx - sw / 2, Math.round(coinCenterY(h) + COIN / 2f + 2), cx + sw / 2, Math.round(coinCenterY(h) + COIN / 2f + 5),
 				CasinoPalette.withAlpha(CasinoPalette.INK, 0.45f * alpha));
-			Identifier tex = f.crack() >= 0 ? CRACK[f.crack()] : SHEET;
+			ResourceLocation tex = f.crack() >= 0 ? CRACK[f.crack()] : SHEET;
 			if (f.crack() >= 0) g.blit(tex, x0, y0, x0 + COIN, y0 + COIN, 0, 1, 0, 1);
 			else {
 				float v0 = f.coinFrame() / (float) CoinFlipTimeline.FRAMES;

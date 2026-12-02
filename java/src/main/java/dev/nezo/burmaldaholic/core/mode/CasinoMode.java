@@ -7,15 +7,14 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.gamerules.GameRuleMap;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.DataStorage;
 
 /**
  * Casino mode is a per-world switch saved with the world in {@code data/burmaldaholic/mode.dat}
@@ -33,7 +32,7 @@ public final class CasinoMode {
 	/** ON since v0.1.2 (owner decision: casinos must generate in worlds nobody configured). */
 	public static final boolean DEFAULT = true;
 
-	/** How {@link #bootstrap(SavedDataStorage, Path, Boolean)} resolved this world's value. */
+	/** How {@link #bootstrap(DimensionDataStorage, Path, Boolean)} resolved this world's value. */
 	public enum Boot {
 		/** New world from the Create World screen: the button value. */
 		NEW_WORLD,
@@ -53,24 +52,34 @@ public final class CasinoMode {
 		void onChange(MinecraftServer server, boolean enabled);
 	}
 
+	/** Called on the server thread once this world's value was resolved on start-up (no player is online yet). */
+	@FunctionalInterface
+	public interface BootListener {
+		void onBoot(MinecraftServer server);
+	}
+
 	private static final List<ChangeListener> LISTENERS = new CopyOnWriteArrayList<>();
+	private static final List<BootListener> BOOT_LISTENERS = new CopyOnWriteArrayList<>();
 
 	/** Set by the client entrypoint; answers for client-side levels (synced from the server). */
 	private static BooleanSupplier clientLookup = () -> false;
 
 	private CasinoMode() {}
 
-	/** Core only: initializes the stored value when a server starts (before levels load or anyone joins). */
-	public static void register() {
-		ServerLifecycleEvents.SERVER_STARTING.register(CasinoMode::bootstrap);
-	}
-
 	public static void onChange(ChangeListener listener) {
 		LISTENERS.add(listener);
 	}
 
+	/**
+	 * Runs after the start-up resolution ({@link #bootstrap(MinecraftServer)}), on the server thread and before spawn
+	 * chunks generate — e.g. worldgen recomputes its gate here instead of waiting for the first tick.
+	 */
+	public static void onBoot(BootListener listener) {
+		BOOT_LISTENERS.add(listener);
+	}
+
 	public static boolean isEnabled(MinecraftServer server) {
-		return server != null && CasinoModeData.get(server).enabled();
+		return server != null && CasinoModeData.peek(server).enabled();
 	}
 
 	public static boolean isEnabled(Level level) {
@@ -108,12 +117,24 @@ public final class CasinoMode {
 		return lastBoot;
 	}
 
-	/** SERVER_STARTING. */
-	static void bootstrap(MinecraftServer server) {
+	/**
+	 * Resolves this world's value on start-up (server thread). 1.20.1 runs it from {@code MinecraftServerMixin} at the
+	 * end of {@code createLevels}: {@code ServerLifecycleEvents.SERVER_STARTING} — where 26.x resolved it — fires
+	 * before any dimension exists, so {@code server.overworld()} is still null there.
+	 */
+	public static void bootstrap(MinecraftServer server) {
+		ServerLevel overworld = server.overworld();
+		if (overworld == null) {
+			return; // no dimensions yet: the mixin's call runs once the overworld exists
+		}
 		// new world from the Create World screen: the button value rides on this world's storage access
 		Boolean pending = ((PendingCasinoMode) ((MinecraftServerStorageAccessor) server).burmaldaholic$storageSource())
 			.burmaldaholic$takePendingCasinoMode();
-		lastBoot = bootstrap(server.getDataStorage(), server.getWorldPath(LevelResource.DATA), pending);
+		lastBoot = bootstrap(overworld.getDataStorage(), server.getWorldPath(LevelResource.ROOT), pending);
+		Burmaldaholic.LOGGER.info("Casino mode is {} ({})", isEnabled(server) ? "on" : "off", lastBoot);
+		for (BootListener listener : BOOT_LISTENERS) {
+			listener.onBoot(server);
+		}
 	}
 
 	/**
@@ -121,16 +142,16 @@ public final class CasinoMode {
 	 * GameTests, which run it against a fresh storage). No change listeners fire: nobody is online yet.
 	 * Whenever the value was not read from an explicit key, the file is saved right away.
 	 */
-	public static Boot bootstrap(SavedDataStorage storage, Path dataDir, @Nullable Boolean pending) {
+	public static Boot bootstrap(DimensionDataStorage storage, Path dataDir, @Nullable Boolean pending) {
 		// 1. new world from the Create World screen
 		if (pending != null) {
-			storage.computeIfAbsent(CasinoModeData.TYPE).setEnabled(pending);
+			DataStorage.computeIfAbsent(storage, CasinoModeData.TYPE).setEnabled(pending);
 			// persist now: a crash before the first autosave must not lose the choice
-			storage.scheduleSave();
+			storage.save();
 			Burmaldaholic.LOGGER.info("Casino mode {} for the new world", pending ? "ON" : "OFF");
 			return Boot.NEW_WORLD;
 		}
-		CasinoModeData stored = storage.get(CasinoModeData.TYPE);
+		CasinoModeData stored = DataStorage.get(storage, CasinoModeData.TYPE);
 		// 2. existing world with an explicit value: it is authoritative (an explicit OFF stays OFF)
 		if (stored != null && !stored.legacy()) {
 			return Boot.STORED;
@@ -139,7 +160,7 @@ public final class CasinoMode {
 		//    Upgraded to the new default and written explicitly, so this runs once per world.
 		if (stored != null) {
 			stored.setEnabled(DEFAULT);
-			storage.scheduleSave();
+			storage.save();
 			Burmaldaholic.LOGGER.info("Casino mode is now ON by default; this world had no explicit choice (operators: /casino mode off)");
 			return Boot.LEGACY_UPGRADED;
 		}
@@ -149,14 +170,8 @@ public final class CasinoMode {
 			// vanilla already logged the read error; the file is replaced on the next save
 			Burmaldaholic.LOGGER.warn("Unreadable burmaldaholic/mode.dat; casino mode reset to the default, ON (operators: /casino mode off)");
 		}
-		storage.computeIfAbsent(CasinoModeData.TYPE).setEnabled(DEFAULT);
-		// A development world may still carry the removed "burmaldaholic:casino_mode" game rule in
-		// game_rules.dat (vanilla skips unknown rules with a log line). Rewrite that file once without it.
-		GameRuleMap rules = storage.get(GameRuleMap.TYPE);
-		if (rules != null) {
-			rules.setDirty();
-		}
-		storage.scheduleSave();
+		DataStorage.computeIfAbsent(storage, CasinoModeData.TYPE).setEnabled(DEFAULT);
+		storage.save();
 		return Boot.MISSING;
 	}
 }

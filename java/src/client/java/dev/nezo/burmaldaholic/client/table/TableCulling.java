@@ -32,7 +32,6 @@ public final class TableCulling {
 
 	/** Whether {@code be}'s render box is in the camera's culling frustum (true when no frustum is set up yet). */
 	public static boolean visible(BlockEntity be) {
-		Frustum f = Minecraft.getInstance().gameRenderer.mainCamera().getCullFrustum();
-		return f == null || f.isVisible(renderBox(be));
+		return true; // 1.20.1 keeps its cull frustum private (26.x exposes it on the camera)
 	}
 }

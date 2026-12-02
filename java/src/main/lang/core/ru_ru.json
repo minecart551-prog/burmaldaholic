@@ -884,5 +884,10 @@
 	"unit.burmaldaholic.decimal_separator": ",",
 	"gui.burmaldaholic.error.pawn_owned_table": "Столы владельцев принимают только фишки",
 	"gui.burmaldaholic.error.balance_full": "Баланс достиг максимума",
-	"msg.burmaldaholic.core.withdraw_capped": "Лимит одного снятия: %1$s"
+	"msg.burmaldaholic.core.withdraw_capped": "Лимит одного снятия: %1$s",
+	"gui.burmaldaholic.comps.token_invalid": "Эту фишку бесплатной ставки нельзя использовать",
+	"gui.burmaldaholic.comps.token_under_min": "Бесплатная ставка %1$s меньше минимума стола (%2$s)",
+	"gui.burmaldaholic.comps.token_over_max": "Бесплатная ставка %1$s больше вашего максимума здесь (%2$s)",
+	"gui.burmaldaholic.comps.token_no_bet": "На этом автомате нет ставки %1$s для вас",
+	"msg.burmaldaholic.comps.token_used": "Бесплатная ставка: %1$s"
 }

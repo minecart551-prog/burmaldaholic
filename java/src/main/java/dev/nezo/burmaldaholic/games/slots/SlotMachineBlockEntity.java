@@ -56,9 +56,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * One slot machine cabinet running a slots v2 machine (SLOTS.md; docs/architecture/animation.md §7.2): the block tier
@@ -151,23 +154,23 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 		static @Nullable RoundV2 load(CompoundTag t) {
 			try {
 				RoundV2 r = new RoundV2();
-				r.player = UUID.fromString(t.getStringOr("player", ""));
-				r.playerName = t.getStringOr("name", "");
-				r.machine = Machine.byId(t.getStringOr("machine", ""));
-				r.bet = t.getLongOr("bet", 0);
-				r.stake = t.getLongOr("price", 0);
-				r.bought = t.getBooleanOr("bought", false);
-				r.owned = t.getBooleanOr("owned", false);
-				r.tape = TapeCodec.decode(t.getStringOr("tape", ""));
-				r.startTick = t.getLongOr("start", 0);
-				r.seq = t.getIntOr("seq", 0);
-				r.speedPct = t.getIntOr("speed", 100);
-				r.seed = t.getIntOr("seed", 0);
-				r.anticipation = t.getBooleanOr("anticipation", true);
-				r.auto = t.getBooleanOr("auto", false);
-				r.holdMs = t.getIntOr("hold", -1);
-				r.prevStops = t.getIntArray("prev").filter(a -> a.length == 5).orElse(new int[5]);
-				for (int c : t.getIntArray("hunt_cells").orElse(new int[0])) r.huntCells.add(c);
+				r.player = UUID.fromString(Tags.stringOr(t, "player", ""));
+				r.playerName = Tags.stringOr(t, "name", "");
+				r.machine = Machine.byId(Tags.stringOr(t, "machine", ""));
+				r.bet = Tags.longOr(t, "bet", 0);
+				r.stake = Tags.longOr(t, "price", 0);
+				r.bought = Tags.booleanOr(t, "bought", false);
+				r.owned = Tags.booleanOr(t, "owned", false);
+				r.tape = TapeCodec.decode(Tags.stringOr(t, "tape", ""));
+				r.startTick = Tags.longOr(t, "start", 0);
+				r.seq = Tags.intOr(t, "seq", 0);
+				r.speedPct = Tags.intOr(t, "speed", 100);
+				r.seed = Tags.intOr(t, "seed", 0);
+				r.anticipation = Tags.booleanOr(t, "anticipation", true);
+				r.auto = Tags.booleanOr(t, "auto", false);
+				r.holdMs = Tags.intOr(t, "hold", -1);
+				r.prevStops = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(t, "prev").filter(a -> a.length == 5).orElse(new int[5]);
+				for (int c : java.util.Objects.requireNonNullElse(t.getIntArray("hunt_cells"), new int[0])) r.huntCells.add(c);
 				return r.bet > 0 && r.tape.bet() == r.bet ? r : null;
 			} catch (RuntimeException e) {
 				Burmaldaholic.LOGGER.error("Corrupt slots v2 round record {}", t, e);
@@ -295,23 +298,23 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 		switch (action) {
 			case "spin" -> {
 				stopAutoV2(player.getUUID());
-				startV2(player, args.getLongOr("bet", -1), false, false);
+				startV2(player, Tags.longOr(args, "bet", -1), false, false);
 			}
 			case "buy" -> {
 				stopAutoV2(player.getUUID());
-				startV2(player, args.getLongOr("bet", -1), true, false);
+				startV2(player, Tags.longOr(args, "bet", -1), true, false);
 			}
 			case "bet" -> {
-				long bet = args.getLongOr("bet", -1);
+				long bet = Tags.longOr(args, "bet", -1);
 				if (offeredBets(player).contains(bet)) {
 					betsV2.put(player.getUUID(), bet);
 				} else {
 					sendError(player, Component.translatable("gui.burmaldaholic.slots.error.bet_unavailable"));
 				}
 			}
-			case "turbo" -> turboV2.put(player.getUUID(), args.getBooleanOr("on", false) && CasinoConfig.slots().turboAllowed);
+			case "turbo" -> turboV2.put(player.getUUID(), Tags.booleanOr(args, "on", false) && CasinoConfig.slots().turboAllowed);
 			case "skip" -> skipV2(player);
-			case "pick" -> pickV2(player, args.getIntOr("chest", -1), false);
+			case "pick" -> pickV2(player, Tags.intOr(args, "chest", -1), false);
 			case "pick_all" -> pickV2(player, -1, true);
 			case "auto" -> startAutoV2(player, args);
 			case "stop_auto" -> {
@@ -429,7 +432,7 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 		long bet = requestedBet > 0 ? requestedBet : betsV2.getOrDefault(player.getUUID(), (long) cfg.defaultBet);
 		if (!offered.contains(bet)) {
 			if (requestedBet <= 0 && !offered.isEmpty()) {
-				bet = offered.getFirst();
+				bet = offered.get(0);
 			} else {
 				sendError(player, Component.translatable("gui.burmaldaholic.slots.error.bet_unavailable"));
 				return false;
@@ -540,7 +543,7 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 		Timeline tl = r.timeline(SlotMachinesV2.def(r.machine));
 		long elapsedMs = (gameTime() - r.startTick) * 50;
 		int target = huntLeft(r) > 0 ? SlotTimeline.huntPauseMs(tl) : tl.sharedEndMs();
-		startTimer(TIMER_V2, (int) Math.max(0, Math.ceilDiv(target - elapsedMs, 50L)));
+		startTimer(TIMER_V2, (int) Math.max(0L, ((target - elapsedMs) + 49L) / 50L));
 	}
 
 	private void onRoundTimer() {
@@ -725,7 +728,7 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 	private void restAfter(RoundV2 r, MachineDef def, SpinTape tape) {
 		SlotScript script = new SlotScript(r.timeline(def), def, r.prevStops, Arrays.equals(restStops, r.prevStops) ? restCells : null);
 		if (!script.phases().isEmpty()) {
-			SlotScript.Phase last = script.phases().getLast();
+			SlotScript.Phase last = Lists.last(script.phases());
 			int[] stops = new int[5];
 			for (int k = 0; k < 5; k++) stops[k] = last.reels[k] != null ? last.reels[k].stop() : last.restStops[k];
 			restStops = stops;
@@ -824,8 +827,8 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 			sendError(player, Component.translatable("gui.burmaldaholic.error.round_in_progress"));
 			return;
 		}
-		int count = args.getIntOr("count", 0);
-		int loss = args.getIntOr("loss_limit", 0);
+		int count = Tags.intOr(args, "count", 0);
+		int loss = Tags.intOr(args, "loss_limit", 0);
 		if (Arrays.stream(cfg.lossLimits).noneMatch(x -> x == loss)) {
 			sendError(player, Component.translatable("gui.burmaldaholic.slots.error.loss_limit_required"));
 			return;
@@ -834,13 +837,13 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 			sendError(player, Component.translatable("gui.burmaldaholic.error.invalid_amount"));
 			return;
 		}
-		long bet = args.getLongOr("bet", betsV2.getOrDefault(player.getUUID(), -1L));
+		long bet = Tags.longOr(args, "bet", betsV2.getOrDefault(player.getUUID(), -1L));
 		AutoV2 a = new AutoV2(player.getUUID());
 		a.left = count;
 		a.bet = bet;
 		a.lossLimit = (long) loss * Math.max(bet, 1);
-		a.stopFeature = args.getBooleanOr("stop_feature", true);
-		a.stopWinMult = Math.max(0, args.getIntOr("stop_win", 50));
+		a.stopFeature = Tags.booleanOr(args, "stop_feature", true);
+		a.stopWinMult = Math.max(0, Tags.intOr(args, "stop_win", 50));
 		a.startBalance = Economies.get().balance(player);
 		autoV2 = a;
 		if (!startV2(player, bet, false, true)) {
@@ -955,7 +958,7 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 		t.putLong("coin", dev.nezo.burmaldaholic.games.slots.v2.present.BetSplit.coin(cfg.bets, cfg.coinValue));
 		long bet = betsV2.getOrDefault(viewer.getUUID(), (long) cfg.defaultBet);
 		if (!offered.isEmpty() && !offered.contains(bet)) {
-			bet = offered.getFirst();
+			bet = offered.get(0);
 		}
 		t.putLong("bet", bet);
 		boolean buyOk = CasinoConfig.slots().buyFeature.enabled && def.buyPriceFifths() > 0 && ownerAllowsBuy();
@@ -1020,7 +1023,7 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 		}
 		if (lastV2 != null) {
 			CompoundTag res = lastV2.copy();
-			res.putBoolean("mine", res.getStringOr("player_id", "").equals(viewer.getUUID().toString()));
+			res.putBoolean("mine", Tags.stringOr(res, "player_id", "").equals(viewer.getUUID().toString()));
 			res.remove("player_id");
 			t.put("result", res);
 		}
@@ -1087,7 +1090,7 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		if (cabinet != null) {
 			t.putIntArray(CABINET_KEY, cabinet.encode());
@@ -1101,8 +1104,9 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		if (round != null) {
 			output.store(ROUND_KEY, CompoundTag.CODEC, round.save());
 		}
@@ -1116,13 +1120,14 @@ public class SlotMachineBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		input.read(ROUND_KEY, CompoundTag.CODEC).ifPresent(t -> round = RoundV2.load(t));
-		input.getIntArray("slots_rest").filter(a -> a.length == 5).ifPresent(a -> restStops = a);
-		restCells = input.getIntArray("slots_rest_cells").filter(a -> a.length == 15).orElse(null);
+		input.optIntArray("slots_rest").filter(a -> a.length == 5).ifPresent(a -> restStops = a);
+		restCells = input.optIntArray("slots_rest_cells").filter(a -> a.length == 15).orElse(null);
 		CabinetSync before = cabinet;
-		cabinet = input.getIntArray(CABINET_KEY).map(SlotMachineBlockEntity::decodeCabinet).orElse(null);
+		cabinet = input.optIntArray(CABINET_KEY).map(SlotMachineBlockEntity::decodeCabinet).orElse(null);
 		if (level != null && level.isClientSide() && cabinet != null && !cabinet.equals(before)) {
 			SlotsFx.clientSync.accept(this); // world FX of the new spin, played with this viewer's FX settings
 		}

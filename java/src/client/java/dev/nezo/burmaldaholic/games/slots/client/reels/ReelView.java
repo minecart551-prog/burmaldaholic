@@ -18,7 +18,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.present.SlotFrames;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SlotScript;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SoundPlan;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SymbolStyle;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * The five reel drums (slots.md §4.1–§4.3, §3.3; JS1 + the anticipation visuals of JS4). Draws what

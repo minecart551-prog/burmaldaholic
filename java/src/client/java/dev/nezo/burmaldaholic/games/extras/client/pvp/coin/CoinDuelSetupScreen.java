@@ -5,10 +5,11 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.games.extras.pvp.coin.CoinDuelNet;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Coin Flip Duel set-up (PVP.md §4.5, 200 × 140 and growing): opponent (the player the coin was used on, or a bot
@@ -31,12 +32,12 @@ public final class CoinDuelSetupScreen extends PvpPanel {
 	public CoinDuelSetupScreen(CompoundTag state) {
 		super(title(state), 220, 150);
 		this.state = state;
-		long min = state.getLongOr("min", 1);
+		long min = Tags.longOr(state, "min", 1);
 		stake = clamp(lastStake > 0 ? lastStake : min);
 	}
 
 	private static Component title(CompoundTag s) {
-		String name = s.getStringOr("target_name", "");
+		String name = Tags.stringOr(s, "target_name", "");
 		return name.isEmpty() ? Component.translatable("gui.burmaldaholic.pvp.coin.title")
 			: Component.translatable("gui.burmaldaholic.pvp.coin.setup_title", Texts.raw(name));
 	}
@@ -47,31 +48,31 @@ public final class CoinDuelSetupScreen extends PvpPanel {
 	}
 
 	private boolean vsBot() {
-		return state.getStringOr("target", "").isEmpty();
+		return Tags.stringOr(state, "target", "").isEmpty();
 	}
 
 	private long clamp(long v) {
-		long min = state.getLongOr("min", 1);
-		long max = Math.max(min, state.getLongOr("max", min));
+		long min = Tags.longOr(state, "min", 1);
+		long max = Math.max(min, Tags.longOr(state, "max", min));
 		return Math.max(min, Math.min(max, v));
 	}
 
 	private Component info() {
-		String name = state.getStringOr("target_name", "");
+		String name = Tags.stringOr(state, "target_name", "");
 		Component record;
 		if (vsBot()) {
 			record = Component.translatable("gui.burmaldaholic.bots.rules.fair");
-		} else if (state.getIntOr("h2h_wins", 0) + state.getIntOr("h2h_losses", 0) == 0) {
+		} else if (Tags.intOr(state, "h2h_wins", 0) + Tags.intOr(state, "h2h_losses", 0) == 0) {
 			record = Component.translatable("gui.burmaldaholic.pvp.invite.record_none", Texts.raw(name));
 		} else {
-			record = Component.translatable("gui.burmaldaholic.pvp.invite.record", Texts.raw(name), Texts.number(state.getIntOr("h2h_wins", 0)),
-				Texts.number(state.getIntOr("h2h_losses", 0)));
+			record = Component.translatable("gui.burmaldaholic.pvp.invite.record", Texts.raw(name), Texts.number(Tags.intOr(state, "h2h_wins", 0)),
+				Texts.number(Tags.intOr(state, "h2h_losses", 0)));
 		}
 		return record;
 	}
 
 	private Component limits() {
-		return Component.translatable("gui.burmaldaholic.pvp.lobby.rake", percent(state.getIntOr("rake_bp", 300)));
+		return Component.translatable("gui.burmaldaholic.pvp.lobby.rake", percent(Tags.intOr(state, "rake_bp", 300)));
 	}
 
 	/** Basis points → "3" / "2.5" percent, with the translated decimal separator. */
@@ -87,7 +88,7 @@ public final class CoinDuelSetupScreen extends PvpPanel {
 		infoTop = y;
 		y += wrappedHeight(info(), w) + 2 + font.lineHeight + 4;
 		Flow flow = new Flow(y);
-		if (vsBot() && state.getBooleanOr("bots", false)) {
+		if (vsBot() && Tags.booleanOr(state, "bots", false)) {
 			flow.button(Component.translatable("gui.burmaldaholic.pvp.bots.opponent", Component.translatable(STYLES[style].styleKey())), 100, b -> {
 				style = (style + 1) % STYLES.length;
 				lastStyle = style;
@@ -106,7 +107,7 @@ public final class CoinDuelSetupScreen extends PvpPanel {
 		});
 		flow.button(Texts.raw("½"), 20, b -> setStake(stake / 2));
 		flow.button(Texts.raw("×2"), 24, b -> setStake(stake * 2));
-		flow.button(Component.translatable("gui.burmaldaholic.common.max"), 30, b -> setStake(state.getLongOr("max", 1)));
+		flow.button(Component.translatable("gui.burmaldaholic.common.max"), 30, b -> setStake(Tags.longOr(state, "max", 1)));
 		flow.newRow();
 		Component side = Component.translatable(heads ? "gui.burmaldaholic.extras.coin.heads" : "gui.burmaldaholic.extras.coin.tails");
 		flow.button(Component.translatable("gui.burmaldaholic.pvp.new.side").append(": ").append(side), 80, b -> {
@@ -136,9 +137,9 @@ public final class CoinDuelSetupScreen extends PvpPanel {
 		if (vsBot()) {
 			args.putString("bot", STYLES[style].id());
 		} else {
-			args.putString("target", state.getStringOr("target", ""));
+			args.putString("target", Tags.stringOr(state, "target", ""));
 		}
-		ClientPlayNetworking.send(new CoinDuelNet.Action("challenge", args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new CoinDuelNet.Action("challenge", args));
 	}
 
 	@Override
@@ -146,7 +147,7 @@ public final class CoinDuelSetupScreen extends PvpPanel {
 		int w = panelWidth - 2 * PAD;
 		int y = wrap(g, info(), left + PAD, infoTop, w, MUTED);
 		Component line = Component.translatable("gui.burmaldaholic.pvp.new.stake").append(" · ").append(limits()).append(" · ")
-			.append(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(state.getLongOr("balance", 0))));
+			.append(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(Tags.longOr(state, "balance", 0))));
 		wrap(g, line, left + PAD, y + 2, w, TEXT);
 	}
 }

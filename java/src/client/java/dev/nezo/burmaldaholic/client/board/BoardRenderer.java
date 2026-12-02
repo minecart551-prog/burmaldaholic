@@ -16,12 +16,12 @@ import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.LightCoordsUtil;
+import dev.nezo.burmaldaholic.client.render.compat.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,7 +63,7 @@ public abstract class BoardRenderer<T extends BlockEntity, S extends BoardState>
 	private final HoloFrame frame = new HoloFrame();
 
 	protected BoardRenderer(BlockEntityRendererProvider.Context ctx) {
-		this.font = ctx.font();
+		this.font = ctx.getFont();
 	}
 
 	/** The design felt shape of this table (its content is laid out for it; see {@link BoardGeometry}). */
@@ -124,7 +124,7 @@ public abstract class BoardRenderer<T extends BlockEntity, S extends BoardState>
 		s.dist = dist;
 		s.hlod = HoloScale.lod(dist, m.lod);
 		m.lod = s.hlod;
-		double fov = HoloScale.effectiveFov(mc.gameRenderer.mainCamera().getFov(), mc.options.fov().get());
+		double fov = HoloScale.effectiveFov(mc.options.fov().get(), mc.options.fov().get());
 		int screenH = Math.max(240, mc.getWindow().getHeight());
 		s.boardPx = HoloScale.readablePx(HoloScale.BOARD_READ, dist, fov, screenH);
 		s.platePx = HoloScale.readablePx(HoloScale.PLATE_READ, dist, fov, screenH);
@@ -256,7 +256,7 @@ public abstract class BoardRenderer<T extends BlockEntity, S extends BoardState>
 	/** Camera → felt centre (world), so a 3×2 table's LOD and text size follow its felt, not its corner block. */
 	private static double feltDistance(BoardState s, Minecraft mc) {
 		double[] w = TableFootprint.toWorld(s.originX, s.originZ, s.facing.getStepX(), s.facing.getStepZ());
-		var cam = mc.gameRenderer.mainCamera().position();
+		var cam = mc.gameRenderer.getMainCamera().getPosition();
 		double dx = s.blockPos.getX() + w[0] - cam.x, dy = s.blockPos.getY() + s.originY - cam.y, dz = s.blockPos.getZ() + w[1] - cam.z;
 		return Math.sqrt(dx * dx + dy * dy + dz * dz);
 	}

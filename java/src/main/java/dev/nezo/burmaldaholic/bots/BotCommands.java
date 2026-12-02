@@ -140,7 +140,8 @@ final class BotCommands {
 
 	private static List<String> invitedNames(CommandSourceStack src) {
 		List<String> out = new ArrayList<>();
-		if (src.getPlayer() instanceof ServerPlayer p) {
+		ServerPlayer p = src.getPlayer();
+		if (p != null) {
 			BotTables.target(p).ifPresent(f -> {
 				f.bots().access().guests().forEach(id -> out.add(TableSettings.name(src.getServer(), id)));
 				f.bots().access().sessionInvites().forEach(id -> out.add(TableSettings.name(src.getServer(), id)));

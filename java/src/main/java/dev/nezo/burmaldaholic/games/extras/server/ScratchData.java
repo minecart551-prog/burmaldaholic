@@ -7,8 +7,9 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * World data {@code <world>/data/burmaldaholic/scratch_cards.dat}: the hidden face of every started scratch card
@@ -29,7 +30,7 @@ public final class ScratchData extends SavedData {
 	private final Map<String, String> active = new LinkedHashMap<>();
 
 	public static ScratchData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public @Nullable CompoundTag face(String id) {
@@ -80,14 +81,21 @@ public final class ScratchData extends SavedData {
 
 	private static ScratchData load(CompoundTag root) {
 		ScratchData data = new ScratchData();
-		CompoundTag all = root.getCompoundOrEmpty("faces");
-		for (String id : all.keySet()) {
-			all.getCompound(id).ifPresent(t -> data.faces.put(id, t));
+		CompoundTag all = Tags.compoundOrEmpty(root, "faces");
+		for (String id : all.getAllKeys()) {
+			Tags.optCompound(all, id).ifPresent(t -> data.faces.put(id, t));
 		}
-		CompoundTag act = root.getCompoundOrEmpty("active");
-		for (String key : act.keySet()) {
-			act.getString(key).ifPresent(id -> data.active.put(key, id));
+		CompoundTag act = Tags.compoundOrEmpty(root, "active");
+		for (String key : act.getAllKeys()) {
+			Tags.optString(act, key).ifPresent(id -> data.active.put(key, id));
 		}
 		return data;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

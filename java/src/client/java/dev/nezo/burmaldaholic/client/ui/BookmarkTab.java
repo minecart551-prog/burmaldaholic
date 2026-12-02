@@ -5,11 +5,11 @@ import dev.nezo.burmaldaholic.core.ui.LedgerLayout;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
+import dev.nezo.burmaldaholic.client.ui.compat.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -46,12 +46,13 @@ public class BookmarkTab extends AbstractButton {
 	}
 
 	@Override
-	public void onPress(InputWithModifiers input) {
+	public void onPress() {
 		if (!selected) onPress.accept(this);
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	protected void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(graphics);
 		int x = getX();
 		int y = getY();
 		int w = getWidth();

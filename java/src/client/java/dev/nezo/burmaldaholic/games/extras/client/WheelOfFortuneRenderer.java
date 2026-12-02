@@ -20,13 +20,13 @@ import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.RenderType;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -61,25 +61,25 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 	private static final float CY = 1.0f + 92 * PX + 0.06f;
 	private static final float FACE_Z = 0.06f;
 
-	private static final Identifier FACE = tex("gui/extras/wheel_face");
-	private static final Identifier RIM = tex("gui/extras/wheel_rim");
-	private static final Identifier HUB = tex("gui/sprites/burmaldaholic/extras/wheel_hub");
-	private static final Identifier FLAPPER = tex("gui/sprites/burmaldaholic/extras/wheel_flapper");
-	private static final Identifier BULBS = tex("entity/extras/wheel_bulbs");
-	private static final Identifier WHITE_TEX = Identifier.withDefaultNamespace("textures/block/snow.png");
+	private static final ResourceLocation FACE = tex("gui/extras/wheel_face");
+	private static final ResourceLocation RIM = tex("gui/extras/wheel_rim");
+	private static final ResourceLocation HUB = tex("gui/sprites/burmaldaholic/extras/wheel_hub");
+	private static final ResourceLocation FLAPPER = tex("gui/sprites/burmaldaholic/extras/wheel_flapper");
+	private static final ResourceLocation BULBS = tex("entity/extras/wheel_bulbs");
+	private static final ResourceLocation WHITE_TEX = new ResourceLocation("textures/block/snow.png");
 	private static final float WU = 0.5f / 16f;
 	private static final float WV = 1.5f / 16f;
 
 	private static final Map<WheelBlockEntity, Client> CACHE = new WeakHashMap<>();
 
-	private static Identifier tex(String path) {
+	private static ResourceLocation tex(String path) {
 		return Burmaldaholic.id("textures/" + path + ".png");
 	}
 
 	private final net.minecraft.client.gui.Font font;
 
 	public WheelOfFortuneRenderer(BlockEntityRendererProvider.Context ctx) {
-		this.font = ctx.font();
+		this.font = ctx.getFont();
 	}
 
 	/** Registers the renderer (client module hook). */
@@ -130,10 +130,6 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 		return VIEW;
 	}
 
-	@Override
-	public boolean shouldRenderOffScreen() {
-		return true; // the wheel stands above its block
-	}
 
 	@Override
 	protected void extractAnimated(WheelBlockEntity be, State s, float partialTick) {
@@ -193,8 +189,8 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 		String key = sync.seq() + "|" + name + "|" + mc.options.languageCode;
 		if (!key.equals(c.plateKey)) {
 			c.plateKey = key;
-			boolean you = mc.player != null && mc.player.getGameProfile().name().equals(name);
-			net.minecraft.network.chat.MutableComponent n = dev.nezo.burmaldaholic.core.text.Texts.raw(name).withColor(you ? 0x5CE8E0 : 0xF4ECF8);
+			boolean you = mc.player != null && mc.player.getGameProfile().getName().equals(name);
+			net.minecraft.network.chat.MutableComponent n = dev.nezo.burmaldaholic.client.ui.compat.Colors.rgb(dev.nezo.burmaldaholic.core.text.Texts.raw(name), you ? 0x5CE8E0 : 0xF4ECF8);
 			String code = String.valueOf(sync.segments().charAt(sync.index()));
 			int col = switch (code) {
 				case "M" -> 0x8FA8C8;
@@ -204,7 +200,7 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 			};
 			c.name = n.getVisualOrderText();
 			c.result = net.minecraft.network.chat.Component.translatable("gui.burmaldaholic.extras.v2.board.wheel_result", n,
-				net.minecraft.network.chat.Component.translatable(Wheel.segmentKey(code)).withColor(col)).getVisualOrderText();
+				dev.nezo.burmaldaholic.client.ui.compat.Colors.rgb(net.minecraft.network.chat.Component.translatable(Wheel.segmentKey(code)), col)).getVisualOrderText();
 		}
 		double t = s.levelMs - sync.startTick() * 50.0;
 		// SY-SPEC §4: inside the server lead (t < 0) the wheel has not turned yet: the plate must not name the outcome
@@ -224,7 +220,7 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 	/** The acting player hears the screen's ticks, not the world's. */
 	private static boolean viewingOwnScreen(WheelBlockEntity be) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.gui.screen() instanceof MenuAccess<?> scr && scr.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
+		return mc.screen instanceof MenuAccess<?> scr && scr.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
 	}
 
 	/** A positional tick per peg passed (≤ 12 per second), pitch rising as the wheel slows. */
@@ -258,20 +254,20 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 		dev.nezo.burmaldaholic.client.table.TableFrames.toFullFace(pose, s.tablePart, s.machineKind, s.facing); // MT-3: 3 × 3 wheel
 		pose.translate(0.5f, 0f, 0.5f);
 		pose.rotateAround(Axis.YP.rotationDegrees(-s.facing.toYRot()), 0f, 0f, 0f); // mulPose(Quaternionfc) is gone in 26.3
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(WHITE_TEX), (p, vc) -> stand(p, vc, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(WHITE_TEX), (p, vc) -> stand(p, vc, light));
 		if (s.defaultFace) {
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(FACE), (p, vc) -> face(p, vc, s.angle, lit));
+			out.submitCustomGeometry(pose, RenderType.entityCutout(FACE), (p, vc) -> face(p, vc, s.angle, lit));
 		} else {
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(WHITE_TEX), (p, vc) -> wedges(p, vc, s.segments, s.angle, lit));
+			out.submitCustomGeometry(pose, RenderType.entityCutout(WHITE_TEX), (p, vc) -> wedges(p, vc, s.segments, s.angle, lit));
 		}
 		if (s.landed >= 0) {
-			out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE_TEX), (p, vc) -> stopBeat(p, vc, s));
+			out.submitCustomGeometry(pose, RenderType.entityTranslucentEmissive(WHITE_TEX), (p, vc) -> stopBeat(p, vc, s));
 		}
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(RIM), (p, vc) -> quad(p, vc, 0, CY, 92 * PX, FACE_Z + 0.004f, 0, 0, 1, 1, 0xFFFFFFFF, light));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(BULBS), (p, vc) -> bulbs(p, vc, s, light));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(HUB), (p, vc) -> quad(p, vc, 0, CY, 14 * PX, FACE_Z + 0.008f, 0, 0, 1, 28f / 168f,
+		out.submitCustomGeometry(pose, RenderType.entityCutout(RIM), (p, vc) -> quad(p, vc, 0, CY, 92 * PX, FACE_Z + 0.004f, 0, 0, 1, 1, 0xFFFFFFFF, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(BULBS), (p, vc) -> bulbs(p, vc, s, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(HUB), (p, vc) -> quad(p, vc, 0, CY, 14 * PX, FACE_Z + 0.008f, 0, 0, 1, 28f / 168f,
 			0xFFFFFFFF, light));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(FLAPPER), (p, vc) -> flapper(p, vc, s.flapper, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(FLAPPER), (p, vc) -> flapper(p, vc, s.flapper, light));
 		if (s.plate != null) {
 			float k = s.plateScale;
 			int w = font.width(s.plate);
@@ -286,7 +282,8 @@ public final class WheelOfFortuneRenderer extends SpectatorBlockEntityRenderer<W
 	}
 
 	private static void vertex(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float u, float v, int argb, int light, float nz) {
-		vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 0, nz);
+		vc.vertex(p.pose(), x, y, z).color(argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+				.normal(p.normal(), 0, 0, nz).endVertex();
 	}
 
 	/** A square quad facing +z centred at (cx, cy), half-size {@code h}; (u0, v0) = top-left. */

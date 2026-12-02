@@ -23,14 +23,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.RenderType;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.block.state.BlockState;
@@ -74,13 +74,13 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 	static final float DEPTH = 0.06f;
 	private static final int CAP_W = 18;
 
-	private static final Identifier LAMP = Burmaldaholic.id("textures/entity/extras/plinko_lamp.png");
-	private static final Identifier BOARD = tex("plinko_board");
-	private static final Identifier PEG = tex("plinko_peg");
-	private static final Identifier BALL = tex("plinko_ball");
-	private static final Identifier BINS = tex("plinko_bins");
-	private static final Identifier CHUTE = tex("plinko_chute");
-	private static final Identifier WHITE_TEX = Identifier.withDefaultNamespace("textures/block/snow.png");
+	private static final ResourceLocation LAMP = Burmaldaholic.id("textures/entity/extras/plinko_lamp.png");
+	private static final ResourceLocation BOARD = tex("plinko_board");
+	private static final ResourceLocation PEG = tex("plinko_peg");
+	private static final ResourceLocation BALL = tex("plinko_ball");
+	private static final ResourceLocation BINS = tex("plinko_bins");
+	private static final ResourceLocation CHUTE = tex("plinko_chute");
+	private static final ResourceLocation WHITE_TEX = new ResourceLocation("textures/block/snow.png");
 	private static final float WU = 0.5f / 16f;
 	private static final float WV = 1.5f / 16f;
 	private static final int INK_70 = 0xB2180A28;
@@ -89,12 +89,12 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 
 	private final Font font;
 
-	private static Identifier tex(String name) {
+	private static ResourceLocation tex(String name) {
 		return Burmaldaholic.id("textures/gui/extras/" + name + ".png");
 	}
 
 	public PlinkoMachineRenderer(BlockEntityRendererProvider.Context ctx) {
-		this.font = ctx.font();
+		this.font = ctx.getFont();
 	}
 
 	@SuppressWarnings("deprecation") // the only public 26.x registration path (vanilla BlockEntityRenderers.register is private)
@@ -156,10 +156,6 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 		return VIEW;
 	}
 
-	@Override
-	public boolean shouldRenderOffScreen() {
-		return true; // the board stands above its block
-	}
 
 	@Override
 	protected void extractAnimated(PlinkoBlockEntity be, State s, float partialTick) {
@@ -260,14 +256,14 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		boolean you = mc.player != null && mc.player.getGameProfile().name().equals(pub.name());
-		Component name = Texts.raw(pub.name()).withColor((you ? 0x5CE8E0 : 0xF4ECF8));
+		boolean you = mc.player != null && mc.player.getGameProfile().getName().equals(pub.name());
+		Component name = dev.nezo.burmaldaholic.client.ui.compat.Colors.rgb(Texts.raw(pub.name()), you ? 0x5CE8E0 : 0xF4ECF8);
 		c.name = name.getVisualOrderText();
 		PlinkoSync sync = be.plinkoSync();
 		if (sync != null && sync.bin() < t.length) {
 			double mult = t[sync.bin()];
 			Component r = Component.translatable("gui.burmaldaholic.extras.v2.board.plinko_result", name,
-				Texts.raw(MachinePub.compact(mult)).withColor(multColor(mult) & 0xFFFFFF));
+				dev.nezo.burmaldaholic.client.ui.compat.Colors.rgb(Texts.raw(MachinePub.compact(mult)), multColor(mult)));
 			c.result = r.getVisualOrderText();
 		} else {
 			c.result = null;
@@ -276,7 +272,7 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 
 	private static boolean viewingOwnScreen(PlinkoBlockEntity be) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.gui.screen() instanceof MenuAccess<?> scr && scr.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
+		return mc.screen instanceof MenuAccess<?> scr && scr.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
 	}
 
 	/** One positional click per row contact, the column pitch of the screen (left low, right high). */
@@ -318,16 +314,16 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 		pose.rotateAround(Axis.YP.rotationDegrees(-s.facing.toYRot()), 0f, 0f, 0f);
 		boolean anyLamp = false;
 		for (byte l : s.lamps) anyLamp |= l != 0;
-		if (anyLamp) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(LAMP), (p, vc) -> lamps(p, vc, s));
+		if (anyLamp) out.submitCustomGeometry(pose, RenderType.entityTranslucentEmissive(LAMP), (p, vc) -> lamps(p, vc, s));
 		// the cabinet: a wooden box behind the art, so the board has depth and is opaque from behind
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(WHITE_TEX), (p, vc) -> cabinet(p, vc, light));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(BOARD), (p, vc) -> rect(p, vc, 0, 0, PlinkoDraw.BOARD_W, PlinkoDraw.BOARD_H, 0, 0, 0, 1,
+		out.submitCustomGeometry(pose, RenderType.entityCutout(WHITE_TEX), (p, vc) -> cabinet(p, vc, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(BOARD), (p, vc) -> rect(p, vc, 0, 0, PlinkoDraw.BOARD_W, PlinkoDraw.BOARD_H, 0, 0, 0, 1,
 			1, FULL_BRIGHT));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(PEG), (p, vc) -> pegs(p, vc, s));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(CHUTE), (p, vc) -> rect(p, vc, 122, 4, 28, 16, 0.001f, s.chuteOpen ? 0.5f : 0f, 0,
+		out.submitCustomGeometry(pose, RenderType.entityCutout(PEG), (p, vc) -> pegs(p, vc, s));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(CHUTE), (p, vc) -> rect(p, vc, 122, 4, 28, 16, 0.001f, s.chuteOpen ? 0.5f : 0f, 0,
 			s.chuteOpen ? 1f : 0.5f, 1, FULL_BRIGHT));
-		if (s.ball) out.submitCustomGeometry(pose, RenderTypes.entityCutout(BALL), (p, vc) -> ball(p, vc, s));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(BINS), (p, vc) -> caps(p, vc, s));
+		if (s.ball) out.submitCustomGeometry(pose, RenderType.entityCutout(BALL), (p, vc) -> ball(p, vc, s));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(BINS), (p, vc) -> caps(p, vc, s));
 		for (int i = 0; i < Plinko.BINS; i++) {
 			FormattedCharSequence t = s.caps[i];
 			if (t == null) continue;
@@ -355,7 +351,8 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 	}
 
 	private static void vertex(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float u, float v, int argb, int light, float nz) {
-		vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 0, nz);
+		vc.vertex(p.pose(), x, y, z).color(argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+				.normal(p.normal(), 0, 0, nz).endVertex();
 	}
 
 	/** A front-facing quad over board px (x, y, w, h), textured (u0, v0)–(u1, v1), at the board plane + dz. */

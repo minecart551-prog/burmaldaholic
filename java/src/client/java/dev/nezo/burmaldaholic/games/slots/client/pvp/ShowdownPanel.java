@@ -5,12 +5,13 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Slot Showdown panel inside the slot machine screen (PVP.md §5.5 Java "Host set-up: panel on the machine
@@ -54,16 +55,16 @@ public final class ShowdownPanel {
 	}
 
 	private CompoundTag pvp() {
-		return host.state().getCompoundOrEmpty("pvp");
+		return Tags.compoundOrEmpty(host.state(), "pvp");
 	}
 
 	private boolean enabled() {
-		return pvp().getBooleanOr("enabled", false);
+		return Tags.booleanOr(pvp(), "enabled", false);
 	}
 
 	private CompoundTag mine() {
-		CompoundTag m = pvp().getCompoundOrEmpty("mine");
-		return "slots".equals(m.getStringOr("mode", "")) ? m : new CompoundTag();
+		CompoundTag m = Tags.compoundOrEmpty(pvp(), "mine");
+		return "slots".equals(Tags.stringOr(m, "mode", "")) ? m : new CompoundTag();
 	}
 
 	/**
@@ -72,15 +73,15 @@ public final class ShowdownPanel {
 	 */
 	public dev.nezo.burmaldaholic.core.ui.v2.Gate entryGate() {
 		if (!enabled()) return null;
-		ListTag lobbies = pvp().getListOrEmpty("lobbies");
+		ListTag lobbies = Tags.listOrEmpty(pvp(), "lobbies");
 		String a = dev.nezo.burmaldaholic.games.slots.v2.present.SlotFlow.SHOWDOWN;
-		if (!mine().isEmpty() && "DRAWN".equals(mine().getStringOr("state", ""))) {
+		if (!mine().isEmpty() && "DRAWN".equals(Tags.stringOr(mine(), "state", ""))) {
 			return dev.nezo.burmaldaholic.core.ui.v2.Gate.on(a, "gui.burmaldaholic.pvp.slots.spin_now");
 		}
 		if (mine().isEmpty() && !lobbies.isEmpty()) {
-			CompoundTag l = lobbies.getCompoundOrEmpty(0);
-			return dev.nezo.burmaldaholic.core.ui.v2.Gate.on(a, "gui.burmaldaholic.pvp.slots.join", l.getLongOr("entry", 0), l.getIntOr("count", 0),
-				l.getIntOr("max", 0));
+			CompoundTag l = Tags.compoundOrEmpty(lobbies, 0);
+			return dev.nezo.burmaldaholic.core.ui.v2.Gate.on(a, "gui.burmaldaholic.pvp.slots.join", Tags.longOr(l, "entry", 0), Tags.intOr(l, "count", 0),
+				Tags.intOr(l, "max", 0));
 		}
 		return dev.nezo.burmaldaholic.core.ui.v2.Gate.on(a, "gui.burmaldaholic.pvp.slots.title");
 	}
@@ -97,12 +98,12 @@ public final class ShowdownPanel {
 		if (!enabled()) {
 			return;
 		}
-		ListTag lobbies = pvp().getListOrEmpty("lobbies");
+		ListTag lobbies = Tags.listOrEmpty(pvp(), "lobbies");
 		Component label = Component.translatable("gui.burmaldaholic.pvp.slots.title");
-		if (!mine().isEmpty() && "DRAWN".equals(mine().getStringOr("state", ""))) {
+		if (!mine().isEmpty() && "DRAWN".equals(Tags.stringOr(mine(), "state", ""))) {
 			label = Component.translatable("gui.burmaldaholic.pvp.slots.spin_now");
 		} else if (mine().isEmpty() && !lobbies.isEmpty()) {
-			CompoundTag l = lobbies.getCompoundOrEmpty(0);
+			CompoundTag l = Tags.compoundOrEmpty(lobbies, 0);
 			label = join(l);
 		}
 		host.button(label, x, y, width, b -> {
@@ -112,32 +113,32 @@ public final class ShowdownPanel {
 	}
 
 	private static Component join(CompoundTag l) {
-		return Component.translatable("gui.burmaldaholic.pvp.slots.join", Texts.chips(l.getLongOr("entry", 0)), Texts.number(l.getIntOr("count", 0)),
-			Texts.number(l.getIntOr("max", 0)));
+		return Component.translatable("gui.burmaldaholic.pvp.slots.join", Texts.chips(Tags.longOr(l, "entry", 0)), Texts.number(Tags.intOr(l, "count", 0)),
+			Texts.number(Tags.intOr(l, "max", 0)));
 	}
 
 	private void normalize() {
 		CompoundTag p = pvp();
-		long min = p.getLongOr("min", 10);
-		long max = Math.max(min, p.getLongOr("max", min));
+		long min = Tags.longOr(p, "min", 10);
+		long max = Math.max(min, Tags.longOr(p, "max", min));
 		if (entry < min || entry > max) {
 			entry = Math.max(min, Math.min(max, entry < 0 ? min : entry));
 		}
 		int[] choices = choices();
 		if (spins < 0 || indexOf(choices, spins) < 0) {
-			spins = p.getIntOr("spins", choices.length > 0 ? choices[(choices.length - 1) / 2] : 5);
+			spins = Tags.intOr(p, "spins", choices.length > 0 ? choices[(choices.length - 1) / 2] : 5);
 		}
-		int maxPlayers = Math.max(2, p.getIntOr("max_players", 6));
+		int maxPlayers = Math.max(2, Tags.intOr(p, "max_players", 6));
 		if (size < 2 || size > maxPlayers) {
 			size = maxPlayers;
 		}
-		if (!p.getBooleanOr("bots", false)) {
+		if (!Tags.booleanOr(p, "bots", false)) {
 			policy = 0;
 		}
 	}
 
 	private int[] choices() {
-		int[] c = pvp().getIntArray("choices").orElse(new int[0]);
+		int[] c = Tags.optIntArray(pvp(), "choices").orElse(new int[0]);
 		return c.length == 0 ? new int[] {5} : c;
 	}
 
@@ -160,9 +161,9 @@ public final class ShowdownPanel {
 		normalize();
 		CompoundTag mine = mine();
 		if (!mine.isEmpty()) {
-			String state = mine.getStringOr("state", "");
+			String state = Tags.stringOr(mine, "state", "");
 			if ("LOBBY".equals(state)) {
-				if (mine.getBooleanOr("host", false)) {
+				if (Tags.booleanOr(mine, "host", false)) {
 					host.button(Component.translatable("gui.burmaldaholic.pvp.lobby.start"), px, 108, pw, b -> host.send("pvp_start", new CompoundTag()));
 				}
 				host.button(Component.translatable("gui.burmaldaholic.pvp.lobby.leave"), px, 132, pw, b -> host.send("pvp_leave", new CompoundTag()));
@@ -174,15 +175,15 @@ public final class ShowdownPanel {
 		}
 		var minus = host.button(Texts.raw("−"), px, 46, 20, b -> step(-1)); // literal-ok: symbol
 		var plus = host.button(Texts.raw("+"), px + 24, 46, 20, b -> step(1)); // literal-ok: symbol
-		minus.active = entry > pvp().getLongOr("min", 10);
-		plus.active = entry < pvp().getLongOr("max", 0);
+		minus.active = entry > Tags.longOr(pvp(), "min", 10);
+		plus.active = entry < Tags.longOr(pvp(), "max", 0);
 		host.button(Component.translatable("gui.burmaldaholic.pvp.slots.spins_value", Texts.number(spins)), px, 70, pw, b -> {
 			int[] c = choices();
 			spins = c[(Math.max(0, indexOf(c, spins)) + 1) % c.length];
 			host.rebuild();
 		});
 		int y = 94;
-		if (pvp().getBooleanOr("bots", false)) {
+		if (Tags.booleanOr(pvp(), "bots", false)) {
 			host.button(Component.translatable(POLICIES[policy].translationKey()), px, y, pw, b -> {
 				policy = (policy + 1) % POLICIES.length;
 				host.rebuild();
@@ -190,7 +191,7 @@ public final class ShowdownPanel {
 			y += 24;
 			if (POLICIES[policy] != SeatPolicy.HUMANS_ONLY) {
 				host.button(Component.translatable("gui.burmaldaholic.pvp.bots.table_size_value", Texts.number(size)), px, y, pw, b -> {
-					int max = Math.max(2, pvp().getIntOr("max_players", 6));
+					int max = Math.max(2, Tags.intOr(pvp(), "max_players", 6));
 					size = size >= max ? 2 : size + 1;
 					host.rebuild();
 				});
@@ -206,12 +207,12 @@ public final class ShowdownPanel {
 				args.putInt("size", size);
 				host.send("pvp_open", args);
 			});
-		openLobby.active = pvp().getLongOr("max", 0) >= pvp().getLongOr("min", 10);
-		ListTag lobbies = pvp().getListOrEmpty("lobbies");
+		openLobby.active = Tags.longOr(pvp(), "max", 0) >= Tags.longOr(pvp(), "min", 10);
+		ListTag lobbies = Tags.listOrEmpty(pvp(), "lobbies");
 		int ly = 44;
 		for (int i = 0; i < lobbies.size(); i++) {
-			CompoundTag l = lobbies.getCompoundOrEmpty(i);
-			String id = l.getStringOr("id", "");
+			CompoundTag l = Tags.compoundOrEmpty(lobbies, i);
+			String id = Tags.stringOr(l, "id", "");
 			host.button(join(l), textX, ly, textW, b -> {
 				CompoundTag args = new CompoundTag();
 				args.putString("id", id);
@@ -232,8 +233,8 @@ public final class ShowdownPanel {
 	/** Entry −/+ with growing steps (as the line bet). */
 	private void step(int dir) {
 		long step = entry < 50 ? 5 : entry < 200 ? 10 : entry < 1000 ? 50 : 500;
-		long min = pvp().getLongOr("min", 10);
-		long max = Math.max(min, pvp().getLongOr("max", min));
+		long min = Tags.longOr(pvp(), "min", 10);
+		long max = Math.max(min, Tags.longOr(pvp(), "max", min));
 		entry = Math.max(min, Math.min(max, entry + dir * step));
 		host.rebuild();
 	}
@@ -250,12 +251,12 @@ public final class ShowdownPanel {
 		int y = textY;
 		y = wrapped(g, font, Component.translatable("gui.burmaldaholic.pvp.slots.title"), textX, y, textW, GOLD);
 		if (!mine.isEmpty()) {
-			g.text(font, Component.translatable("gui.burmaldaholic.pvp.lobby.entry", Texts.chips(mine.getLongOr("entry", 0))), px, 34, TEXT, true);
-			y = wrapped(g, font, Component.translatable("gui.burmaldaholic.pvp.lobby.players", Texts.number(mine.getIntOr("count", 0)),
-				Texts.number(pvp().getIntOr("max_players", 6))), textX, y, textW, TEXT);
+			g.text(font, Component.translatable("gui.burmaldaholic.pvp.lobby.entry", Texts.chips(Tags.longOr(mine, "entry", 0))), px, 34, TEXT, true);
+			y = wrapped(g, font, Component.translatable("gui.burmaldaholic.pvp.lobby.players", Texts.number(Tags.intOr(mine, "count", 0)),
+				Texts.number(Tags.intOr(pvp(), "max_players", 6))), textX, y, textW, TEXT);
 		} else {
 			g.text(font, Component.translatable("gui.burmaldaholic.pvp.lobby.entry", Texts.chips(entry)), px, 34, TEXT, true);
-			y += 22 * pvp().getListOrEmpty("lobbies").size();
+			y += 22 * Tags.listOrEmpty(pvp(), "lobbies").size();
 		}
 		List<Component> lines = new ArrayList<>();
 		if (mine.isEmpty() && POLICIES[policy] == SeatPolicy.MIXED) {
@@ -267,12 +268,12 @@ public final class ShowdownPanel {
 		// the rules of the Showdown this server plays (ShowdownScoring on the frozen ShowdownTables; switches from the state)
 		CompoundTag p = pvp();
 		lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.1"));
-		if (p.getBooleanOr("hot", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.2"));
-		lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.3", Texts.number(p.getLongOr("pearl_points", 10)),
-			Texts.number(p.getLongOr("clock_points", 50)), Texts.number(p.getIntOr("star", 500))));
-		if (p.getBooleanOr("kaboom", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.4"));
-		if (p.getBooleanOr("swap", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.5"));
-		if (p.getBooleanOr("underdog", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.6"));
+		if (Tags.booleanOr(p, "hot", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.2"));
+		lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.3", Texts.number(Tags.longOr(p, "pearl_points", 10)),
+			Texts.number(Tags.longOr(p, "clock_points", 50)), Texts.number(Tags.intOr(p, "star", 500))));
+		if (Tags.booleanOr(p, "kaboom", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.4"));
+		if (Tags.booleanOr(p, "swap", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.5"));
+		if (Tags.booleanOr(p, "underdog", true)) lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.6"));
 		lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.rules.7"));
 		lines.add(Component.translatable("gui.burmaldaholic.pvp.slots.tiebreak"));
 		for (Component c : lines) {

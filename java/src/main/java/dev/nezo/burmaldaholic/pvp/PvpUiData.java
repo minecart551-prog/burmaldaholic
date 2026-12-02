@@ -15,7 +15,8 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * pvp module world data ({@code data/burmaldaholic/pvp_ui.dat}): the rampage streak per player (wins in a row
@@ -29,7 +30,7 @@ public final class PvpUiData extends SavedData {
 	private final Map<UUID, Set<String>> pending = new HashMap<>();
 
 	public static PvpUiData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public PvpAchievementRules.Streak streak(UUID player) {
@@ -64,28 +65,28 @@ public final class PvpUiData extends SavedData {
 
 	private static PvpUiData load(CompoundTag tag) {
 		PvpUiData d = new PvpUiData();
-		CompoundTag s = tag.getCompoundOrEmpty("streaks");
-		for (String k : s.keySet()) {
+		CompoundTag s = Tags.compoundOrEmpty(tag, "streaks");
+		for (String k : s.getAllKeys()) {
 			UUID id = uuid(k);
 			if (id == null) {
 				continue;
 			}
-			CompoundTag e = s.getCompoundOrEmpty(k);
+			CompoundTag e = Tags.compoundOrEmpty(s, k);
 			Set<String> opp = new LinkedHashSet<>();
-			for (Tag t : e.getListOrEmpty("opponents")) {
-				t.asString().ifPresent(opp::add);
+			for (Tag t : Tags.listOrEmpty(e, "opponents")) {
+				opp.add(t.getAsString());
 			}
-			d.streaks.put(id, new PvpAchievementRules.Streak(e.getIntOr("wins", 0), opp));
+			d.streaks.put(id, new PvpAchievementRules.Streak(Tags.intOr(e, "wins", 0), opp));
 		}
-		CompoundTag p = tag.getCompoundOrEmpty("pending");
-		for (String k : p.keySet()) {
+		CompoundTag p = Tags.compoundOrEmpty(tag, "pending");
+		for (String k : p.getAllKeys()) {
 			UUID id = uuid(k);
 			if (id == null) {
 				continue;
 			}
 			Set<String> ids = new LinkedHashSet<>();
-			for (Tag t : p.getListOrEmpty(k)) {
-				t.asString().ifPresent(ids::add);
+			for (Tag t : Tags.listOrEmpty(p, k)) {
+				ids.add(t.getAsString());
 			}
 			if (!ids.isEmpty()) {
 				d.pending.put(id, ids);
@@ -123,5 +124,12 @@ public final class PvpUiData extends SavedData {
 		} catch (IllegalArgumentException e) {
 			return null;
 		}
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -230,7 +230,7 @@ public final class SlotShowdownScreen extends Screen implements PvpScreens.ModeS
 	private void log(Component c) {
 		log.add(c);
 		while (log.size() > 3) {
-			log.removeFirst();
+			log.remove(0);
 		}
 	}
 
@@ -283,10 +283,6 @@ public final class SlotShowdownScreen extends Screen implements PvpScreens.ModeS
 		return false;
 	}
 
-	@Override
-	public boolean isInGameUi() {
-		return true;
-	}
 
 	private void playSpin() {
 		Minecraft mc = Minecraft.getInstance();
@@ -298,15 +294,20 @@ public final class SlotShowdownScreen extends Screen implements PvpScreens.ModeS
 	// ---- rendering -----------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractBackground(g, mouseX, mouseY, a);
+	public void renderBackground(net.minecraft.client.gui.GuiGraphics gg) {
+		int mouseX = 0, mouseY = 0;
+		float a = dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick();
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.renderBackground(gg);
 		g.fill(left - 1, top - 1, left + w + 1, top + h + 1, 0xFF0E2E1C);
 		g.fill(left, top, left + w, top + h, 0xF01E5E3A);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractRenderState(g, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		renderBackground(gg);
+		super.render(gg, mouseX, mouseY, a);
 		header(g);
 		int[] ranks = ranks();
 		if (compact) {
@@ -427,7 +428,7 @@ public final class SlotShowdownScreen extends Screen implements PvpScreens.ModeS
 	/** First wrapped line only (names are the only thing that may be cut, UI.md §0.1). */
 	private net.minecraft.util.FormattedCharSequence clip(Component c, int width) {
 		var lines = font.split(c, Math.max(10, width));
-		return lines.isEmpty() ? net.minecraft.util.FormattedCharSequence.EMPTY : lines.getFirst();
+		return lines.isEmpty() ? net.minecraft.util.FormattedCharSequence.EMPTY : lines.get(0);
 	}
 
 	private Component totalText(int i) {

@@ -13,12 +13,12 @@ import dev.nezo.burmaldaholic.games.slots.v2.present.preview.PreviewTapes;
 import dev.nezo.burmaldaholic.games.slots.v2.logic.SlotTimeline;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * PREVIEW of the slots v2 screen (lane J-L9) driven by a local fake "server" that plays the deterministic preview
@@ -113,8 +113,11 @@ public final class SlotPreviewScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractBackground(g, mouseX, mouseY, a);
+	public void renderBackground(net.minecraft.client.gui.GuiGraphics gg) {
+		int mouseX = 0, mouseY = 0;
+		float a = dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick();
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.renderBackground(gg);
 		long now = Util.getMillis();
 		if (pending != null && now >= pendingAt) {
 			PreviewTapes.Scenario s = pending;
@@ -152,24 +155,28 @@ public final class SlotPreviewScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractRenderState(g, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		renderBackground(gg);
+		super.render(gg, mouseX, mouseY, a);
 		body.drawOverlays(g, width, height, mouseX, mouseY);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (body.mouseClicked(event.x(), event.y())) return true;
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double dx, double dy) {
-		return body.mouseScrolled(dy) || super.mouseScrolled(x, y, dx, dy);
+	public boolean mouseScrolled(double x, double y, double dy) {
+		return body.mouseScrolled(dy) || super.mouseScrolled(x, y, dy);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (body.keyPressed(event.key())) return true;
 		if (event.key() == Inputs.KEY_N) {
 			nextScenario();
@@ -177,10 +184,10 @@ public final class SlotPreviewScreen extends Screen {
 		}
 		if (event.key() == Inputs.KEY_M && minecraft != null) {
 			Machine next = Machine.values()[(machine.ordinal() + 1) % Machine.values().length];
-			minecraft.gui.setScreen(new SlotPreviewScreen(next, null));
+			minecraft.setScreen(new SlotPreviewScreen(next, null));
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	private void nextScenario() {

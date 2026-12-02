@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Machine-side entries of Coin Flip Duel (PVP.md §3.3.1, §4.5; task J-M1): the Lucky Coin used on a player opens
@@ -69,7 +70,7 @@ public final class CoinDuelEntries {
 			return;
 		}
 		if (target != null && target.getUUID().equals(player.getUUID())) {
-			player.sendOverlayMessage(Component.translatable("gui.burmaldaholic.pvp.error.self"));
+			player.displayClientMessage(Component.translatable("gui.burmaldaholic.pvp.error.self"), true);
 			return;
 		}
 		CompoundTag s = new CompoundTag();
@@ -99,18 +100,18 @@ public final class CoinDuelEntries {
 		switch (payload.action()) {
 			case "challenge" -> challenge(player, a);
 			case "decide" -> {
-				String decision = a.getStringOr("decision", "");
-				long option = a.getLongOr("option", 0);
+				String decision = Tags.stringOr(a, "decision", "");
+				long option = Tags.longOr(a, "option", 0);
 				if ((decision.equals(CoinChain.DON_OFFER) && option >= 0 && option <= 2)
 					|| (decision.equals(CoinChain.LET_IT_RIDE) && (option == 0 || option == 1))) {
-					String match = a.getStringOr("match", "");
-					pvp.decide(player, decision, option, match.isEmpty() ? null : match, a.getLongOr("seq", -1));
+					String match = Tags.stringOr(a, "match", "");
+					pvp.decide(player, decision, option, match.isEmpty() ? null : match, Tags.longOr(a, "seq", -1));
 				}
 			}
-			case "rematch" -> pvp.rematch(player, a.getStringOr("id", ""));
-			case "withdraw" -> pvp.withdraw(player, a.getStringOr("id", ""));
+			case "rematch" -> pvp.rematch(player, Tags.stringOr(a, "id", ""));
+			case "withdraw" -> pvp.withdraw(player, Tags.stringOr(a, "id", ""));
 			case "taunt" -> {
-				Result<Void> r = pvp.taunt(player, a.getIntOr("line", 0));
+				Result<Void> r = pvp.taunt(player, Tags.intOr(a, "line", 0));
 				if (!r.isOk()) {
 					message(player, r.error());
 				}
@@ -124,15 +125,15 @@ public final class CoinDuelEntries {
 		if (!ExtrasGames.guard(player, modeEnabled())) {
 			return;
 		}
-		long stake = a.getLongOr("stake", 0);
-		CoinDuelMode.Params params = new CoinDuelMode.Params(stake, a.getBooleanOr("heads", true));
+		long stake = Tags.longOr(a, "stake", 0);
+		CoinDuelMode.Params params = new CoinDuelMode.Params(stake, Tags.booleanOr(a, "heads", true));
 		String invalid = CoinDuelMode.validate(params, CasinoConfig.pvp().minStake);
 		if (invalid != null) {
 			message(player, Component.translatable(invalid, dev.nezo.burmaldaholic.core.text.Texts.chips(CasinoConfig.pvp().minStake)));
 			return;
 		}
 		PvpService.Opponent opponent;
-		String target = a.getStringOr("target", "");
+		String target = Tags.stringOr(a, "target", "");
 		if (!target.isEmpty()) {
 			UUID id;
 			try {
@@ -141,8 +142,8 @@ public final class CoinDuelEntries {
 				return;
 			}
 			opponent = new PvpService.Opponent.PlayerTarget(id);
-		} else if (botsAllowed() && !a.getStringOr("bot", "").isEmpty()) {
-			opponent = new PvpService.Opponent.BotTarget(BotDifficulty.byId(a.getStringOr("bot", ""), BotDifficulty.NORMAL));
+		} else if (botsAllowed() && !Tags.stringOr(a, "bot", "").isEmpty()) {
+			opponent = new PvpService.Opponent.BotTarget(BotDifficulty.byId(Tags.stringOr(a, "bot", ""), BotDifficulty.NORMAL));
 		} else {
 			message(player, Component.translatable("gui.burmaldaholic.pvp.error.needs_opponent"));
 			return;
@@ -160,6 +161,6 @@ public final class CoinDuelEntries {
 	private static void message(ServerPlayer player, @Nullable Component error) {
 		Component m = error == null ? Component.translatable("gui.burmaldaholic.error.disabled") : error;
 		CoinDuelNet.send(player, "message", new CompoundTag(), m);
-		player.sendOverlayMessage(m);
+		player.displayClientMessage(m, true);
 	}
 }

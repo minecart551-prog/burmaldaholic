@@ -19,7 +19,6 @@ import dev.nezo.burmaldaholic.core.text.Numbers;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.core.ui.ChipColumns;
 import dev.nezo.burmaldaholic.core.ui.LedgerLayout;
-import dev.nezo.burmaldaholic.core.ui.LoanLook;
 import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import dev.nezo.burmaldaholic.vip.logic.VipRules;
 import dev.nezo.burmaldaholic.vip.net.VipSyncPayload;
@@ -28,13 +27,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -51,7 +50,7 @@ import org.jspecify.annotations.Nullable;
 public class CasinoMenuScreen extends CasinoScreen {
 	/** Built-in tab ids (server tabs use their page id). */
 	public static final String WALLET = "wallet", VIP = "vip", CONTRACTS = "contracts";
-	private static final String LOAN = "loan", ACHIEVEMENTS = "achievements", PVP_HUB = "challenges";
+	private static final String ACHIEVEMENTS = "achievements", PVP_HUB = "challenges";
 	private static final List<ClientCasinoMenu.Tab> NATIVE = List.of(
 		new ClientCasinoMenu.Tab(WALLET, 10, Component.translatable("gui.burmaldaholic.menu.wallet")),
 		new ClientCasinoMenu.Tab(VIP, 15, Component.translatable("gui.burmaldaholic.vip.title")),
@@ -114,13 +113,9 @@ public class CasinoMenuScreen extends CasinoScreen {
 		return all;
 	}
 
-	private boolean loanTab() {
-		return LOAN.equals(tab);
-	}
-
 	@Override
 	protected CasinoTheme theme() {
-		return loanTab() ? CasinoTheme.LOAN : CasinoTheme.LOBBY;
+		return CasinoTheme.LOBBY;
 	}
 
 	@Override
@@ -237,7 +232,6 @@ public class CasinoMenuScreen extends CasinoScreen {
 			case WALLET -> wallet(w);
 			case VIP -> vip(w);
 			case CONTRACTS -> contracts(w);
-			case LOAN -> loan(w);
 			case ACHIEVEMENTS -> achievements(w);
 			case PVP_HUB -> {
 				if (tab.equals(ClientCasinoMenu.page()) && HubView.isMain(ClientCasinoMenu.lines())) {
@@ -269,7 +263,7 @@ public class CasinoMenuScreen extends CasinoScreen {
 			int h = sel ? LedgerLayout.TAB_SELECTED_H : LedgerLayout.TAB_H;
 			final int index = i;
 			final int from = selected;
-			BookmarkTab b = new BookmarkTab(lay.x()[i], y, lay.w()[i], h, t.label(), UiSprites.TabIcon.forPage(t.id()), LOAN.equals(t.id()),
+			BookmarkTab b = new BookmarkTab(lay.x()[i], y, lay.w()[i], h, t.label(), UiSprites.TabIcon.forPage(t.id()), false,
 				btn -> select(t.id(), Integer.signum(index - from)));
 			b.select(sel, lay.labelShown());
 			addRenderableWidget(b);
@@ -360,7 +354,7 @@ public class CasinoMenuScreen extends CasinoScreen {
 			Component settings = Component.translatable("gui.burmaldaholic.menu.settings");
 			int bw = CasinoButton.width(font, settings, 70, true);
 			put(CasinoButton.builder(settings, b -> {
-				if (minecraft != null) minecraft.gui.setScreen(new FxSettingsScreen(this));
+				if (minecraft != null) minecraft.setScreen(new FxSettingsScreen(this));
 			}).icon(CasinoButton.Icon.tab(UiSprites.TabIcon.SETTINGS)).size(bw, 20).build(), w - bw, 128);
 		}
 		contentH = Math.max(contentH, 150);
@@ -483,9 +477,8 @@ public class CasinoMenuScreen extends CasinoScreen {
 	private void vip(int w) {
 		VipSyncPayload d = data();
 		var cfg = CasinoConfig.vip();
-		VipRules.PerkParams params = new VipRules.PerkParams(CasinoConfig.loan().products, cfg.contractBonus.silver, cfg.contractBonus.gold,
-			CasinoConfig.contracts().slots, new double[] {cfg.cashback.gold, cfg.cashback.platinum, cfg.cashback.diamond, cfg.cashback.netherite},
-			cfg.compRate.toArray());
+		VipRules.PerkParams params = new VipRules.PerkParams(cfg.contractBonus.silver, cfg.contractBonus.gold,
+			CasinoConfig.contracts().slots, new double[] {cfg.cashback.gold, cfg.cashback.platinum, cfg.cashback.diamond, cfg.cashback.netherite});
 		long[] th = VipClientModule.thresholds();
 		contentH = 50; // badge plates
 		int kind = 0;
@@ -554,81 +547,6 @@ public class CasinoMenuScreen extends CasinoScreen {
 				Component.translatable("gui.burmaldaholic.contracts.progress", Texts.number(c.progress()), Texts.number(c.target())), DIM, 0, textW));
 			contractBars.add(new long[] {top + ROW_H + 1, c.target() <= 0 ? 0 : Math.min(1000, 1000 * c.progress() / c.target()), c.done() ? 1 : 0, textW - 60});
 			contentH += 2 * ROW_H + 6;
-		}
-	}
-
-	// ---- loan: the Loan Shark's dossier (extras.md §8.4) ------------------------------------------------------------
-
-	private void loan(int w) {
-		if (!tab.equals(ClientCasinoMenu.page())) {
-			text(Component.translatable("gui.burmaldaholic.vip.loading"), DIM, 84, w, -1);
-			return;
-		}
-		int colW = 132;
-		for (ClientCasinoMenu.Button spec : ClientCasinoMenu.buttons()) colW = Math.max(colW, font.width(spec.label()) + 12);
-		int colX = w - colW;
-		// status lines next to the portrait
-		contentH = 38;
-		for (ClientCasinoMenu.Line l : ClientCasinoMenu.lines()) {
-			for (FormattedCharSequence s : font.split(l.text(), colX - 90)) {
-				rows.add(new Row(contentH, 10, -1, s, 0xFF000000 | l.color(), null, 0, 80));
-				contentH += 10;
-			}
-		}
-		contentH = Math.max(contentH + 4, 76);
-		loanMeterY = contentH;
-		contentH += 30;
-		// buttons in the right column: Pay all (danger), amount + Pay
-		int by = 12;
-		List<ClientCasinoMenu.Button> buttons = ClientCasinoMenu.buttons();
-		for (int i = 0; i < buttons.size(); i++) {
-			ClientCasinoMenu.Button spec = buttons.get(i);
-			EditBox box = null;
-			boolean payAll = spec.action().equals("pay_all");
-			int bw = colW;
-			if (spec.amount()) {
-				box = new EditBox(font, 0, 0, 60, 18, spec.label());
-				box.setMaxLength(12);
-				String prev = typed.get(tab + ":" + i);
-				box.setValue(prev != null ? prev : spec.suggested() > 0 ? Long.toString(spec.suggested()) : "");
-				put(box, colX, by + 1);
-				bw = colW - 64;
-			}
-			final EditBox field = box;
-			CasinoButton b = CasinoButton.builder(spec.label(), btn -> pressServer(spec, field))
-				.style(payAll ? CasinoButton.Style.DANGER : CasinoButton.Style.SECONDARY).size(bw, 20).build();
-			b.enabled(spec.active(), null);
-			put(b, colX + (box != null ? 64 : 0), by);
-			amountBoxes.add(field);
-			by += 24;
-		}
-	}
-
-	private int loanMeterY;
-
-	private void drawLoan(GuiGraphicsExtractor g, int x, int y, int w) {
-		var s = ClientCasinoState.status();
-		LoanLook.Mood mood = LoanLook.mood(s.debt(), s.inDefault());
-		// portrait with a steel frame, the bubble, the name
-		g.fill(x - 1, y - 1, x + 73, y + 73, 0xFF0A1214);
-		CasinoUi.sheet(g, UiSprites.SHARK, 0, 0, 72, 72, x, y);
-		Component line = Component.translatable(mood.key());
-		int bw = Math.min(w - 90, font.width(line) + 16);
-		CasinoUi.sprite(g, UiSprites.BUBBLE_CHEEKY, x + 78, y + 2, bw, 18, 0xFFF4ECF8, CasinoPalette.CHIP_RED);
-		g.text(font, CasinoUi.fit(font, line, bw - 12), x + 86, y + 7, CasinoPalette.CHIP_RED_DARK, false);
-		FxText.outlined(g, font, Component.translatable("gui.burmaldaholic.loan.title").withStyle(ChatFormatting.BOLD), x + 80, y + 26,
-			CasinoPalette.CHIP_RED_LIGHT, CasinoPalette.INK);
-		// the debt meter (extras.md §8.4): owed / (principal × 1.5) from the synced status — interest, late fees and
-		// repayments move it; it fills on open like the other bars
-		int my = y + loanMeterY;
-		int mw = w - 132 - 12;
-		CasinoUi.sprite(g, UiSprites.DEBT_METER, x, my, mw, 12, 0xFF140810, CasinoPalette.CHIP_RED_DARK);
-		double fill = UiLayout.barFill(LoanLook.debtFill(s.debt(), s.debtPrincipal()), Util.getMillis() - tabAt, FxSettings.reduceMotion());
-		int fw = UiLayout.fillPixels(mw - 16, fill);
-		if (fw > 0) CasinoUi.sprite(g, UiSprites.Fill.RED.id, x + 2, my + 3, fw, 6);
-		CasinoUi.sprite(g, UiSprites.DEBT_SKULL, x + mw - 12, my, 12, 12);
-		if (s.inDefault()) {
-			g.text(font, Component.translatable("gui.burmaldaholic.loan.collectors_coming"), x, my + 16, BONE, true);
 		}
 	}
 
@@ -891,7 +809,7 @@ public class CasinoMenuScreen extends CasinoScreen {
 	private void pressServer(ClientCasinoMenu.Button spec, @Nullable EditBox field) {
 		if (spec.action().equals("client:advancements")) {
 			if (minecraft != null && minecraft.getConnection() != null) {
-				minecraft.gui.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(minecraft.getConnection().getAdvancements(), this));
+				minecraft.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(minecraft.getConnection().getAdvancements()));
 			}
 			return;
 		}
@@ -908,22 +826,21 @@ public class CasinoMenuScreen extends CasinoScreen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
 		int next = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.round(scrollY * 12)));
 		if (next != scroll) {
 			scroll = next;
 			place();
 			return true;
 		}
-		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+		return super.mouseScrolled(mouseX, mouseY, scrollY);
 	}
 
 	// ---- rendering --------------------------------------------------------------------------------------------------------
 
 	@Override
 	protected void extractFrame(GuiGraphicsExtractor g, CasinoTheme t) {
-		boolean loan = loanTab();
-		CasinoUi.sprite(g, loan ? UiSprites.SHELL_LOAN : UiSprites.SHELL, panel.x(), panel.y(), panel.w(), panel.h(), 0xFF4A0A1C, CasinoPalette.GOLD);
+		CasinoUi.sprite(g, UiSprites.SHELL, panel.x(), panel.y(), panel.w(), panel.h(), 0xFF4A0A1C, CasinoPalette.GOLD);
 		CasinoUi.header(g, font, title, px(LedgerLayout.HEADER_X), py(LedgerLayout.HEADER_Y), LedgerLayout.HEADER_W);
 		long now = Util.getMillis();
 		balanceTicker.retarget(ClientCasinoState.shownBalance(), now, FxSettings.reduceMotion());
@@ -931,7 +848,7 @@ public class CasinoMenuScreen extends CasinoScreen {
 		int color = dir == 0 ? GOLD : CasinoUi.mix(GOLD, dir > 0 ? CasinoPalette.BONUS : CasinoPalette.CHIP_RED, balanceTicker.tint(now));
 		CasinoUi.balancePlaque(g, font, balanceTicker.value(now), panel.right() - 16 - LedgerLayout.PLAQUE_W, py(LedgerLayout.HEADER_Y), LedgerLayout.PLAQUE_W,
 			color);
-		CasinoUi.sprite(g, loan ? UiSprites.PAGE_LOAN : UiSprites.PAGE, pageX(), pageY(), pageW(), pageH(), 0xFF1E0E2C, CasinoPalette.FRAME);
+		CasinoUi.sprite(g, UiSprites.PAGE, pageX(), pageY(), pageW(), pageH(), 0xFF1E0E2C, CasinoPalette.FRAME);
 	}
 
 	@Override
@@ -948,7 +865,7 @@ public class CasinoMenuScreen extends CasinoScreen {
 			int ry = y + r.y();
 			if (ry + r.h() < top - 2 || ry > contentBottom()) continue;
 			int rw = r.width() > 0 ? r.width() : r.kind() >= 0 && WALLET.equals(tab) && !compact() ? 208 : w;
-			if (r.kind() >= 0) CasinoUi.row(g, loanTab() ? 3 : r.kind(), x, ry, rw, r.h());
+			if (r.kind() >= 0) CasinoUi.row(g, r.kind(), x, ry, rw, r.h());
 			int ty = ry + (r.h() - 8) / 2;
 			if (r.text() != null) g.text(font, r.text(), x + 4 + r.indent(), ty, r.color(), true);
 			if (r.right() != null) CasinoUi.textRight(g, font, r.right(), x + rw - 4, ty, r.rightColor());
@@ -956,9 +873,6 @@ public class CasinoMenuScreen extends CasinoScreen {
 		switch (tab) {
 			case WALLET -> drawWallet(g, x, y, w, Util.getMillis() - tabAt);
 			case VIP -> drawVipPlates(g, x, y, w);
-			case LOAN -> {
-				if (tab.equals(ClientCasinoMenu.page())) drawLoan(g, x, y, w);
-			}
 			case ACHIEVEMENTS -> drawAchievements(g, x, y, w, age);
 			case PVP_HUB -> drawHub(g, x, y, w);
 			default -> {
@@ -972,7 +886,7 @@ public class CasinoMenuScreen extends CasinoScreen {
 		}
 		// tab switch: the new page fades in over the old (veil in the page colour)
 		float fade = UiLayout.tabFadeIn(age, reduced);
-		if (fade < 1f) g.fill(pageX() + 2, top - 2, pageX() + pageW() - 2, contentBottom() + 2, CasinoPalette.withAlpha(loanTab() ? 0xFF0E1A1E : 0xFF1E0E2C,
+		if (fade < 1f) g.fill(pageX() + 2, top - 2, pageX() + pageW() - 2, contentBottom() + 2, CasinoPalette.withAlpha(0xFF1E0E2C,
 			0.9f * (1 - fade)));
 		g.disableScissor();
 		if (maxScroll() > 0) {

@@ -71,10 +71,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * One baccarat table (GAME_DESIGN §20): standard, High Roller or Chemin de fer (player-banked, §20.9).
@@ -457,19 +460,19 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 			return;
 		}
 		switch (action) {
-			case "bet" -> BetKind.byId(args.getStringOr("box", "")).ifPresentOrElse(
-				k -> houseBet(player, k, args.getLongOr("amount", 0), true),
+			case "bet" -> BetKind.byId(Tags.stringOr(args, "box", "")).ifPresentOrElse(
+				k -> houseBet(player, k, Tags.longOr(args, "amount", 0), true),
 				() -> sendError(player, Component.translatable("gui.burmaldaholic.error.invalid_bet_position")));
-			case "unbet" -> BetKind.byId(args.getStringOr("box", "")).ifPresent(k -> unbet(player, k));
-			case "unbet_chip" -> BetKind.byId(args.getStringOr("box", "")).ifPresentOrElse(k -> unbetChip(player, k, args.getLongOr("amount", 0)),
+			case "unbet" -> BetKind.byId(Tags.stringOr(args, "box", "")).ifPresent(k -> unbet(player, k));
+			case "unbet_chip" -> BetKind.byId(Tags.stringOr(args, "box", "")).ifPresentOrElse(k -> unbetChip(player, k, Tags.longOr(args, "amount", 0)),
 				() -> sendError(player, Component.translatable("gui.burmaldaholic.error.invalid_bet_position")));
 			case "clear" -> clear(player);
 			case "rebet" -> rebet(player);
 			case "ready", "deal" -> markReady(player);
-			case "take_bank" -> decideBank(player, new SeatDecider.BankDecision(SeatDecider.BankChoice.TAKE, args.getLongOr("amount", 0)));
+			case "take_bank" -> decideBank(player, new SeatDecider.BankDecision(SeatDecider.BankChoice.TAKE, Tags.longOr(args, "amount", 0)));
 			case "keep_bank" -> decideBank(player, new SeatDecider.BankDecision(SeatDecider.BankChoice.KEEP, 0));
 			case "pass" -> decideBank(player, SeatDecider.BankDecision.pass());
-			case "punt" -> punt(player, args.getLongOr("amount", 0));
+			case "punt" -> punt(player, Tags.longOr(args, "amount", 0));
 			case "banco" -> banco(player);
 			default -> { }
 		}
@@ -810,7 +813,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 				return e;
 			}
 		}
-		return order.isEmpty() ? null : order.getFirst();
+		return order.isEmpty() ? null : order.get(0);
 	}
 
 	private boolean occupantSeated(@Nullable UUID id) {
@@ -1650,7 +1653,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 		beads.add(bead);
 		int max = Math.max(0, cfg().historyLength);
 		while (beads.size() > max) {
-			beads.removeFirst();
+			Lists.removeFirst(beads);
 		}
 		spectatorSummary();
 		phase(P_RESULT);
@@ -1708,7 +1711,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 			}
 			ServerPlayer p = server.getPlayerList().getPlayer(id);
 			if (p != null) {
-				p.sendOverlayMessage(netLine(total - staked));
+				p.displayClientMessage(netLine(total - staked), true);
 			}
 		}
 		lastTieWinners = tieWinners;
@@ -1778,7 +1781,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 			}
 			ServerPlayer p = server.getPlayerList().getPlayer(id);
 			if (p != null) {
-				p.sendOverlayMessage(netLine(ret - stake));
+				p.displayClientMessage(netLine(ret - stake), true);
 				if (bankerBot && winner == Side.PLAYER) {
 					bots.quip(banker, "human_wins", p.getName().getString());
 				}
@@ -1923,7 +1926,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 		for (ServerPlayer p : audience()) {
 			if (!p.getUUID().equals(except)) {
 				if (overlay) {
-					p.sendOverlayMessage(message);
+					p.displayClientMessage(message, true);
 				} else {
 					p.sendSystemMessage(message);
 				}
@@ -1939,7 +1942,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 		Component line = Component.translatable("gui.burmaldaholic.baccarat.actionbar", handText(coup.player()), handText(coup.banker()));
 		for (ServerPlayer p : audience()) {
 			if (!(p.containerMenu instanceof CasinoTableMenu menu && menu.pos().equals(worldPosition))) {
-				p.sendOverlayMessage(line);
+				p.displayClientMessage(line, true);
 			}
 		}
 	}
@@ -2164,7 +2167,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 		// the shown coup: only the public cards (a back until its flip / squeeze starts); the reveal's length (the
 		// phase timer) is not sent, it would tell whether third cards follow
 		if (P_REVEAL.equals(phase)) {
-			CompoundTag timers = t.getCompoundOrEmpty("timers");
+			CompoundTag timers = Tags.compoundOrEmpty(t, "timers");
 			timers.remove(T_PHASE);
 			t.put("timers", timers);
 		}
@@ -2332,13 +2335,13 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 		if (coup != null) {
 			CompoundTag rv = new CompoundTag();
 			putRevealed(rv, coup);
-			revStart = rv.getLongOr("rv_start", 0);
-			hands[0] = rv.getIntArray("player_cards").orElse(new int[0]);
-			hands[1] = rv.getIntArray("player_deal").orElse(new int[0]);
-			hands[2] = rv.getIntArray("player_rev").orElse(new int[0]);
-			hands[3] = rv.getIntArray("banker_cards").orElse(new int[0]);
-			hands[4] = rv.getIntArray("banker_deal").orElse(new int[0]);
-			hands[5] = rv.getIntArray("banker_rev").orElse(new int[0]);
+			revStart = Tags.longOr(rv, "rv_start", 0);
+			hands[0] = java.util.Objects.requireNonNullElse(rv.getIntArray("player_cards"), new int[0]);
+			hands[1] = java.util.Objects.requireNonNullElse(rv.getIntArray("player_deal"), new int[0]);
+			hands[2] = java.util.Objects.requireNonNullElse(rv.getIntArray("player_rev"), new int[0]);
+			hands[3] = java.util.Objects.requireNonNullElse(rv.getIntArray("banker_cards"), new int[0]);
+			hands[4] = java.util.Objects.requireNonNullElse(rv.getIntArray("banker_deal"), new int[0]);
+			hands[5] = java.util.Objects.requireNonNullElse(rv.getIntArray("banker_rev"), new int[0]);
 		}
 		int winner = 0;
 		if (coup != null && P_RESULT.equals(phase)) {
@@ -2399,7 +2402,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 	public BaccaratPub clientPub() {
 		BaccaratPub p = clientPubDecoded;
 		if (p == null) {
-			p = BaccaratPub.decode(clientPub.getIntArray("d").orElse(new int[0]));
+			p = BaccaratPub.decode(java.util.Objects.requireNonNullElse(clientPub.getIntArray("d"), new int[0]));
 			clientPubDecoded = p;
 		}
 		return p;
@@ -2427,8 +2430,8 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
-		CompoundTag t = super.getUpdateTag(registries);
+	public CompoundTag getUpdateTag() {
+		CompoundTag t = super.getUpdateTag();
 		t.put(PUB_KEY, pubTag());
 		return t;
 	}
@@ -2465,8 +2468,9 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 	// ---- persistence -----------------------------------------------------------------------------
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		CompoundTag t = new CompoundTag();
 		if (shoe.size() > 0) {
 			t.putIntArray("shoe", shoe.codes());
@@ -2489,7 +2493,7 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 				esc.putLong(id.toString(), v);
 			}
 		});
-		orphanPunts.forEach((id, v) -> esc.putLong(id.toString(), esc.getLongOr(id.toString(), 0) + v));
+		orphanPunts.forEach((id, v) -> esc.putLong(id.toString(), Tags.longOr(esc, id.toString(), 0) + v));
 		t.put("punts", esc);
 		UUID banker = bank.held() && !bots.isBot(bank.banker()) ? bank.banker() : orphanBanker;
 		if (banker != null) {
@@ -2503,36 +2507,37 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		input.read(PUB_KEY, CompoundTag.CODEC).ifPresent(t -> {
 			clientPub = t;
 			clientPubDecoded = null;
 		});
 		CompoundTag t = input.read(STATE_KEY, CompoundTag.CODEC).orElseGet(CompoundTag::new);
-		int[] codes = t.getIntArray("shoe").orElse(new int[0]);
-		shoe.restore(codes, t.getIntOr("shoe_pos", 0), t.getIntOr("shoe_decks", 8));
+		int[] codes = java.util.Objects.requireNonNullElse(t.getIntArray("shoe"), new int[0]);
+		shoe.restore(codes, Tags.intOr(t, "shoe_pos", 0), Tags.intOr(t, "shoe_decks", 8));
 		beads.clear();
-		for (int b : t.getIntArray("beads").orElse(new int[0])) {
+		for (int b : java.util.Objects.requireNonNullElse(t.getIntArray("beads"), new int[0])) {
 			beads.add(b);
 		}
-		tieRun = t.getIntOr("tie_run", 0);
-		coupNo = t.getLongOr("coup_no", 0);
-		lastBank = t.getLongOr("last_bank", 0);
-		lastOfferSeat = t.getIntOr("last_offer_seat", -1);
+		tieRun = Tags.intOr(t, "tie_run", 0);
+		coupNo = Tags.longOr(t, "coup_no", 0);
+		lastBank = Tags.longOr(t, "last_bank", 0);
+		lastOfferSeat = Tags.intOr(t, "last_offer_seat", -1);
 		bots.load(t);
-		int[] cp = t.getIntArray("coup_player").orElse(new int[0]);
-		int[] cb = t.getIntArray("coup_banker").orElse(new int[0]);
+		int[] cp = java.util.Objects.requireNonNullElse(t.getIntArray("coup_player"), new int[0]);
+		int[] cb = java.util.Objects.requireNonNullElse(t.getIntArray("coup_banker"), new int[0]);
 		try {
 			coup = cp.length > 0 ? Coup.fromCodes(cp, cb) : null;
 		} catch (IllegalArgumentException e) {
 			coup = null;
 		}
 		orphanPunts.clear();
-		CompoundTag esc = t.getCompoundOrEmpty("punts");
-		for (String key : esc.keySet()) {
+		CompoundTag esc = Tags.compoundOrEmpty(t, "punts");
+		for (String key : esc.getAllKeys()) {
 			try {
-				long v = esc.getLongOr(key, 0);
+				long v = Tags.longOr(esc, key, 0);
 				if (v > 0) {
 					orphanPunts.put(UUID.fromString(key), v);
 				}
@@ -2542,12 +2547,12 @@ public class BaccaratTableBlockEntity extends CasinoTableBlockEntity implements 
 		}
 		orphanBanker = null;
 		orphanBank = 0;
-		String banker = t.getStringOr("banker", "");
+		String banker = Tags.stringOr(t, "banker", "");
 		if (!banker.isEmpty()) {
 			try {
 				orphanBanker = UUID.fromString(banker);
-				orphanBank = t.getLongOr("bank", 0);
-				orphanInvested = t.getLongOr("bank_invested", 0);
+				orphanBank = Tags.longOr(t, "bank", 0);
+				orphanInvested = Tags.longOr(t, "bank_invested", 0);
 			} catch (IllegalArgumentException ignored) {
 				orphanBanker = null;
 			}

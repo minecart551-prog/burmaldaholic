@@ -7,7 +7,7 @@ import dev.nezo.burmaldaholic.core.network.Payloads;
 import dev.nezo.burmaldaholic.core.registry.ModRegistrar;
 import dev.nezo.burmaldaholic.core.table.TableRegistrar;
 import java.util.function.Supplier;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Everything a module needs to register content. All ids created through the context are
@@ -36,7 +36,7 @@ public final class ModuleContext {
 	 * (module id or one of its namespaces in java/config/namespaces.properties, followed by
 	 * {@code _}, {@code .}, {@code /} or nothing).
 	 */
-	public Identifier id(String path) {
+	public ResourceLocation id(String path) {
 		checkOwned(path);
 		return Burmaldaholic.id(path);
 	}

@@ -5,6 +5,7 @@ import dev.nezo.burmaldaholic.games.extras.net.ExtrasActionPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Base of the v2 item-driven extras screens (Coin Flip, Scratch Cards, Dice Duel; ui-v2.md D5, lane E) on the kit's
@@ -60,7 +61,7 @@ abstract class ExtrasSceneScreen<V> extends V2SceneScreen<V> {
 	@Override
 	public void sendRaw(String action, CompoundTag args) {
 		if (action.equals("resync")) action = "refresh"; // the extras games re-send their state on "refresh"
-		ClientPlayNetworking.send(new ExtrasActionPayload(game, action, args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new ExtrasActionPayload(game, action, args));
 	}
 
 	/** Sends an action under the watchdog (any state or error from the server answers it). */
@@ -77,7 +78,7 @@ abstract class ExtrasSceneScreen<V> extends V2SceneScreen<V> {
 	}
 
 	protected long shownBalance() {
-		return heldBalance >= 0 ? heldBalance : state.getLongOr("balance", 0);
+		return heldBalance >= 0 ? heldBalance : Tags.longOr(state, "balance", 0);
 	}
 
 	@Override
@@ -87,12 +88,12 @@ abstract class ExtrasSceneScreen<V> extends V2SceneScreen<V> {
 
 	@Override
 	protected long minBet() {
-		return state.getLongOr("min", 0);
+		return Tags.longOr(state, "min", 0);
 	}
 
 	@Override
 	protected long maxBet() {
-		return state.getLongOr("max", 0);
+		return Tags.longOr(state, "max", 0);
 	}
 
 	@Override

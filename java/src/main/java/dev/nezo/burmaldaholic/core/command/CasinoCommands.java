@@ -63,7 +63,7 @@ public final class CasinoCommands {
 	 * even without cheats — a v0.1.1 world upgraded to ON must be switchable off by its owner (v0.1.2 review).
 	 */
 	public static boolean mayToggleMode(CommandSourceStack src) {
-		if (Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(src)) {
+		if (src.hasPermission(2)) {
 			return true;
 		}
 		net.minecraft.server.level.ServerPlayer player = src.getPlayer();
@@ -73,7 +73,7 @@ public final class CasinoCommands {
 	/** The owner of an integrated server (never on a dedicated server). */
 	public static boolean isIntegratedHost(net.minecraft.server.level.ServerPlayer player) {
 		net.minecraft.server.MinecraftServer server = player.level().getServer();
-		return modeAllowed(false, server.isDedicatedServer(), server.isSingleplayerOwner(player.nameAndId()));
+		return modeAllowed(false, server.isDedicatedServer(), server.isSingleplayerOwner(player.getGameProfile()));
 	}
 
 	/** Pure rule of {@link #mayToggleMode}: an operator, or the owner of a non-dedicated server. */
@@ -83,7 +83,7 @@ public final class CasinoCommands {
 
 	/** Rebuilds the admin root without its own requirement: each admin child gets it instead, then the player sub-commands are added. */
 	private static LiteralArgumentBuilder<CommandSourceStack> withPlayerCommands(LiteralArgumentBuilder<CommandSourceStack> adminRoot) {
-		java.util.function.Predicate<CommandSourceStack> gm = Commands.hasPermission(Commands.LEVEL_GAMEMASTERS);
+		java.util.function.Predicate<CommandSourceStack> gm = src -> src.hasPermission(2);
 		LiteralArgumentBuilder<CommandSourceStack> open = Commands.literal("casino");
 		for (com.mojang.brigadier.tree.CommandNode<CommandSourceStack> child : adminRoot.getArguments()) {
 			var copy = child.createBuilder();
@@ -106,7 +106,7 @@ public final class CasinoCommands {
 
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("casino")
-			.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+			.requires(src -> src.hasPermission(2))
 			.then(Commands.literal("mode")
 				.executes(ctx -> modeStatus(ctx.getSource()))
 				.then(Commands.literal("on").executes(ctx -> modeSet(ctx.getSource(), true)))
@@ -132,7 +132,7 @@ public final class CasinoCommands {
 		EXTENSIONS.forEach(e -> e.accept(root));
 		// always rebuilt per child: /casino mode is also open to the integrated-server host (mayToggleMode)
 		var node = dispatcher.register(withPlayerCommands(root));
-		dispatcher.register(Commands.literal("burmaldaholic").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).redirect(node));
+		dispatcher.register(Commands.literal("burmaldaholic").requires(src -> src.hasPermission(2)).redirect(node));
 	}
 
 

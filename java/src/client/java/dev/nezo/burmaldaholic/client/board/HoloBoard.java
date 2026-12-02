@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.nezo.burmaldaholic.core.ui.v2.board.BoardGeometry;
 import dev.nezo.burmaldaholic.core.ui.v2.board.HoloScale;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Vector3f;
 

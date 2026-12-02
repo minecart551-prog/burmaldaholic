@@ -5,9 +5,10 @@ import dev.nezo.burmaldaholic.core.fx.ServerFx.ToastIcon;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.gui.components.toasts.ToastComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +47,7 @@ public final class CasinoToast implements Toast {
 	public static void show(Component title, Component body, ToastIcon icon) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc == null || mc.gui == null) return;
-		mc.gui.toastManager().addToast(new CasinoToast(title, body, icon));
+		mc.getToasts().addToast(new CasinoToast(title, body, icon));
 	}
 
 	/** Icon item of a toast kind (sprites replace these when the generated art lands). */
@@ -64,21 +65,17 @@ public final class CasinoToast implements Toast {
 	}
 
 	@Override
-	public Visibility getWantedVisibility() {
-		return visibility;
-	}
-
-	@Override
-	public void update(ToastManager manager, long visibleMs) {
+	public Visibility render(GuiGraphics graphics, ToastComponent manager, long visibleMs) {
 		if (!sounded) {
 			sounded = true;
 			FxSounds.play("toast", 1f);
 		}
+		draw(GuiGraphicsExtractor.of(graphics), Minecraft.getInstance().font, visibleMs);
 		visibility = visibleMs >= SHOW_MS * manager.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+		return visibility;
 	}
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, Font font, long visibleMs) {
+	private void draw(GuiGraphicsExtractor g, Font font, long visibleMs) {
 		if (!FxSprites.blit(g, FxSprites.TOAST, 0, 0, W, H, 0xFFFFFFFF)) {
 			g.fill(0, 0, W, H, CasinoPalette.BG_DEEP);
 			g.outline(0, 0, W, H, CasinoPalette.GOLD);

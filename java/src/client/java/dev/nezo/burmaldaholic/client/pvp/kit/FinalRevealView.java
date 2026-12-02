@@ -4,9 +4,9 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.pvp.logic.PvpMotion;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * The shared Final Reveal on top of every PvP mode screen (coin, wheel, plinko, scratch and Slot Showdown;

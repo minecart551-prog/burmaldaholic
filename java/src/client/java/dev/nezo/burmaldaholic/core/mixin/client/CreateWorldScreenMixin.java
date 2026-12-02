@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(CreateWorldScreen.class)
 abstract class CreateWorldScreenMixin {
 	@ModifyArg(method = "createNewWorld", index = 0, at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/gui/screens/worldselection/WorldOpenFlows;createLevelFromExistingSettings(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/ReloadableServerResources;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/level/storage/LevelDataAndDimensions$WorldDataAndGenSettings;Ljava/util/Optional;)V"))
+		target = "Lnet/minecraft/client/gui/screens/worldselection/WorldOpenFlows;createLevelFromExistingSettings(Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;Lnet/minecraft/server/ReloadableServerResources;Lnet/minecraft/core/LayeredRegistryAccess;Lnet/minecraft/world/level/storage/WorldData;)V"))
 	private LevelStorageSource.LevelStorageAccess burmaldaholic$handOffCasinoMode(LevelStorageSource.LevelStorageAccess access) {
 		boolean enabled = ((CasinoModeCreationState) ((CreateWorldScreen) (Object) this).getUiState()).burmaldaholic$casinoMode();
 		((PendingCasinoMode) access).burmaldaholic$setPendingCasinoMode(enabled);

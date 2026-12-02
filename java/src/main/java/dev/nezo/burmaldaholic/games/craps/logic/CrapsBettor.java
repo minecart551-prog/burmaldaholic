@@ -141,8 +141,8 @@ public final class CrapsBettor implements BotPolicy<CrapsBettor.View, List<Craps
 		Set<BetKind> placed = EnumSet.noneOf(BetKind.class);
 		List<Action> out = new ArrayList<>();
 		for (Action a : actions) {
-			switch (a) {
-				case Action.Flat f -> {
+			if (a instanceof Action.Flat f) {
+				{
 					boolean line = f.kind().isLine();
 					boolean come = f.kind().isCome();
 					if ((line && !comeOut) || (come && comeOut) || placed.contains(f.kind())) {
@@ -157,7 +157,8 @@ public final class CrapsBettor implements BotPolicy<CrapsBettor.View, List<Craps
 					placed.add(f.kind());
 					out.add(new Action.Flat(f.kind(), Math.max(min, f.amount())));
 				}
-				case Action.Odds o -> {
+			} else if (a instanceof Action.Odds o) {
+				{
 					Room r = view.oddsRoom().get(o.betId());
 					long amount = r == null ? 0 : CrapsMath.snapOdds(Math.min(o.amount(), r.room()), r.unit());
 					if (r != null && amount >= r.unit()) {

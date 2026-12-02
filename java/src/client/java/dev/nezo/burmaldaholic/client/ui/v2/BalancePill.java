@@ -6,9 +6,9 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.core.ui.BalanceTicker;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * The TopBar balance: chip icon + the balance ticking to its target over ~0.6 s ({@link BalanceTicker}), and a delta pill

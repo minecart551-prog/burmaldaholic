@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -26,7 +26,7 @@ final class BotAdvancements {
 
 	private BotAdvancements() {}
 
-	static net.minecraft.resources.Identifier key(String id) {
+	static net.minecraft.resources.ResourceLocation key(String id) {
 		return Burmaldaholic.id("bots/" + id);
 	}
 
@@ -37,7 +37,7 @@ final class BotAdvancements {
 			return false;
 		}
 		CasinoAdvancements.grant(player, "root");
-		AdvancementHolder holder = server.getAdvancements().get(key(id));
+		Advancement holder = server.getAdvancements().getAdvancement(key(id));
 		if (holder == null) {
 			return false;
 		}

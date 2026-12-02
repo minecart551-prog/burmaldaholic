@@ -7,15 +7,15 @@ import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
+import dev.nezo.burmaldaholic.client.ui.compat.InputWithModifiers;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -54,7 +54,7 @@ public class CasinoButton extends AbstractButton {
 	}
 
 	/** An icon: a cell of a code-indexed sheet or an atlas sprite, drawn at {@code w × h}. */
-	public record Icon(UiSprites.@Nullable Sheet sheet, @Nullable Identifier sprite, int u, int v, int w, int h) {
+	public record Icon(UiSprites.@Nullable Sheet sheet, @Nullable ResourceLocation sprite, int u, int v, int w, int h) {
 		/** A 16-px menu icon (tab_icons). */
 		public static Icon tab(UiSprites.TabIcon icon) {
 			return new Icon(UiSprites.TAB_ICONS_16, null, icon.ordinal() * 16, 0, 16, 16);
@@ -66,7 +66,7 @@ public class CasinoButton extends AbstractButton {
 		}
 
 		/** An atlas sprite. */
-		public static Icon sprite(Identifier id, int w, int h) {
+		public static Icon sprite(ResourceLocation id, int w, int h) {
 			return new Icon(null, id, 0, 0, w, h);
 		}
 
@@ -160,13 +160,19 @@ public class CasinoButton extends AbstractButton {
 	}
 
 	@Override
-	public void onPress(InputWithModifiers input) {
+	public void onPress() {
 		pressedAt = Util.getMillis();
 		onPress.accept(this);
 	}
 
+	/** 26.x's name for a widget's own draw pass; the ported screens draw widgets by hand with it. */
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		renderWidget(g.graphics(), mouseX, mouseY, a);
+	}
+
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	protected void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(graphics);
 		long now = Util.getMillis();
 		boolean reduced = FxSettings.reduceMotion();
 		boolean hot = active && isHoveredOrFocused();
@@ -179,7 +185,7 @@ public class CasinoButton extends AbstractButton {
 		int w = getWidth();
 		int h = getHeight();
 		int alphaMask = ((int) (this.alpha * 255) << 24) | 0xFFFFFF;
-		Identifier sprite = style == Style.ACTION && active && pressedAt >= 0 && now - pressedAt < UiLayout.PRESS_MS ? UiSprites.BUTTON_ACTION_PRESSED
+		ResourceLocation sprite = style == Style.ACTION && active && pressedAt >= 0 && now - pressedAt < UiLayout.PRESS_MS ? UiSprites.BUTTON_ACTION_PRESSED
 			: (family != null ? family : style.sprites).get(active, hot || selected);
 		if (!CasinoUi.sprite(g, sprite, x, y, w, h, alphaMask)) fallback(g, x, y, w, h, hot);
 		if (selected && active) g.outline(x - 1, y - 1, w + 2, h + 2, CasinoPalette.GOLD);

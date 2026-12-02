@@ -1,0 +1,17 @@
+{
+  "parent": "burmaldaholic:item/extras/lucky_coin",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "burmaldaholic:item/extras/lucky_coin_tails"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "burmaldaholic:item/extras/lucky_coin_heads"
+    }
+  ]
+}

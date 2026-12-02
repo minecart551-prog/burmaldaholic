@@ -123,11 +123,11 @@ public final class BlackjackRound {
 			throw new IllegalArgumentException("blackjack round without bets");
 		}
 		for (Seat s : seats) {
-			s.hands.getFirst().cards.add(source.draw());
+			s.hands.get(0).cards.add(source.draw());
 		}
 		dealer.add(source.draw());
 		for (Seat s : seats) {
-			s.hands.getFirst().cards.add(source.draw());
+			s.hands.get(0).cards.add(source.draw());
 		}
 		dealer.add(source.draw());
 
@@ -172,7 +172,7 @@ public final class BlackjackRound {
 	}
 
 	public Card upCard() {
-		return dealer.getFirst();
+		return dealer.get(0);
 	}
 
 	/** Hole card visible (dealer blackjack or the dealer played). */
@@ -197,7 +197,7 @@ public final class BlackjackRound {
 		if (s == null || phase != Phase.INSURANCE || s.insuranceDecided || s.settled) {
 			return null;
 		}
-		if (Hands.isNatural(s.hands.getFirst().cards)) {
+		if (Hands.isNatural(s.hands.get(0).cards)) {
 			return Offer.EVEN_MONEY;
 		}
 		return BlackjackRules.maxInsurance(s.bet) >= 1 ? Offer.INSURANCE : null;
@@ -231,7 +231,7 @@ public final class BlackjackRound {
 		}
 		s.insuranceDecided = true;
 		if (take) {
-			Hand h = s.hands.getFirst();
+			Hand h = s.hands.get(0);
 			h.done = true;
 			h.outcome = Outcome.EVEN_MONEY;
 			h.ret = s.bet * 2;
@@ -270,7 +270,7 @@ public final class BlackjackRound {
 					if (s.settled) {
 						continue;
 					}
-					Hand h = s.hands.getFirst();
+					Hand h = s.hands.get(0);
 					h.done = true;
 					if (Hands.isNatural(h.cards)) {
 						h.outcome = Outcome.PUSH;
@@ -289,7 +289,7 @@ public final class BlackjackRound {
 			if (s.settled) {
 				continue;
 			}
-			Hand h = s.hands.getFirst();
+			Hand h = s.hands.get(0);
 			if (Hands.isNatural(h.cards)) {
 				h.done = true;
 				h.outcome = Outcome.BLACKJACK;
@@ -395,9 +395,9 @@ public final class BlackjackRound {
 				hand.ret = BlackjackRules.surrenderReturn(hand.bet);
 			}
 			case SPLIT -> {
-				boolean aces = hand.cards.getFirst().isAce();
+				boolean aces = hand.cards.get(0).isAce();
 				Hand second = new Hand(hand.bet);
-				second.cards.add(hand.cards.removeLast());
+				second.cards.add(dev.nezo.burmaldaholic.core.util.Lists.removeLast(hand.cards));
 				seat.hands.add(t.handIndex() + 1, second);
 				for (Hand h : List.of(hand, second)) {
 					h.split = true;

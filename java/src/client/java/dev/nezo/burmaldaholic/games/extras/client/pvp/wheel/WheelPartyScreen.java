@@ -18,12 +18,12 @@ import dev.nezo.burmaldaholic.games.extras.client.pvp.coin.TauntScreen;
 import dev.nezo.burmaldaholic.games.extras.logic.anim.WheelAnim;
 import dev.nezo.burmaldaholic.games.extras.pvp.wheel.WheelMath;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * Wheel Party (PVP.md §6.5; visual/extras.md §4.3, extras-pvp.md §4.2): the carnival wheel block on the arena (rim,
@@ -138,7 +138,7 @@ public final class WheelPartyScreen extends PvpPanel implements PvpScreens.ModeS
 			addRenderableWidget(KitButton.of(left + 16, dockY(), 86, Component.translatable("gui.burmaldaholic.pvp.taunt.button"), KitButton.Style.SECONDARY,
 				b -> {
 					if (minecraft != null) {
-						minecraft.gui.setScreen(new TauntScreen(this, line -> {
+						minecraft.setScreen(new TauntScreen(this, line -> {
 							CompoundTag a = new CompoundTag();
 							a.putInt("line", line);
 							WheelPartyClient.send("taunt", a);
@@ -190,7 +190,7 @@ public final class WheelPartyScreen extends PvpPanel implements PvpScreens.ModeS
 		double rest = -pointerDeg();
 		int total = Math.max(1, spin.ticks()) * 50;
 		double ms = stepAt == 0 ? total : Util.getMillis() - stepAt;
-		if (view.steps().getLast() != spin) ms = total;
+		if (view.steps().get(view.steps().size() - 1) != spin) ms = total;
 		if (Kit.reduceMotion()) return WheelAnim.reduced(spinFrom, rest, ms);
 		int hair = MatchView.integer(spin.data(), "hair", -1);
 		double behind = sliceEndDeg(winner()) - pointerDeg();
@@ -200,7 +200,7 @@ public final class WheelPartyScreen extends PvpPanel implements PvpScreens.ModeS
 
 	private boolean spinning() {
 		MatchView.StepView spin = view.step("spin");
-		return spin != null && stepAt > 0 && view.steps().getLast() == spin && Util.getMillis() - stepAt < spin.ticks() * 50L;
+		return spin != null && stepAt > 0 && view.steps().get(view.steps().size() - 1) == spin && Util.getMillis() - stepAt < spin.ticks() * 50L;
 	}
 
 	private boolean stopped() {

@@ -19,15 +19,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -149,7 +149,7 @@ public final class AtmosphereBots implements BotTable {
 	public String botTableKey() {
 		if (be.getLevel() != null) {
 			BlockPos p = be.getBlockPos();
-			return be.getLevel().dimension().identifier() + "@" + p.getX() + "," + p.getY() + "," + p.getZ();
+			return be.getLevel().dimension().location() + "@" + p.getX() + "," + p.getY() + "," + p.getZ();
 		}
 		return gameId + "@" + be.getBlockPos().toShortString();
 	}
@@ -303,7 +303,7 @@ public final class AtmosphereBots implements BotTable {
 			}
 		}
 		if (!r.joined().isEmpty()) {
-			quip(level, r.joined().getFirst().profile, "join", null);
+			quip(level, r.joined().get(0).profile, "join", null);
 		}
 		return r;
 	}
@@ -398,7 +398,7 @@ public final class AtmosphereBots implements BotTable {
 
 	/** A component for a table sync tag (decoded by the client screen with the same codec). */
 	public static Tag encode(ServerLevel level, Component c) {
-		var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		return ComponentSerialization.CODEC.encodeStart(ops, c).result().orElseGet(CompoundTag::new);
+		var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, level.registryAccess());
+		return Components.CODEC.encodeStart(ops, c).result().orElseGet(CompoundTag::new);
 	}
 }

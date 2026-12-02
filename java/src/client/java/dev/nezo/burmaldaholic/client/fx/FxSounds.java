@@ -13,11 +13,11 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * Client playback of the casino sound catalog (global.md §2.7; docs/architecture/animation.md §2.4). Every sound
@@ -74,9 +74,9 @@ public final class FxSounds {
 		SoundEvent e = CasinoSounds.get(id);
 		if (e == null) return;
 		SoundSource src = CasinoSounds.sourceOf(id);
-		if (!allow(id) || !emit(e.location(), src, volume, pitch, 0, true, 0, 0, 0)) return;
+		if (!allow(id) || !emit(e.getLocation(), src, volume, pitch, 0, true, 0, 0, 0)) return;
 		for (Layer l : LAYERS.getOrDefault(id, List.of()))
-			emit(Identifier.withDefaultNamespace(l.event), src, volume * l.volume, l.pitch, l.delayTicks, true, 0, 0, 0);
+			emit(new ResourceLocation(l.event), src, volume * l.volume, l.pitch, l.delayTicks, true, 0, 0, 0);
 	}
 
 	/** Positional playback (tables, cabinets, nearby wins) at a world position. */
@@ -84,28 +84,28 @@ public final class FxSounds {
 		SoundEvent e = CasinoSounds.get(id);
 		if (e == null) return;
 		SoundSource src = CasinoSounds.sourceOf(id);
-		if (!allow(id) || !emit(e.location(), src, volume, pitch, 0, false, x, y, z)) return;
+		if (!allow(id) || !emit(e.getLocation(), src, volume, pitch, 0, false, x, y, z)) return;
 		for (Layer l : LAYERS.getOrDefault(id, List.of()))
-			emit(Identifier.withDefaultNamespace(l.event), src, volume * l.volume, l.pitch, l.delayTicks, false, x, y, z);
+			emit(new ResourceLocation(l.event), src, volume * l.volume, l.pitch, l.delayTicks, false, x, y, z);
 	}
 
 	/** Plays a burmaldaholic sound that is not in the catalog (legacy ids), personal. */
 	public static void playLegacy(String path, float volume, float pitch) {
-		SoundEvent e = BuiltInRegistries.SOUND_EVENT.getValue(Burmaldaholic.id(path));
-		if (e != null && allow(path)) emit(e.location(), SoundSource.PLAYERS, volume, pitch, 0, true, 0, 0, 0);
+		SoundEvent e = BuiltInRegistries.SOUND_EVENT.get(Burmaldaholic.id(path));
+		if (e != null && allow(path)) emit(e.getLocation(), SoundSource.PLAYERS, volume, pitch, 0, true, 0, 0, 0);
 	}
 
 	/**
 	 * Additive hook (lane J-L3): plays any sound id (vanilla layers of world / meta FX, the Golden Hour loop voices) with
 	 * an explicit source, × {@code anim.volume}, under the same 20/s budget; {@code at} null = personal (non-positional).
 	 */
-	public static void playRaw(Identifier sound, SoundSource source, float volume, float pitch, int delayTicks, net.minecraft.world.phys.Vec3 at) {
+	public static void playRaw(ResourceLocation sound, SoundSource source, float volume, float pitch, int delayTicks, net.minecraft.world.phys.Vec3 at) {
 		if (sound == null || source == SoundSource.MASTER || !allow(sound.getPath())) return;
 		if (at == null) emit(sound, source, volume, pitch, delayTicks, true, 0, 0, 0);
 		else emit(sound, source, volume, pitch, delayTicks, false, at.x, at.y, at.z);
 	}
 
-	private static boolean emit(Identifier sound, SoundSource source, float volume, float pitch, int delayTicks, boolean relative, double x,
+	private static boolean emit(ResourceLocation sound, SoundSource source, float volume, float pitch, int delayTicks, boolean relative, double x,
 			double y, double z) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc == null || mc.getSoundManager() == null) return false;
@@ -199,7 +199,7 @@ public final class FxSounds {
 		Minecraft mc = Minecraft.getInstance();
 		if (e == null || mc == null || mc.getSoundManager() == null || FxSettings.volume() <= 0 || !alive.getAsBoolean()) return Handle.NONE;
 		boolean world = priority == LoopPriority.WORLD;
-		Object owner = world ? null : mc.gui.screen();
+		Object owner = world ? null : mc.screen;
 		Loop l = new Loop(e, CasinoSounds.sourceOf(id), pitch, volume, alive, owner);
 		if (!LOOPS.tryAdd(l, world, FxSounds::gone, Loop::release)) return Handle.NONE;
 		mc.getSoundManager().play(l);
@@ -255,7 +255,7 @@ public final class FxSounds {
 
 		@Override
 		public void tick() {
-			if (stopRequested || !alive.getAsBoolean() || ownerScreen != null && Minecraft.getInstance().gui.screen() != ownerScreen) {
+			if (stopRequested || !alive.getAsBoolean() || ownerScreen != null && Minecraft.getInstance().screen != ownerScreen) {
 				stop();
 				LOOPS.remove(this);
 				return;

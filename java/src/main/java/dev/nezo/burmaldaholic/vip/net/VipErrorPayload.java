@@ -1,16 +1,16 @@
 package dev.nezo.burmaldaholic.vip.net;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.nbt.Components;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /** Server -> client: a refused Casino Menu action (red line on the screen, UI.md §12). */
-public record VipErrorPayload(Component message) implements CustomPacketPayload {
-	public static CustomPacketPayload.Type<VipErrorPayload> TYPE;
-	public static final StreamCodec<RegistryFriendlyByteBuf, VipErrorPayload> CODEC =
-		ComponentSerialization.TRUSTED_STREAM_CODEC.map(VipErrorPayload::new, VipErrorPayload::message);
+public record VipErrorPayload(Component message) implements Payload {
+	public static Payload.Type<VipErrorPayload> TYPE;
+	public static final StreamCodec<FriendlyByteBuf, VipErrorPayload> CODEC =
+		Components.TRUSTED_STREAM_CODEC.map(VipErrorPayload::new, VipErrorPayload::message);
 
 	@Override
 	public Type<VipErrorPayload> type() {

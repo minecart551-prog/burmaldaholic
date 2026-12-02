@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Plinko Battle entries on the Plinko machine (PVP.md §7.4, §3.3.2): the machine's screen state carries
@@ -112,19 +113,19 @@ public final class PlinkoBattleMachine {
 		PvpService service = Pvp.service();
 		return switch (action) {
 			case "pvp_host" -> {
-				PlinkoBattleMode.Params params = new PlinkoBattleMode.Params(args.getStringOr("risk", ""), args.getIntOr("balls", 0));
+				PlinkoBattleMode.Params params = new PlinkoBattleMode.Params(Tags.stringOr(args, "risk", ""), Tags.intOr(args, "balls", 0));
 				String invalid = mode.validate(params);
 				if (invalid != null || Plinko.Risk.parse(params.risk()) == null) {
 					yield Component.translatable(invalid != null ? invalid : "gui.burmaldaholic.error.invalid_bet_position");
 				}
-				long stake = args.getLongOr("amount", 0);
+				long stake = Tags.longOr(args, "amount", 0);
 				BotSettings seating = seating(args, mode.maxPlayers());
 				Result<PvpMatch> r = service.openLobby(player, PlinkoBattleMode.ID, mode.encodeParams(params), stake,
 					new PvpService.Anchor(AnchorKind.PLINKO_MACHINE, level, pos), seating, false);
 				yield r.isOk() ? null : r.error();
 			}
 			case "pvp_join" -> {
-				String id = args.getStringOr("id", "");
+				String id = Tags.stringOr(args, "id", "");
 				Optional<PvpMatch> match = service.get(id).filter(x -> PlinkoBattleMode.ID.equals(x.mode));
 				if (match.isEmpty() || match.get().state() != MatchState.LOBBY) {
 					yield Component.translatable("gui.burmaldaholic.pvp.error.lobby_gone");
@@ -135,7 +136,7 @@ public final class PlinkoBattleMachine {
 				yield r.isOk() ? null : r.error();
 			}
 			case "pvp_start" -> {
-				Result<PvpMatch> r = service.start(player, args.getStringOr("id", ""));
+				Result<PvpMatch> r = service.start(player, Tags.stringOr(args, "id", ""));
 				yield r.isOk() ? null : r.error();
 			}
 			case "pvp_leave" -> {
@@ -151,15 +152,15 @@ public final class PlinkoBattleMachine {
 	 * table size − 1 (the host's seat); BOTS_ONLY = exactly that many, MIXED = up to that many.
 	 */
 	static BotSettings seating(CompoundTag args, int maxPlayers) {
-		SeatPolicy policy = Bots.enabled() ? SeatPolicy.byId(args.getStringOr("policy", ""), SeatPolicy.HUMANS_ONLY) : SeatPolicy.HUMANS_ONLY;
+		SeatPolicy policy = Bots.enabled() ? SeatPolicy.byId(Tags.stringOr(args, "policy", ""), SeatPolicy.HUMANS_ONLY) : SeatPolicy.HUMANS_ONLY;
 		BotDifficulty difficulty = BotDifficulty.NORMAL;
-		String d = args.getStringOr("difficulty", "");
+		String d = Tags.stringOr(args, "difficulty", "");
 		for (BotDifficulty x : BotDifficulty.values()) {
 			if (x.id().equals(d)) {
 				difficulty = x;
 			}
 		}
-		int size = Math.max(2, Math.min(maxPlayers, args.getIntOr("size", maxPlayers)));
+		int size = Math.max(2, Math.min(maxPlayers, Tags.intOr(args, "size", maxPlayers)));
 		return new BotSettings(policy, policy == SeatPolicy.HUMANS_ONLY ? 0 : size - 1, difficulty, false, true, BotSpeed.NORMAL);
 	}
 }

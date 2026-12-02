@@ -19,12 +19,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -37,10 +37,10 @@ import org.jspecify.annotations.Nullable;
  * go to the server as {@code decide} actions. ALL SQUARE shows its banner.
  */
 public final class CoinDuelScreen extends PvpPanel implements PvpScreens.ModeScreen {
-	private static final Identifier SPIN = Kit.sheet("extras/coin_spin");
-	private static final Identifier HEAT = Kit.sheet("extras/coin_heat");
-	private static final Identifier PIPS = Kit.sheet("extras/chain_pips");
-	private static final Identifier MINI = Kit.sheet("extras/coin_mini");
+	private static final ResourceLocation SPIN = Kit.sheet("extras/coin_spin");
+	private static final ResourceLocation HEAT = Kit.sheet("extras/coin_heat");
+	private static final ResourceLocation PIPS = Kit.sheet("extras/chain_pips");
+	private static final ResourceLocation MINI = Kit.sheet("extras/coin_mini");
 	private static final int CY = 140;
 	/** Panel y of the info line under the coin (at most two wrapped lines). */
 	private static final int INFO_Y = 186;
@@ -79,7 +79,7 @@ public final class CoinDuelScreen extends PvpPanel implements PvpScreens.ModeScr
 		MatchView next = new MatchView(state);
 		int n = next.steps().size();
 		if (n != steps || !next.id().equals(view.id())) {
-			if (n > 0 && "land".equals(next.steps().getLast().kind())) {
+			if (n > 0 && "land".equals(next.steps().get(next.steps().size() - 1).kind())) {
 				// freeze the loop where it is; the landing decelerates from here onto the true face
 				double ms = Util.getMillis() - stepAt;
 				spinH = CoinAnim.duelSpinH(ms);
@@ -105,7 +105,7 @@ public final class CoinDuelScreen extends PvpPanel implements PvpScreens.ModeScr
 		if (chain.isEmpty()) chain = v.id();
 		List<int[]> list = CHAINS.computeIfAbsent(chain, k -> new ArrayList<>());
 		int link = MatchView.integer(v.json, "link", 0);
-		while (list.size() > link) list.removeLast();
+		while (list.size() > link) dev.nezo.burmaldaholic.core.util.Lists.removeLast(list);
 		list.add(new int[] {MatchView.bool(land.data(), "heads", true) ? 1 : 0, MatchView.integer(land.data(), "winner", -1) == v.you() ? 1 : 0});
 	}
 
@@ -115,11 +115,11 @@ public final class CoinDuelScreen extends PvpPanel implements PvpScreens.ModeScr
 
 	private MatchView.@Nullable StepView lastStep() {
 		var all = view.steps();
-		return all.isEmpty() ? null : all.getLast();
+		return all.isEmpty() ? null : all.get(all.size() - 1);
 	}
 
 	private static void send(String action, CompoundTag args) {
-		ClientPlayNetworking.send(new CoinDuelNet.Action(action, args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new CoinDuelNet.Action(action, args));
 	}
 
 	private void decide(String decision, long option) {
@@ -165,7 +165,7 @@ public final class CoinDuelScreen extends PvpPanel implements PvpScreens.ModeScr
 		}
 		flow.button(Component.translatable("gui.burmaldaholic.pvp.taunt.button"), 56, b -> {
 			if (minecraft != null) {
-				minecraft.gui.setScreen(new TauntScreen(this, line -> {
+				minecraft.setScreen(new TauntScreen(this, line -> {
 					CompoundTag a = new CompoundTag();
 					a.putInt("line", line);
 					send("taunt", a);

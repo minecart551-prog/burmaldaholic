@@ -7,9 +7,9 @@ import dev.nezo.burmaldaholic.core.anim.dice.DieSample;
 import dev.nezo.burmaldaholic.core.anim.dice.Quat;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 
 /**
@@ -25,9 +25,9 @@ import org.joml.Quaternionf;
  */
 public final class DiceWorldDraw {
 	/** Dice texture (generated, dicekit): 136 × 68, face k as 32 × 32 at (34·((k − 1) mod 4) + 1, 34·⌊(k − 1)/4⌋ + 1), 1-px gutters. */
-	public static final Identifier DIE_TEXTURE = Burmaldaholic.id("textures/entity/core/dice_world.png");
+	public static final ResourceLocation DIE_TEXTURE = Burmaldaholic.id("textures/entity/core/dice_world.png");
 	/** Blob shadow texture (the 32-px die shadow, INK, alpha at runtime). */
-	public static final Identifier SHADOW_TEXTURE = Burmaldaholic.id("textures/gui/sprites/tables/core/dice/shadow_32_0.png");
+	public static final ResourceLocation SHADOW_TEXTURE = Burmaldaholic.id("textures/gui/sprites/tables/core/dice/shadow_32_0.png");
 	private static final int[][] UV = faceUv();
 	private static final double[] MC = new double[4];
 	private static final Quaternionf ROT = new Quaternionf();
@@ -54,7 +54,7 @@ public final class DiceWorldDraw {
 		pose.translate(s.x * h, surfaceY + s.zc * h, s.y * h);
 		pose.rotateAround(ROT, 0f, 0f, 0f);
 		pose.scale(h, h, h);
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(DIE_TEXTURE), cube(light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(DIE_TEXTURE), cube(light));
 		pose.popPose();
 	}
 
@@ -102,7 +102,7 @@ public final class DiceWorldDraw {
 		pose.pushPose();
 		pose.translate(cx, surfaceY + 0.001f, cz);
 		pose.scale(hw, 1f, hd);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(SHADOW_TEXTURE), shadowQuad(argb, light));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(SHADOW_TEXTURE), shadowQuad(argb, light));
 		pose.popPose();
 	}
 }

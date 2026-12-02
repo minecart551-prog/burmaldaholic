@@ -1,5 +1,6 @@
 package dev.nezo.burmaldaholic.pvp.client;
 
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -13,7 +14,6 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import org.jspecify.annotations.Nullable;
 
@@ -58,7 +58,7 @@ public final class ClientPvp {
 	/** Handles one payload on the client thread. */
 	public static void receive(PvpSyncPayload p) {
 		Minecraft mc = Minecraft.getInstance();
-		Screen cur = mc.gui.screen();
+		Screen cur = mc.screen;
 		if (p.kind().equals("error")) {
 			Component error = error(mc, p.json());
 			if (cur instanceof PvpScreen ps && error != null) {
@@ -70,7 +70,7 @@ public final class ClientPvp {
 			state = null;
 			kind = "clear";
 			if (cur instanceof PvpLobbyScreen || cur instanceof PvpMatchScreen) {
-				mc.gui.setScreen(null);
+				mc.setScreen(null);
 			}
 			return;
 		}
@@ -92,7 +92,7 @@ public final class ClientPvp {
 				if (cur instanceof PvpLobbyScreen l && l.matchId().equals(id)) {
 					l.acceptState(s);
 				} else if (mayOpen) {
-					mc.gui.setScreen(new PvpLobbyScreen(s));
+					mc.setScreen(new PvpLobbyScreen(s));
 				}
 			}
 			case "match" -> {
@@ -116,7 +116,7 @@ public final class ClientPvp {
 					// a result window the player closed never re-opens by itself from a passive update over another PvP
 					// screen; an open = true always opens: the server sends it once per view (B1, PvpUi.OPENED) or for an
 					// explicit Show (hub "Your match → Show", T-E2 #1)
-					mc.gui.setScreen(new PvpResultScreen(s));
+					mc.setScreen(new PvpResultScreen(s));
 				}
 			}
 			default -> {
@@ -130,14 +130,14 @@ public final class ClientPvp {
 			try {
 				modeScreen = factory.apply(s);
 				modeScreenMatch = id;
-				mc.gui.setScreen(modeScreen.screen());
+				mc.setScreen(modeScreen.screen());
 				return;
 			} catch (RuntimeException e) {
 				Burmaldaholic.LOGGER.error("PvP mode screen for {} failed", PvpScreen.str(s, "mode", ""), e);
 				modeScreen = null;
 			}
 		}
-		mc.gui.setScreen(new PvpMatchScreen(s));
+		mc.setScreen(new PvpMatchScreen(s));
 	}
 
 	private static @Nullable Component error(Minecraft mc, String json) {
@@ -146,7 +146,7 @@ public final class ClientPvp {
 			if (e == null || mc.level == null) {
 				return null;
 			}
-			return ComponentSerialization.CODEC.parse(mc.level.registryAccess().createSerializationContext(JsonOps.INSTANCE), e).result().orElse(null);
+			return Components.CODEC.parse(net.minecraft.resources.RegistryOps.create(JsonOps.INSTANCE, mc.level.registryAccess()), e).result().orElse(null);
 		} catch (RuntimeException ex) {
 			return null;
 		}
@@ -157,7 +157,7 @@ public final class ClientPvp {
 	}
 
 	/** The shared match overlay (grudge clash, countdown, Final Reveal) over a live mode screen. */
-	static void drawOverlay(Screen screen, net.minecraft.client.gui.GuiGraphicsExtractor g) {
+	static void drawOverlay(Screen screen, dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor g) {
 		JsonObject s = state;
 		if (s == null || !kind.equals("match") || screen instanceof PvpResultScreen || !isPvpScreen(screen)) {
 			return;
@@ -170,7 +170,7 @@ public final class ClientPvp {
 
 	/** Opens the taunt picker over {@code parent}. */
 	static void openTaunts(Screen parent) {
-		Minecraft.getInstance().gui.setScreen(new PvpTauntScreen(parent, matchId()));
+		Minecraft.getInstance().setScreen(new PvpTauntScreen(parent, matchId()));
 	}
 
 	/** Match ids whose result window the player closed (this session). */

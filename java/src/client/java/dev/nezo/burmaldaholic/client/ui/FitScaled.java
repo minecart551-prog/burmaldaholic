@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.client.ui;
 import com.mojang.blaze3d.platform.Window;
 import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -38,24 +38,24 @@ public interface FitScaled {
 
 	/** The factor of the open screen (1 for any other screen). */
 	static float current() {
-		Screen s = Minecraft.getInstance().gui.screen();
+		Screen s = Minecraft.getInstance().screen;
 		return s instanceof FitScaled f ? f.fitScale() : 1f;
 	}
 
 	/** The frame offset x of the open screen in real GUI px (0 for any other screen; no allocation, the mouse asks often). */
 	static float currentOffsetX() {
-		Screen s = Minecraft.getInstance().gui.screen();
+		Screen s = Minecraft.getInstance().screen;
 		return s instanceof FitScaled f ? f.offsetX() : 0f;
 	}
 
 	static float currentOffsetY() {
-		Screen s = Minecraft.getInstance().gui.screen();
+		Screen s = Minecraft.getInstance().screen;
 		return s instanceof FitScaled f ? f.offsetY() : 0f;
 	}
 
 	/** The frame offset of the open screen in real GUI px ({0, 0} for any other screen). */
 	static float[] currentOffset() {
-		Screen s = Minecraft.getInstance().gui.screen();
+		Screen s = Minecraft.getInstance().screen;
 		return s instanceof FitScaled f ? new float[] {f.offsetX(), f.offsetY()} : new float[2];
 	}
 
@@ -76,7 +76,7 @@ public interface FitScaled {
 		memo[3] = memo[1];
 		if (!enabled) return 1f;
 		Window w = Minecraft.getInstance().getWindow();
-		int gs = Math.max(1, w.getGuiScale());
+		int gs = Math.max(1, (int) w.getGuiScale());
 		int k = UiLayout.fitScale(w.getWidth(), w.getHeight(), gs, needW, needH);
 		if (k >= gs) return 1f;
 		screen.width = UiLayout.fitGui(w.getWidth(), k);
@@ -100,7 +100,7 @@ public interface FitScaled {
 			memo[1] = screen.height;
 		}
 		Window w = Minecraft.getInstance().getWindow();
-		int gs = Math.max(1, w.getGuiScale());
+		int gs = Math.max(1, (int) w.getGuiScale());
 		dev.nezo.burmaldaholic.core.ui.v2.Viewport vp = dev.nezo.burmaldaholic.core.ui.v2.Viewport.of(w.getWidth(), w.getHeight(), gs);
 		screen.width = vp.frameW(); // the screen works in its frame (§3.7); the full layout only when unframed
 		screen.height = vp.frameH();

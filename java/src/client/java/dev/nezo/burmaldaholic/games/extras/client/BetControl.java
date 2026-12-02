@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * The bet of the redesigned extras screens (visual/extras.md §3.2, §4.2, §5.3): an amount well with {@code −} {@code +}
@@ -39,9 +40,9 @@ final class BetControl {
 	List<String> kinds(CompoundTag state) {
 		List<String> k = new ArrayList<>();
 		k.add(CHIPS);
-		if (pawnAllowed && state.getBooleanOr("pawn_item", false)) k.add(ITEM);
-		if (pawnAllowed && state.getBooleanOr("pawn_xp", false)) k.add(XP);
-		if (pawnAllowed && state.getBooleanOr("pawn_hearts", false)) k.add(HEARTS);
+		if (pawnAllowed && Tags.booleanOr(state, "pawn_item", false)) k.add(ITEM);
+		if (pawnAllowed && Tags.booleanOr(state, "pawn_xp", false)) k.add(XP);
+		if (pawnAllowed && Tags.booleanOr(state, "pawn_hearts", false)) k.add(HEARTS);
 		return k;
 	}
 
@@ -49,27 +50,27 @@ final class BetControl {
 	void nextKind(CompoundTag state) {
 		List<String> k = kinds(state);
 		kind = k.get((k.indexOf(kind) + 1) % k.size());
-		amount = kind.equals(CHIPS) ? Math.max(1, state.getLongOr("min", 1)) : kind.equals(ITEM) ? 0 : 1;
+		amount = kind.equals(CHIPS) ? Math.max(1, Tags.longOr(state, "min", 1)) : kind.equals(ITEM) ? 0 : 1;
 	}
 
 	void validate(CompoundTag state) {
 		if (!kinds(state).contains(kind)) kind = CHIPS;
-		if (kind.equals(CHIPS)) amount = Math.max(Math.max(1, state.getLongOr("min", 1)), Math.min(amount, Math.max(1, max(state))));
+		if (kind.equals(CHIPS)) amount = Math.max(Math.max(1, Tags.longOr(state, "min", 1)), Math.min(amount, Math.max(1, max(state))));
 	}
 
 	long max(CompoundTag state) {
 		return switch (kind) {
-			case XP -> Math.min(state.getIntOr("xp_level", 0), 30);
-			case HEARTS -> state.getIntOr("hearts_max", 3);
+			case XP -> Math.min(Tags.intOr(state, "xp_level", 0), 30);
+			case HEARTS -> Tags.intOr(state, "hearts_max", 3);
 			case ITEM -> 0;
-			default -> Math.max(0, Math.min(state.getLongOr("max", 0), state.getLongOr("balance", 0)));
+			default -> Math.max(0, Math.min(Tags.longOr(state, "max", 0), Tags.longOr(state, "balance", 0)));
 		};
 	}
 
 	/** One step down / up the ladder (±1 for levels and hearts), clamped to the limits. */
 	void step(CompoundTag state, int dir) {
 		long hi = Math.max(1, max(state));
-		long lo = kind.equals(CHIPS) ? Math.max(1, state.getLongOr("min", 1)) : 1;
+		long lo = kind.equals(CHIPS) ? Math.max(1, Tags.longOr(state, "min", 1)) : 1;
 		if (!kind.equals(CHIPS)) {
 			amount = Math.max(lo, Math.min(hi, amount + dir));
 			return;
@@ -98,7 +99,7 @@ final class BetControl {
 
 	/** Stake value the round is played for (chips; the held item's value; −1 for levels / hearts). */
 	long value(CompoundTag state) {
-		return kind.equals(ITEM) ? state.getLongOr("held_value", 0) : kind.equals(CHIPS) ? amount : -1;
+		return kind.equals(ITEM) ? Tags.longOr(state, "held_value", 0) : kind.equals(CHIPS) ? amount : -1;
 	}
 
 	/** The amount shown in the well: "250", "3 levels", "held item (20 chips)". */
@@ -106,7 +107,7 @@ final class BetControl {
 		return switch (kind) {
 			case XP -> Texts.plural("unit.burmaldaholic.level", amount);
 			case HEARTS -> Texts.plural("unit.burmaldaholic.heart", amount);
-			case ITEM -> Component.translatable("gui.burmaldaholic.extras.stake_item_value", Texts.chips(state.getLongOr("held_value", 0)));
+			case ITEM -> Component.translatable("gui.burmaldaholic.extras.stake_item_value", Texts.chips(Tags.longOr(state, "held_value", 0)));
 			default -> Texts.number(amount);
 		};
 	}

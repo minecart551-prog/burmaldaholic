@@ -53,9 +53,9 @@ import dev.nezo.burmaldaholic.games.uth.present.UthView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -63,6 +63,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Ultimate Texas Hold'em, table UI v2 (REDESIGN.md §7.4; docs/architecture/ui-v2.md): the dealer's cards at the top
@@ -172,12 +173,12 @@ public class UthScreen extends V2TableScreen<UthView> {
 
 	/** Whether the layout has been on screen long enough to take a click ({@link ClickGuard#SETTLE_MS}; tests wait for it). */
 	public boolean clickSettled() {
-		return guard.settled(net.minecraft.util.Util.getMillis());
+		return guard.settled(net.minecraft.Util.getMillis());
 	}
 
 	/** The decision window of the state on screen (sent with every decision; the server refuses another one). */
 	public int decisionEpoch() {
-		return s().getIntOr("decision_epoch", 0);
+		return Tags.intOr(s(), "decision_epoch", 0);
 	}
 
 	// ---- state ------------------------------------------------------------------------------------------------------
@@ -187,11 +188,11 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	private CompoundTag bank() {
-		return s().getCompoundOrEmpty("bank");
+		return Tags.compoundOrEmpty(s(), "bank");
 	}
 
 	private boolean playerBanked() {
-		return "player_banked".equals(s().getStringOr("variant", ""));
+		return "player_banked".equals(Tags.stringOr(s(), "variant", ""));
 	}
 
 	private boolean bettingPhase() {
@@ -199,105 +200,105 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	private long secondsLeft(String id) {
-		long t = s().getCompoundOrEmpty("timers").getLongOr(id, -1);
+		long t = Tags.longOr(Tags.compoundOrEmpty(s(), "timers"), id, -1);
 		return t < 0 ? -1 : (Math.max(0, t - (clientTicks - stateTick)) + 19) / 20;
 	}
 
 	private List<String> legal() {
 		List<String> out = new ArrayList<>();
-		ListTag l = s().getListOrEmpty("legal");
-		for (int i = 0; i < l.size(); i++) out.add(l.getStringOr(i, ""));
+		ListTag l = Tags.listOrEmpty(s(), "legal");
+		for (int i = 0; i < l.size(); i++) out.add(Tags.stringOr(l, i, ""));
 		return out;
 	}
 
 	private List<CompoundTag> players() {
 		List<CompoundTag> out = new ArrayList<>();
-		ListTag p = s().getListOrEmpty("players");
-		for (int i = 0; i < p.size(); i++) out.add(p.getCompoundOrEmpty(i));
+		ListTag p = Tags.listOrEmpty(s(), "players");
+		for (int i = 0; i < p.size(); i++) out.add(Tags.compoundOrEmpty(p, i));
 		return out;
 	}
 
 	private @Nullable CompoundTag me() {
-		for (CompoundTag p : players()) if (p.getBooleanOr("you", false)) return p;
+		for (CompoundTag p : players()) if (Tags.booleanOr(p, "you", false)) return p;
 		return null;
 	}
 
 	private int myLane() {
 		List<CompoundTag> ps = players();
-		for (int i = 0; i < ps.size(); i++) if (ps.get(i).getBooleanOr("you", false)) return i;
+		for (int i = 0; i < ps.size(); i++) if (Tags.booleanOr(ps.get(i), "you", false)) return i;
 		return -1;
 	}
 
 	private double nowMs() {
-		return AnimClock.levelMs(minecraft == null ? 0 : minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		return AnimClock.levelMs(minecraft == null ? 0 : AnimClock.partialTick());
 	}
 
 	@Override
 	protected UthView view(CompoundTag st) {
 		stateTick = clientTicks;
-		CompoundTag f = st.getCompoundOrEmpty("fx");
-		int seq = f.getIntOr("seq", -1);
+		CompoundTag f = Tags.compoundOrEmpty(st, "fx");
+		int seq = Tags.intOr(f, "seq", -1);
 		if (seq != fxSeq) {
 			fxSeq = seq;
-			fxKind = f.getIntOr("kind", 0);
-			fxStart = f.getLongOr("start", 0);
-			fx = UthTableBlockEntity.timelineOf(fxKind, f.getIntOr("seats", 1), f.getIntOr("seed", 0));
+			fxKind = Tags.intOr(f, "kind", 0);
+			fxStart = Tags.longOr(f, "start", 0);
+			fx = UthTableBlockEntity.timelineOf(fxKind, Tags.intOr(f, "seats", 1), Tags.intOr(f, "seed", 0));
 			if (fxKind == UthPub.DEAL) roundKey = seq;
 		}
 		if (f.isEmpty()) fxKind = 0;
-		long myAnte = st.getLongOr("my_ante", 0);
-		long[] confirmed = myAnte > 0 ? new long[] {myAnte, st.getLongOr("my_trips", 0)} : null;
+		long myAnte = Tags.longOr(st, "my_ante", 0);
+		long[] confirmed = myAnte > 0 ? new long[] {myAnte, Tags.longOr(st, "my_trips", 0)} : null;
 		if (!draftLoaded) {
 			// first state: the draft starts from the confirmed bet, else the last round's, else empty
 			draftLoaded = true;
 			if (confirmed != null) draft = UthBetDraft.empty().load(confirmed[0], confirmed[1]);
-			else if (st.getLongOr("last_ante", 0) > 0) draft = UthBetDraft.empty().load(st.getLongOr("last_ante", 0), st.getLongOr("last_trips", 0));
+			else if (Tags.longOr(st, "last_ante", 0) > 0) draft = UthBetDraft.empty().load(Tags.longOr(st, "last_ante", 0), Tags.longOr(st, "last_trips", 0));
 		}
 		celebrate(st);
 		return build(st, confirmed);
 	}
 
 	private UthView build(CompoundTag st, long @Nullable [] confirmed) {
-		CompoundTag b = st.getCompoundOrEmpty("bank");
-		boolean banker = b.getBooleanOr("you", false);
+		CompoundTag b = Tags.compoundOrEmpty(st, "bank");
+		boolean banker = Tags.booleanOr(b, "you", false);
 		UthView.Phase phase = bettingPhase() ? UthView.Phase.BETTING
 			: fxKind == UthPub.SHOWDOWN || fxKind == UthPub.RESULT || "result".equals(phase()) ? UthView.Phase.SHOWDOWN : UthView.Phase.PLAYING;
 		CompoundTag me = me();
 		String waiting = "";
 		for (CompoundTag p : players()) {
-			if (!p.getBooleanOr("you", false) && "deciding".equals(p.getStringOr("tag", ""))) {
-				waiting = p.getBooleanOr("bot", false) ? Component.translatable(BotRoster.nameKey(p.getStringOr("bot_name", ""))).getString()
-					: p.getStringOr("name", "");
+			if (!Tags.booleanOr(p, "you", false) && "deciding".equals(Tags.stringOr(p, "tag", ""))) {
+				waiting = Tags.booleanOr(p, "bot", false) ? Component.translatable(BotRoster.nameKey(Tags.stringOr(p, "bot_name", ""))).getString()
+					: Tags.stringOr(p, "name", "");
 				break;
 			}
 		}
 		long sec = phase == UthView.Phase.BETTING ? secondsLeft("bet") : secondsLeft("decide");
 		UthView.Bank bank = null;
-		if (playerBanked() && b.getBooleanOr("enabled", false)) {
-			long min = b.getLongOr("min_bank", 0);
+		if (playerBanked() && Tags.booleanOr(b, "enabled", false)) {
+			long min = Tags.longOr(b, "min_bank", 0);
 			if (bankAmount < min) bankAmount = Math.max(min, Math.min(balance(), min * 2));
-			bank = new UthView.Bank(b.getBooleanOr("can_take", false), b.getBooleanOr("leaving", false), bankForm && !banker, bankAmount, min);
+			bank = new UthView.Bank(Tags.booleanOr(b, "can_take", false), Tags.booleanOr(b, "leaving", false), bankForm && !banker, bankAmount, min);
 		}
 		return new UthView(mySeat() >= 0, banker, phase, confirmed, draft, Math.max(1, minBet()), maxBet() <= 0 ? Long.MAX_VALUE / 16 : maxBet(),
-			st.getBooleanOr("trips_enabled", true), st.getLongOr("trips_min", 1), balance(), st.getLongOr("last_ante", 0), st.getLongOr("last_trips", 0),
-			legal(), me == null ? 0 : me.getLongOr("ante", 0), me != null, waiting, (int) sec, bank);
+			Tags.booleanOr(st, "trips_enabled", true), Tags.longOr(st, "trips_min", 1), balance(), Tags.longOr(st, "last_ante", 0), Tags.longOr(st, "last_trips", 0),
+			legal(), me == null ? 0 : Tags.longOr(me, "ante", 0), me != null, waiting, (int) sec, bank);
 	}
 
 	/** Re-applies a local change (draft, form) without waiting for the server. */
 	private void local() {
-		view = build(s(), s().getLongOr("my_ante", 0) > 0 ? new long[] {s().getLongOr("my_ante", 0), s().getLongOr("my_trips", 0)} : null);
+		view = build(s(), Tags.longOr(s(), "my_ante", 0) > 0 ? new long[] {Tags.longOr(s(), "my_ante", 0), Tags.longOr(s(), "my_trips", 0)} : null);
 		refresh();
 	}
 
 	private void celebrate(CompoundTag st) {
-		CompoundTag r = st.getCompoundOrEmpty("result");
+		CompoundTag r = Tags.compoundOrEmpty(st, "result");
 		if (r.isEmpty() || celebrated == fxSeq) return;
 		celebrated = fxSeq;
-		chrome.banner.show(r.getLongOr("net", 0));
+		chrome.banner.show(Tags.longOr(r, "net", 0));
 		try {
-			WinTier tier = WinTier.valueOf(r.getStringOr("tier", "LOSS"));
+			WinTier tier = WinTier.valueOf(Tags.stringOr(r, "tier", "LOSS"));
 			if (tier.isWin()) {
-				CelebrationOverlay.get().play(CelebrationRequest.core(tier, r.getLongOr("ret", 0), Math.max(1, r.getLongOr("staked", 1)), SeedMix.mix(fxSeq, 7)));
+				CelebrationOverlay.get().play(CelebrationRequest.core(tier, Tags.longOr(r, "ret", 0), Math.max(1, Tags.longOr(r, "staked", 1)), SeedMix.mix(fxSeq, 7)));
 			} else if (tier == WinTier.RETURN || tier == WinTier.PUSH) {
 				FxSounds.play("push", 0.8f, 1f);
 			}
@@ -454,30 +455,30 @@ public class UthScreen extends V2TableScreen<UthView> {
 		Component l1 = null;
 		Component l2 = null;
 		int c1 = CasinoPalette.V2_GOLD;
-		CompoundTag res = s().getCompoundOrEmpty("result");
+		CompoundTag res = Tags.compoundOrEmpty(s(), "result");
 		CompoundTag me = me();
 		if (v.deciding()) {
-			boolean allow3x = s().getBooleanOr("allow3x", true);
+			boolean allow3x = Tags.booleanOr(s(), "allow3x", true);
 			List<String> legal = v.legal();
 			l1 = Component.translatable(legal.contains("bet_4x") ? allow3x ? "gui.burmaldaholic.uth.hint.preflop" : "gui.burmaldaholic.uth.hint.preflop_no3x"
 				: legal.contains("bet_2x") ? "gui.burmaldaholic.uth.hint.flop" : "gui.burmaldaholic.uth.hint.river");
-			long a = me == null ? 0 : me.getLongOr("ante", 0);
-			long t = me == null ? 0 : me.getLongOr("trips", 0);
+			long a = me == null ? 0 : Tags.longOr(me, "ante", 0);
+			long t = me == null ? 0 : Tags.longOr(me, "trips", 0);
 			MutableComponent l = Component.translatable("gui.burmaldaholic.uth.at_risk_now", Texts.number(2 * a + t));
 			if (v.secondsLeft() >= 0) {
 				l.append(Texts.raw(" · ")).append(Component.translatable(UthFlow.V2 + "status.decide_in", Texts.number(v.secondsLeft())));
-				chrome.status.timer(v.secondsLeft(), Math.max(1, s().getIntOr("decision_ticks", 400) / 20));
+				chrome.status.timer(v.secondsLeft(), Math.max(1, Tags.intOr(s(), "decision_ticks", 400) / 20));
 			}
 			l2 = l;
 		} else if (!res.isEmpty()) {
 			l1 = resultLine(res);
-			c1 = res.getLongOr("net", 0) > 0 ? CasinoPalette.V2_WIN : res.getLongOr("net", 0) < 0 ? CasinoPalette.V2_LOSE : CasinoPalette.V2_MUTED;
+			c1 = Tags.longOr(res, "net", 0) > 0 ? CasinoPalette.V2_WIN : Tags.longOr(res, "net", 0) < 0 ? CasinoPalette.V2_LOSE : CasinoPalette.V2_MUTED;
 			l2 = perBetLine(res);
 		} else if (v.banker()) {
 			CompoundTag b = bank();
 			if (b.contains("last_result")) {
-				long r = b.getLongOr("last_result", 0);
-				l1 = Component.translatable("gui.burmaldaholic.uth.pvp.round_result", V2Draw.net(r), Texts.number(b.getLongOr("last_rake", 0)));
+				long r = Tags.longOr(b, "last_result", 0);
+				l1 = Component.translatable("gui.burmaldaholic.uth.pvp.round_result", V2Draw.net(r), Texts.number(Tags.longOr(b, "last_rake", 0)));
 			} else {
 				l1 = Component.translatable("gui.burmaldaholic.uth.pvp.you_bank");
 			}
@@ -494,9 +495,9 @@ public class UthScreen extends V2TableScreen<UthView> {
 			// the hotfix's "max Ante" hint: what the Ante can grow to with the Trips on the felt (R-AB M5)
 			l2 = Component.translatable(UthFlow.V2 + "status.right_click").append(Texts.raw(" · "))
 				.append(Component.translatable(UthFlow.V2 + "status.max_ante", Texts.number(UthFlow.maxAnte(v, draft.trips()))));
-		} else if (me != null && me.getIntOr("play", 0) > 0) {
+		} else if (me != null && Tags.intOr(me, "play", 0) > 0) {
 			l1 = Component.translatable("gui.burmaldaholic.uth.waiting_showdown",
-				Component.translatable("gui.burmaldaholic.uth.play_multiple", Texts.number(me.getIntOr("play", 0))));
+				Component.translatable("gui.burmaldaholic.uth.play_multiple", Texts.number(Tags.intOr(me, "play", 0))));
 		}
 		if (!v.deciding()) {
 			if (v.betting() && v.secondsLeft() >= 0) chrome.status.timer(v.secondsLeft(), Math.max(v.secondsLeft(), 15));
@@ -507,27 +508,27 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	private Component resultLine(CompoundTag res) {
-		return switch (res.getStringOr("outcome", "")) {
-			case "win" -> Component.translatable("gui.burmaldaholic.uth.result.win", handName(s().getStringOr("my_hand", "")));
-			case "lose" -> Component.translatable("gui.burmaldaholic.uth.result.lose", handName(s().getStringOr("dealer_hand", "")));
+		return switch (Tags.stringOr(res, "outcome", "")) {
+			case "win" -> Component.translatable("gui.burmaldaholic.uth.result.win", handName(Tags.stringOr(s(), "my_hand", "")));
+			case "lose" -> Component.translatable("gui.burmaldaholic.uth.result.lose", handName(Tags.stringOr(s(), "dealer_hand", "")));
 			case "tie" -> Component.translatable("gui.burmaldaholic.uth.result.tie");
 			default -> Component.translatable("gui.burmaldaholic.uth.result.folded");
 		};
 	}
 
 	private Component perBetLine(CompoundTag res) {
-		long net = res.getLongOr("net", 0);
+		long net = Tags.longOr(res, "net", 0);
 		MutableComponent line = Component.empty().append(net > 0 ? Component.translatable("gui.burmaldaholic.common.result.win", Texts.number(net))
 			: net < 0 ? Component.translatable("gui.burmaldaholic.common.result.loss", Texts.number(-net)) : Component.translatable("gui.burmaldaholic.common.result.push"));
-		long blind = res.getLongOr("blind_net", 0);
+		long blind = Tags.longOr(res, "blind_net", 0);
 		if (blind > 0) {
-			line.append(Texts.raw(" · ")).append(Component.translatable("gui.burmaldaholic.uth.line.blind_bonus", handName(handOf(res.getStringOr("pay_hand", ""))),
-				ratio(res.getDoubleOr("blind_pay", 0)), Texts.number(blind)));
+			line.append(Texts.raw(" · ")).append(Component.translatable("gui.burmaldaholic.uth.line.blind_bonus", handName(handOf(Tags.stringOr(res, "pay_hand", ""))),
+				ratio(Tags.doubleOr(res, "blind_pay", 0)), Texts.number(blind)));
 		}
-		long tn = res.getLongOr("trips_net", 0);
-		if (res.getLongOr("trips", 0) > 0 && tn > 0) {
-			line.append(Texts.raw(" · ")).append(Component.translatable("gui.burmaldaholic.uth.line.trips_bonus", handName(handOf(res.getStringOr("pay_hand", ""))),
-				ratio(res.getIntOr("trips_pay", 0)), Texts.number(tn)));
+		long tn = Tags.longOr(res, "trips_net", 0);
+		if (Tags.longOr(res, "trips", 0) > 0 && tn > 0) {
+			line.append(Texts.raw(" · ")).append(Component.translatable("gui.burmaldaholic.uth.line.trips_bonus", handName(handOf(Tags.stringOr(res, "pay_hand", ""))),
+				ratio(Tags.intOr(res, "trips_pay", 0)), Texts.number(tn)));
 		}
 		return line;
 	}
@@ -622,7 +623,7 @@ public class UthScreen extends V2TableScreen<UthView> {
 
 	@Override
 	public void onTopIcon(String id) {
-		if (id.equals(KeyMap.Ids.TOP_SETTINGS) && s().getBooleanOr("bots_ui", false)) {
+		if (id.equals(KeyMap.Ids.TOP_SETTINGS) && Tags.booleanOr(s(), "bots_ui", false)) {
 			sendAction("bot_settings");
 			return;
 		}
@@ -635,31 +636,33 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (rulesOpen) {
 			rulesOpen = false;
 			return true;
 		}
-		if (!guard.allowsClick(event.x(), event.y(), net.minecraft.util.Util.getMillis())) {
+		if (!guard.allowsClick(event.x(), event.y(), net.minecraft.Util.getMillis())) {
 			moved();
 			return true;
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (rulesOpen && (event.isEscape() || event.isConfirmation())) {
 			rulesOpen = false;
 			return true;
 		}
 		String name = dev.nezo.burmaldaholic.client.ui.v2.V2Input.keyName(event.key());
 		Optional<String> target = name == null ? Optional.empty() : chrome.keys().idFor(name);
-		if (target.isPresent() && !guard.allowsKey(target.get(), net.minecraft.util.Util.getMillis())) {
+		if (target.isPresent() && !guard.allowsKey(target.get(), net.minecraft.Util.getMillis())) {
 			moved();
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	/** A click / key refused by the {@link ClickGuard}: nothing happens, and the status says why. */
@@ -670,12 +673,12 @@ public class UthScreen extends V2TableScreen<UthView> {
 	/** Every relayout ends here (registered last): the guard learns the layout the player is about to see. */
 	@Override
 	public void layoutOverlay(DockLayout.Dock dock, HitMap hits) {
-		guard.layout(hits.targets(), this::identity, net.minecraft.util.Util.getMillis());
+		guard.layout(hits.targets(), this::identity, net.minecraft.Util.getMillis());
 	}
 
 	/** What a target does now: the primary / secondary by their action, decisions also by their window. */
 	private String identity(String id) {
-		int epoch = s().getIntOr("decision_epoch", 0);
+		int epoch = Tags.intOr(s(), "decision_epoch", 0);
 		if (id.equals(KeyMap.Ids.PRIMARY)) return id + "|" + chrome.primary.gate().action() + "|" + epoch;
 		if (id.equals(KeyMap.Ids.SECONDARY)) return id + "|" + (shownSecondary == null ? "" : shownSecondary.action());
 		if (id.startsWith("action.")) return id + "|" + epoch;
@@ -683,8 +686,9 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractRenderState(g, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.render(gg, mouseX, mouseY, a);
 		guard.rendered();
 	}
 
@@ -695,43 +699,43 @@ public class UthScreen extends V2TableScreen<UthView> {
 		List<CompoundTag> out = new ArrayList<>();
 		List<CompoundTag> ps = players();
 		if (!ps.isEmpty()) {
-			for (CompoundTag p : ps) if (!p.getBooleanOr("you", false)) out.add(p);
+			for (CompoundTag p : ps) if (!Tags.booleanOr(p, "you", false)) out.add(p);
 		} else {
 			List<String> names = seatNames();
-			ListTag bets = s().getListOrEmpty("bets");
+			ListTag bets = Tags.listOrEmpty(s(), "bets");
 			for (int i = 0; i < names.size(); i++) {
 				if (names.get(i).isEmpty() || i == mySeat()) continue;
 				CompoundTag p = new CompoundTag();
 				p.putInt("seat", i);
 				p.putString("name", names.get(i));
 				for (int b = 0; b < bets.size(); b++) {
-					CompoundTag bt = bets.getCompoundOrEmpty(b);
-					if (bt.getIntOr("seat", -1) == i) {
-						p.putLong("ante", bt.getLongOr("ante", 0));
-						p.putLong("trips", bt.getLongOr("trips", 0));
+					CompoundTag bt = Tags.compoundOrEmpty(bets, b);
+					if (Tags.intOr(bt, "seat", -1) == i) {
+						p.putLong("ante", Tags.longOr(bt, "ante", 0));
+						p.putLong("trips", Tags.longOr(bt, "trips", 0));
 					}
 				}
 				out.add(p);
 			}
 		}
-		ListTag bots = s().getListOrEmpty("bots");
+		ListTag bots = Tags.listOrEmpty(s(), "bots");
 		for (int i = 0; i < bots.size(); i++) {
-			CompoundTag b = bots.getCompoundOrEmpty(i).copy();
+			CompoundTag b = Tags.compoundOrEmpty(bots, i).copy();
 			b.putBoolean("bot", true);
 			b.putBoolean("idle_bot", true);
 			out.add(b);
 		}
 		int base = Math.max(0, mySeat());
-		int n = Math.max(7, s().getIntOr("seat_count", 6) + 1);
-		out.sort((a, b) -> Integer.compare(Math.floorMod(a.getIntOr("seat", 0) - base, n), Math.floorMod(b.getIntOr("seat", 0) - base, n)));
+		int n = Math.max(7, Tags.intOr(s(), "seat_count", 6) + 1);
+		out.sort((a, b) -> Integer.compare(Math.floorMod(Tags.intOr(a, "seat", 0) - base, n), Math.floorMod(Tags.intOr(b, "seat", 0) - base, n)));
 		if (out.size() > 5) out = out.subList(0, 5);
 		return out;
 	}
 
 	private Component dealerLine() {
 		MutableComponent c = Component.translatable("gui.burmaldaholic.uth.dealer").copy();
-		String hand = s().getStringOr("dealer_hand", "");
-		if (!hand.isEmpty() && s().getIntArray("dealer").isPresent() && (fxKind != UthPub.SHOWDOWN || started(UthBeats.QUALIFY))) {
+		String hand = Tags.stringOr(s(), "dealer_hand", "");
+		if (!hand.isEmpty() && Tags.optIntArray(s(), "dealer").isPresent() && (fxKind != UthPub.SHOWDOWN || started(UthBeats.QUALIFY))) {
 			c.append(Texts.raw(" · ")).append(handName(hand));
 		}
 		return c;
@@ -741,7 +745,7 @@ public class UthScreen extends V2TableScreen<UthView> {
 	protected void layoutPlay(TableGrid grid, UthView v, HitMap hits) {
 		int labelW = 0;
 		for (String k : new String[] {"trips", "ante", "blind", "play"}) labelW = Math.max(labelW, font.width(Component.translatable("gui.burmaldaholic.uth." + k)));
-		int handW = font.width(handName(s().getStringOr("my_hand", "")));
+		int handW = font.width(handName(Tags.stringOr(s(), "my_hand", "")));
 		layout = UthTableLayout.of(grid, others().size(), font.width(dealerLine()) + 2 * ValuePill.PAD, Math.max(40, handW + 2 * ValuePill.PAD), labelW + 2,
 			font.width("+88 888") + 2 * ValuePill.PAD);
 		UthTableLayout.Layout l = layout;
@@ -789,12 +793,12 @@ public class UthScreen extends V2TableScreen<UthView> {
 		if (font.width(print2) <= l.banner().w()) FeltPrint.draw(g, font, l.banner(), print2, 0.35f, List.of());
 		if (playerBanked()) {
 			CompoundTag b = bank();
-			Component who = b.contains("name") ? Texts.raw(b.getStringOr("name", ""))
-				: b.contains("stand_in") ? Component.translatable("gui.burmaldaholic.bots.display", Component.translatable(BotRoster.nameKey(b.getStringOr("stand_in", ""))))
+			Component who = b.contains("name") ? Texts.raw(Tags.stringOr(b, "name", ""))
+				: b.contains("stand_in") ? Component.translatable("gui.burmaldaholic.bots.display", Component.translatable(BotRoster.nameKey(Tags.stringOr(b, "stand_in", ""))))
 				: Component.translatable("gui.burmaldaholic.uth.pvp.the_house");
 			MutableComponent line = Component.translatable("gui.burmaldaholic.uth.pvp.dealer_seat", who);
-			if (b.contains("bank")) line.append(Texts.raw(" · ")).append(Component.translatable("gui.burmaldaholic.uth.pvp.bank", Texts.number(b.getLongOr("bank", 0)),
-				Texts.number(b.getLongOr("reserved", 0))));
+			if (b.contains("bank")) line.append(Texts.raw(" · ")).append(Component.translatable("gui.burmaldaholic.uth.pvp.bank", Texts.number(Tags.longOr(b, "bank", 0)),
+				Texts.number(Tags.longOr(b, "reserved", 0))));
 			Box d = l.deck();
 			V2Draw.left(g, font, line, new Box(d.right() + 6, d.y(), Math.max(0, grid.felt().right() - d.right() - 6), 11), 0, 1, CasinoPalette.V2_GOLD, true);
 		}
@@ -813,9 +817,9 @@ public class UthScreen extends V2TableScreen<UthView> {
 		int seat = V2Cards.size(tier, false);
 		if (round && !gathered) {
 			boolean dealing = fxKind == UthPub.DEAL;
-			boolean settled = s().getBooleanOr("settled", false);
-			int[] dealer = s().getIntArray("dealer").orElse(NO_CARDS);
-			int dealerBest = s().getIntOr("dealer_best", 0);
+			boolean settled = Tags.booleanOr(s(), "settled", false);
+			int[] dealer = Tags.optIntArray(s(), "dealer").orElse(NO_CARDS);
+			int dealerBest = Tags.intOr(s(), "dealer_best", 0);
 			for (int k = 0; k < 2; k++) {
 				int[] at = V2Cards.at(l.dealerCard(k), tier, true);
 				int code = k < dealer.length ? kit(dealer[k]) : -1;
@@ -824,8 +828,8 @@ public class UthScreen extends V2TableScreen<UthView> {
 				CardAnimator.Slot sl = cards.card(key + 10 + k, code, hero, back, at[0], at[1], 0, dealAt, revealAt);
 				if (code >= 0 && settled) cards.dim(sl, (dealerBest & (1 << k)) == 0);
 			}
-			int[] board = s().getIntArray("board").orElse(NO_CARDS);
-			int myBest = s().getIntOr("my_best", 0);
+			int[] board = Tags.optIntArray(s(), "board").orElse(NO_CARDS);
+			int myBest = Tags.intOr(s(), "my_best", 0);
 			for (int i = 0; i < 5; i++) {
 				int[] at = V2Cards.at(l.board()[i], tier, true);
 				int code = i < board.length ? kit(board[i]) : -1;
@@ -840,8 +844,8 @@ public class UthScreen extends V2TableScreen<UthView> {
 			}
 			CompoundTag me = me();
 			int lane = myLane();
-			if (me != null && !"folded".equals(me.getStringOr("tag", ""))) {
-				int[] mine = me.getIntArray("cards").orElse(NO_CARDS);
+			if (me != null && !"folded".equals(Tags.stringOr(me, "tag", ""))) {
+				int[] mine = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(me, "cards").orElse(NO_CARDS);
 				for (int k = 0; k < 2; k++) {
 					int[] at = V2Cards.at(l.heroCard(k), tier, true);
 					int code = k < mine.length ? kit(mine[k]) : -1;
@@ -857,17 +861,17 @@ public class UthScreen extends V2TableScreen<UthView> {
 			}
 			for (int i = 0; i < others.size(); i++) {
 				CompoundTag p = others.get(i);
-				if (p.getBooleanOr("idle_bot", false) || "folded".equals(p.getStringOr("tag", ""))) continue;
+				if (Tags.booleanOr(p, "idle_bot", false) || "folded".equals(Tags.stringOr(p, "tag", ""))) continue;
 				int pl = laneOf(ps, p);
-				int[] theirs = p.getIntArray("cards").orElse(NO_CARDS);
+				int[] theirs = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(p, "cards").orElse(NO_CARDS);
 				UthTableLayout.Other o = l.others()[i];
 				for (int k = 0; k < 2; k++) {
 					int[] at = V2Cards.at(o.card(k, tier), tier, false);
 					int code = k < theirs.length ? kit(theirs[k]) : -1;
 					double dealAt = dealing ? beatAt(UthBeats.DEAL, pl, k) : Double.NaN;
 					double revealAt = fxKind == UthPub.SHOWDOWN ? beatAt(UthBeats.REVEAL, -1) : Double.NaN;
-					CardAnimator.Slot sl = cards.card(key + 200 + p.getIntOr("seat", i) * 10 + k, code, seat, back, at[0], at[1], 0, dealAt, revealAt);
-					if (settled && p.getLongOr("net", 0) < 0) cards.dim(sl, true);
+					CardAnimator.Slot sl = cards.card(key + 200 + Tags.intOr(p, "seat", i) * 10 + k, code, seat, back, at[0], at[1], 0, dealAt, revealAt);
+					if (settled && Tags.longOr(p, "net", 0) < 0) cards.dim(sl, true);
 				}
 			}
 		}
@@ -876,7 +880,7 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	private static int laneOf(List<CompoundTag> ps, CompoundTag p) {
-		for (int i = 0; i < ps.size(); i++) if (ps.get(i).getIntOr("seat", -1) == p.getIntOr("seat", -2)) return i;
+		for (int i = 0; i < ps.size(); i++) if (Tags.intOr(ps.get(i), "seat", -1) == Tags.intOr(p, "seat", -2)) return i;
 		return 0;
 	}
 
@@ -888,9 +892,9 @@ public class UthScreen extends V2TableScreen<UthView> {
 		int play;
 		boolean pending = false;
 		if (me != null) {
-			a = me.getLongOr("ante", 0);
-			t = me.getLongOr("trips", 0);
-			play = me.getIntOr("play", 0);
+			a = Tags.longOr(me, "ante", 0);
+			t = Tags.longOr(me, "trips", 0);
+			play = Tags.intOr(me, "play", 0);
 		} else if (v.seated() && v.betting() && !v.banker()) {
 			a = draft.ante();
 			t = draft.trips();
@@ -902,11 +906,11 @@ public class UthScreen extends V2TableScreen<UthView> {
 			play = 0;
 		}
 		long[] amounts = {t, a, a, (long) play * a};
-		if (me != null && "folded".equals(me.getStringOr("tag", ""))) {
+		if (me != null && "folded".equals(Tags.stringOr(me, "tag", ""))) {
 			amounts[1] = 0;
 			amounts[2] = 0;
 		}
-		long[] nets = me == null || !s().getBooleanOr("settled", false) ? null : me.getLongArray("circles").orElse(null);
+		long[] nets = me == null || !Tags.booleanOr(s(), "settled", false) ? null : Tags.optLongArray(me, "circles").orElse(null);
 		boolean gathered = fxKind == UthPub.RESULT && started(UthBeats.GATHER);
 		String ghost = previewBet;
 		if (ghost == null) {
@@ -958,34 +962,34 @@ public class UthScreen extends V2TableScreen<UthView> {
 	}
 
 	private void drawSeats(GuiGraphicsExtractor g, Tier tier, UthTableLayout.Layout l, List<CompoundTag> others) {
-		boolean settled = s().getBooleanOr("settled", false);
-		boolean showdown = s().getIntArray("dealer").isPresent() && (fxKind != UthPub.SHOWDOWN || started(UthBeats.REVEAL));
+		boolean settled = Tags.booleanOr(s(), "settled", false);
+		boolean showdown = Tags.optIntArray(s(), "dealer").isPresent() && (fxKind != UthPub.SHOWDOWN || started(UthBeats.REVEAL));
 		for (int i = 0; i < others.size(); i++) {
 			CompoundTag p = others.get(i);
 			UthTableLayout.Other o = l.others()[i];
-			boolean bot = p.getBooleanOr("bot", false);
-			Component name = bot ? Component.translatable(BotRoster.nameKey(p.getStringOr("bot_name", ""))) : Texts.raw(p.getStringOr("name", ""));
-			String tag = p.getStringOr("tag", "");
-			SeatPlate.draw(g, font, o.plate(), name, "deciding".equals(tag) || "thinking".equals(p.getStringOr("bot_state", "")) ? SeatPlate.Kind.ACTING
+			boolean bot = Tags.booleanOr(p, "bot", false);
+			Component name = bot ? Component.translatable(BotRoster.nameKey(Tags.stringOr(p, "bot_name", ""))) : Texts.raw(Tags.stringOr(p, "name", ""));
+			String tag = Tags.stringOr(p, "tag", "");
+			SeatPlate.draw(g, font, o.plate(), name, "deciding".equals(tag) || "thinking".equals(Tags.stringOr(p, "bot_state", "")) ? SeatPlate.Kind.ACTING
 				: SeatPlate.Kind.OTHER, bot);
 			Component sub;
 			ValuePill.Style style = ValuePill.Style.OTHER;
 			if (settled && p.contains("net")) {
-				long net = p.getLongOr("net", 0);
+				long net = Tags.longOr(p, "net", 0);
 				sub = V2Draw.net(net);
 				style = ValuePill.ofNet(net);
-			} else if (showdown && !p.getStringOr("hand", "").isEmpty() && !"folded".equals(tag)) {
-				sub = handName(p.getStringOr("hand", ""));
+			} else if (showdown && !Tags.stringOr(p, "hand", "").isEmpty() && !"folded".equals(tag)) {
+				sub = handName(Tags.stringOr(p, "hand", ""));
 			} else if ("play".equals(tag)) {
-				sub = Component.translatable("gui.burmaldaholic.uth.tag.play", Texts.number(p.getIntOr("play", 0)));
+				sub = Component.translatable("gui.burmaldaholic.uth.tag.play", Texts.number(Tags.intOr(p, "play", 0)));
 			} else if (!tag.isEmpty()) {
 				sub = Component.translatable("gui.burmaldaholic.uth.tag." + tag);
 				style = ValuePill.Style.PUSH;
-			} else if ("watching".equals(p.getStringOr("bot_state", ""))) {
+			} else if ("watching".equals(Tags.stringOr(p, "bot_state", ""))) {
 				sub = Component.translatable("gui.burmaldaholic.bots.watching");
 				style = ValuePill.Style.PUSH;
-			} else if (p.getLongOr("ante", 0) > 0) {
-				sub = Component.translatable("gui.burmaldaholic.uth.ante_amount", Texts.number(p.getLongOr("ante", 0)));
+			} else if (Tags.longOr(p, "ante", 0) > 0) {
+				sub = Component.translatable("gui.burmaldaholic.uth.ante_amount", Texts.number(Tags.longOr(p, "ante", 0)));
 			} else {
 				continue;
 			}
@@ -1001,14 +1005,14 @@ public class UthScreen extends V2TableScreen<UthView> {
 	private void drawPills(GuiGraphicsExtractor g, UthTableLayout.Layout l) {
 		if (!players().isEmpty()) {
 			Component d = dealerLine();
-			if (s().getIntArray("dealer").isPresent() && s().getBooleanOr("settled", false) && !s().getBooleanOr("qualifies", true)) {
+			if (Tags.optIntArray(s(), "dealer").isPresent() && Tags.booleanOr(s(), "settled", false) && !Tags.booleanOr(s(), "qualifies", true)) {
 				d = Component.translatable(UthFlow.V2 + "dealer_no_open");
 			}
 			Box dp = l.dealerPill();
 			int w = Math.min(dp.w(), ValuePill.width(font, d));
 			ValuePill.draw(g, font, new Box(dp.right() - w, dp.y(), w, dp.h()), d, ValuePill.Style.OTHER);
 		}
-		String myHand = s().getStringOr("my_hand", "");
+		String myHand = Tags.stringOr(s(), "my_hand", "");
 		if (!myHand.isEmpty() && me() != null) {
 			Component t = handName(myHand);
 			Box hb = l.heroHand();
@@ -1025,7 +1029,7 @@ public class UthScreen extends V2TableScreen<UthView> {
 		V2Draw.fill(g, play, 0xB0080410);
 		Box panel = play.inset(grid.m() + 6);
 		V2Draw.pill(g, panel, CasinoPalette.V2_PANEL, CasinoPalette.V2_GOLD_SHADE);
-		CompoundTag pays = s().getCompoundOrEmpty("pays");
+		CompoundTag pays = Tags.compoundOrEmpty(s(), "pays");
 		int colW = (panel.w() - 18) / 2;
 		int x1 = panel.x() + 6;
 		int x2 = x1 + colW + 6;
@@ -1034,26 +1038,26 @@ public class UthScreen extends V2TableScreen<UthView> {
 		int y2 = wrapped(g, Component.translatable("gui.burmaldaholic.uth.paytable.trips"), x2, panel.y() + 5, colW, CasinoPalette.V2_GOLD, bottom);
 		for (PayHand ph : PayHand.values()) {
 			if (ph == PayHand.NONE) continue;
-			double bp = pays.getDoubleOr("blind_" + ph.key(), 0);
+			double bp = Tags.doubleOr(pays, "blind_" + ph.key(), 0);
 			if (bp > 0) y1 = wrapped(g, Component.translatable("gui.burmaldaholic.uth.paytable.row", handName(ph.handName()), ratio(bp)), x1, y1, colW,
 				CasinoPalette.V2_TEXT, bottom);
-			int tp = pays.getIntOr("trips_" + ph.key(), 0);
+			int tp = Tags.intOr(pays, "trips_" + ph.key(), 0);
 			if (tp > 0) y2 = wrapped(g, Component.translatable("gui.burmaldaholic.uth.paytable.row", handName(ph.handName()), ratio(tp)), x2, y2, colW,
 				CasinoPalette.V2_TEXT, bottom);
 		}
 		y1 = wrapped(g, Component.translatable("gui.burmaldaholic.uth.paytable.blind_lower"), x1, y1, colW, CasinoPalette.V2_MUTED, bottom);
-		ListTag levels = s().getListOrEmpty("bot_levels");
+		ListTag levels = Tags.listOrEmpty(s(), "bot_levels");
 		for (int i = 0; i < levels.size(); i++) {
-			BotDifficulty lvl = BotDifficulty.byId(levels.getStringOr(i, ""), BotDifficulty.NORMAL);
+			BotDifficulty lvl = BotDifficulty.byId(Tags.stringOr(levels, i, ""), BotDifficulty.NORMAL);
 			Component line = Component.empty().append(Component.translatable(lvl.translationKey())).append(Texts.raw(": "))
 				.append(Component.translatable("gui.burmaldaholic.bots.uth_edge", Texts.raw(UthBotPolicy.edgePercent(lvl))));
 			y1 = wrapped(g, line, x1, y1 + (i == 0 ? 2 : 0), colW, CasinoPalette.V2_MUTED, bottom);
 		}
 		if (playerBanked()) {
 			CompoundTag b = bank();
-			String pct = UthClientModule.trimPercent(b.getDoubleOr("rake", 0) * 100);
-			wrapped(g, Component.translatable("gui.burmaldaholic.uth.pvp.rules.2", Texts.number(b.getLongOr("ante_factor", 505)),
-				Texts.number(b.getLongOr("trips_factor", 50)), Texts.decimal(pct)), x2, y2 + 2, colW, CasinoPalette.V2_MUTED, bottom);
+			String pct = UthClientModule.trimPercent(Tags.doubleOr(b, "rake", 0) * 100);
+			wrapped(g, Component.translatable("gui.burmaldaholic.uth.pvp.rules.2", Texts.number(Tags.longOr(b, "ante_factor", 505)),
+				Texts.number(Tags.longOr(b, "trips_factor", 50)), Texts.decimal(pct)), x2, y2 + 2, colW, CasinoPalette.V2_MUTED, bottom);
 		}
 	}
 

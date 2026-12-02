@@ -21,14 +21,13 @@ import dev.nezo.burmaldaholic.games.extras.logic.Scratch;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Scratch Cards (GAME_DESIGN.md §11.3, UI.md §9). Unscratched cards are plain fungible items. The outcome is
@@ -70,12 +69,10 @@ public final class ScratchGame {
 
 	/** Client-visible card state stored on a scratched stack ({@code id}, {@code kind}, {@code mask}), or null for a fresh card. */
 	public static @Nullable CompoundTag data(ItemStack stack) {
-		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
-		if (custom == null) {
+		if (!stack.hasTag() || !stack.getTag().contains(DATA_KEY, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
 			return null;
 		}
-		CompoundTag tag = custom.copyTag();
-		return tag.getCompound(DATA_KEY).orElse(null);
+		return stack.getTag().getCompound(DATA_KEY);
 	}
 
 	/**
@@ -88,7 +85,7 @@ public final class ScratchGame {
 		if (item == null) {
 			return null;
 		}
-		String id = item.getStringOr("id", "");
+		String id = Tags.stringOr(item, "id", "");
 		ScratchData store = ScratchData.get(player.level().getServer());
 		if (item.contains("cells")) {
 			CompoundTag face = new CompoundTag();
@@ -124,19 +121,18 @@ public final class ScratchGame {
 
 	/** The started card's id carried by {@code stack} ({@link #LIVE_KEY}), or "". */
 	public static String liveId(ItemStack stack) {
-		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
-		return custom == null ? "" : custom.copyTag().getStringOr(LIVE_KEY, "");
+		return stack.hasTag() ? stack.getTag().getString(LIVE_KEY) : "";
 	}
 
 	private static void tagLive(ItemStack stack, String id) {
-		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(LIVE_KEY, id));
+		stack.getOrCreateTag().putString(LIVE_KEY, id);
 	}
 
 	private static void untagLive(ItemStack stack) {
 		if (stack.isEmpty() || liveId(stack).isEmpty()) return;
-		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(LIVE_KEY));
-		CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
-		if (custom != null && custom.isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
+		CompoundTag tag = stack.getOrCreateTag();
+		tag.remove(LIVE_KEY);
+		if (tag.isEmpty()) stack.setTag(null);
 	}
 
 	/** The card of a stack carrying a started card whose face is known (the player becomes its scratcher), or null. */
@@ -170,7 +166,7 @@ public final class ScratchGame {
 				continue;
 			}
 			if (!prefer.isEmpty() && id.equals(prefer)) return i;
-			if (best < 0 || i == inv.getSelectedSlot()) best = i;
+			if (best < 0 || i == inv.selected) best = i;
 		}
 		return best;
 	}
@@ -194,7 +190,7 @@ public final class ScratchGame {
 
 	private static boolean isActive(ServerPlayer player, Scratch.Kind kind, CompoundTag card) {
 		String id = ScratchData.get(player.level().getServer()).active(player.getUUID(), kind.id());
-		return id != null && id.equals(card.getStringOr("id", ""));
+		return id != null && id.equals(Tags.stringOr(card, "id", ""));
 	}
 
 	static CompoundTag state(ServerPlayer player, Scratch.Kind kind, @Nullable CompoundTag card) {
@@ -207,7 +203,7 @@ public final class ScratchGame {
 		tag.putBoolean("can_buy", tier >= kind.minTier());
 		// the active card is still one of the fresh cards in the stack (B4); "fresh" counts the ones after it
 		int fresh = countFresh(player, kind);
-		if (card != null && !Scratch.fullyRevealed(card.getIntOr("mask", 0)) && isActive(player, kind, card)) {
+		if (card != null && !Scratch.fullyRevealed(Tags.intOr(card, "mask", 0)) && isActive(player, kind, card)) {
 			fresh = Math.max(0, fresh - 1);
 		}
 		tag.putInt("fresh", fresh);
@@ -223,9 +219,9 @@ public final class ScratchGame {
 		long[] shown = new long[Scratch.CELLS];
 		java.util.Arrays.fill(shown, -1);
 		if (card != null) {
-			tag.putString("id", card.getStringOr("id", ""));
-			int mask = card.getIntOr("mask", 0);
-			long[] cells = card.getLongArray("cells").orElse(new long[Scratch.CELLS]);
+			tag.putString("id", Tags.stringOr(card, "id", ""));
+			int mask = Tags.intOr(card, "mask", 0);
+			long[] cells = java.util.Objects.requireNonNullElse(card.getLongArray("cells"), new long[Scratch.CELLS]);
 			for (int i = 0; i < Scratch.CELLS && i < cells.length; i++) {
 				if ((mask >> i & 1) == 1) {
 					shown[i] = cells[i];
@@ -235,9 +231,9 @@ public final class ScratchGame {
 			boolean done = Scratch.fullyRevealed(mask);
 			tag.putBoolean("done", done);
 			if (done) {
-				tag.putLong("prize", card.getLongOr("prize", 0));
-				tag.putBoolean("creeper", card.getBooleanOr("creeper", false));
-				tag.putBoolean("top", card.getBooleanOr("top", false));
+				tag.putLong("prize", Tags.longOr(card, "prize", 0));
+				tag.putBoolean("creeper", Tags.booleanOr(card, "creeper", false));
+				tag.putBoolean("top", Tags.booleanOr(card, "top", false));
 			}
 		} else {
 			tag.putString("id", "");
@@ -268,13 +264,13 @@ public final class ScratchGame {
 		if (!ExtrasGames.guard(player, cfg().enabled)) {
 			return;
 		}
-		Scratch.Kind kind = Scratch.Kind.parse(args.getStringOr("kind", ""));
+		Scratch.Kind kind = Scratch.Kind.parse(Tags.stringOr(args, "kind", ""));
 		if (kind == null) {
 			return;
 		}
 		switch (action) {
-			case "scratch" -> scratch(player, kind, args.getStringOr("id", ""), args.getIntOr("cell", -1));
-			case "all" -> scratch(player, kind, args.getStringOr("id", ""), -1);
+			case "scratch" -> scratch(player, kind, Tags.stringOr(args, "id", ""), Tags.intOr(args, "cell", -1));
+			case "all" -> scratch(player, kind, Tags.stringOr(args, "id", ""), -1);
 			case "new", "refresh" -> ExtrasGames.send(player, SCREEN, false, state(player, kind, null));
 			case "buy" -> buy(player, kind);
 			default -> {
@@ -303,7 +299,7 @@ public final class ScratchGame {
 		}
 		for (int i = 0; i < inv.getContainerSize(); i++) {
 			CompoundTag d = data(inv.getItem(i));
-			if (d != null && d.getStringOr("id", "").equals(id)) {
+			if (d != null && Tags.stringOr(d, "id", "").equals(id)) {
 				return i;
 			}
 		}
@@ -313,8 +309,8 @@ public final class ScratchGame {
 	/** A fresh stack of {@code kind} that carries no started card (a new card starts there): the held one first. */
 	private static int findFreshSlot(ServerPlayer player, Scratch.Kind kind) {
 		Inventory inv = player.getInventory();
-		if (startable(inv.getItem(inv.getSelectedSlot()), kind)) {
-			return inv.getSelectedSlot();
+		if (startable(inv.getItem(inv.selected), kind)) {
+			return inv.selected;
 		}
 		for (int i = 0; i < inv.getContainerSize(); i++) {
 			if (startable(inv.getItem(i), kind)) {
@@ -367,7 +363,7 @@ public final class ScratchGame {
 	private static void writeData(ItemStack stack, CompoundTag card) {
 		CompoundTag visible = card.copy();
 		FACE_KEYS.forEach(visible::remove);
-		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(DATA_KEY, visible));
+		stack.getOrCreateTag().put(DATA_KEY, visible);
 	}
 
 	private static void scratch(ServerPlayer player, Scratch.Kind kind, String id, int cell) {
@@ -384,7 +380,7 @@ public final class ScratchGame {
 			card = liveSlot < 0 ? null : liveCard(player, kind, inv.getItem(liveSlot));
 			if (card == null) {
 				card = start(player, kind);
-				liveSlot = card == null ? -1 : liveSlot(player, kind, card.getStringOr("id", ""));
+				liveSlot = card == null ? -1 : liveSlot(player, kind, Tags.stringOr(card, "id", ""));
 			}
 		}
 		if (card == null || legacySlot < 0 && liveSlot < 0) {
@@ -393,7 +389,7 @@ public final class ScratchGame {
 			ExtrasGames.send(player, SCREEN, false, state(player, kind, card == null ? active(player, kind) : card));
 			return;
 		}
-		int mask = card.getIntOr("mask", 0);
+		int mask = Tags.intOr(card, "mask", 0);
 		if (cell >= 0 && cell < Scratch.CELLS) {
 			mask |= 1 << cell;
 		} else if (cell < 0) {
@@ -404,7 +400,7 @@ public final class ScratchGame {
 			if (legacySlot >= 0) {
 				writeData(inv.getItem(legacySlot), card);
 			} else {
-				ScratchData.get(player.level().getServer()).put(card.getStringOr("id", ""), card);
+				ScratchData.get(player.level().getServer()).put(Tags.stringOr(card, "id", ""), card);
 			}
 			ExtrasGames.send(player, SCREEN, false, state(player, kind, card));
 			return;
@@ -418,10 +414,10 @@ public final class ScratchGame {
 	 * ({@code giveOrDrop}, so used cards stack; B4).
 	 */
 	private static void finish(ServerPlayer player, int slot, boolean legacy, Scratch.Kind kind, CompoundTag card) {
-		long price = card.getLongOr("price", price(kind));
-		long prize = card.getLongOr("prize", 0);
-		boolean creeper = card.getBooleanOr("creeper", false);
-		boolean top = card.getBooleanOr("top", false);
+		long price = Tags.longOr(card, "price", price(kind));
+		long prize = Tags.longOr(card, "prize", 0);
+		boolean creeper = Tags.booleanOr(card, "creeper", false);
+		boolean top = Tags.booleanOr(card, "top", false);
 		Inventory inv = player.getInventory();
 		if (slot < 0) {
 			return; // checked by scratch(): never pay without taking the card
@@ -433,7 +429,7 @@ public final class ScratchGame {
 		}
 		inv.setChanged();
 		ScratchData store = ScratchData.get(player.level().getServer());
-		store.remove(card.getStringOr("id", ""));
+		store.remove(Tags.stringOr(card, "id", ""));
 		if (!legacy) {
 			store.clearActive(player.getUUID(), kind.id());
 		}

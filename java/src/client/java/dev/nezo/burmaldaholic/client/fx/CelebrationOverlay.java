@@ -9,11 +9,11 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.client.input.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
 
 /**
  * The shared celebration kit (global.md §2.6): banner / overlay, roll-up with tier-upgrade beats, chip burst,
@@ -387,7 +387,7 @@ public final class CelebrationOverlay {
 			FxText.outlinedCentered(g, font, m, cx, ay, ms, CasinoPalette.withAlpha(CasinoPalette.CHIP_RED_LIGHT, alpha), ink);
 			ay += font.lineHeight * ms + 4;
 		}
-		if (skippable() && Minecraft.getInstance().gui.screen() != null) { // skip input exists on screens only
+		if (skippable() && Minecraft.getInstance().screen != null) { // skip input exists on screens only
 			Component hint = Component.translatable("gui.burmaldaholic.fx.skip");
 			FxText.outlinedCentered(g, font, hint, cx, Math.min(h - 14, ay + 8), 1f, CasinoPalette.withAlpha(CasinoPalette.BONE_SHADE, alpha * 0.8f), ink);
 		}

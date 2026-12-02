@@ -3,6 +3,8 @@ package dev.nezo.burmaldaholic.games.poker.logic;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * Public ranges and the human opponent model for the poker bots (BOTS.md §4.3). Pure; same rules and
@@ -268,7 +270,7 @@ public final class Ranges {
 	public static void record(List<HandStat> history, HandStat s) {
 		history.add(s);
 		while (history.size() > MODEL_WINDOW) {
-			history.removeFirst();
+			Lists.removeFirst(history);
 		}
 	}
 

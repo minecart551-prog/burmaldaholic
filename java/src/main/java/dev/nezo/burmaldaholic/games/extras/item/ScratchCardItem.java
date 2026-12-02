@@ -15,8 +15,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import net.minecraft.world.InteractionResultHolder;
 
 /** Scratch card (basic / gold, GAME_DESIGN.md §11.3). Use → scratch screen. */
 public class ScratchCardItem extends Item {
@@ -32,20 +33,22 @@ public class ScratchCardItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp) {
 			ScratchGame.use(sp, player.getItemInHand(hand), kind);
 		}
-		return InteractionResult.SUCCESS;
+		return InteractionResultHolder.success(stack);
 	}
 
 	@Override
 	@SuppressWarnings("deprecation")
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+		java.util.function.Consumer<Component> builder = tooltip::add;
 		CompoundTag data = ScratchGame.data(stack);
 		if (data != null) {
 			builder.accept(Component.translatable("tooltip.burmaldaholic.scratch_card.progress",
-				Texts.number(Scratch.revealedCount(data.getIntOr("mask", 0)))).withStyle(ChatFormatting.GRAY));
+				Texts.number(Scratch.revealedCount(Tags.intOr(data, "mask", 0)))).withStyle(ChatFormatting.GRAY));
 			return;
 		}
 		double[][] prizes = kind == Scratch.Kind.GOLD ? CasinoConfig.extras().scratch.gold.prizes : CasinoConfig.extras().scratch.basic.prizes;

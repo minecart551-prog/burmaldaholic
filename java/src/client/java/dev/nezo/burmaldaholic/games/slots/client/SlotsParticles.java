@@ -2,12 +2,13 @@ package dev.nezo.burmaldaholic.games.slots.client;
 
 import dev.nezo.burmaldaholic.client.fx.CasinoParticle;
 import dev.nezo.burmaldaholic.games.slots.SlotsFx;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
 
@@ -27,20 +28,21 @@ public final class SlotsParticles {
 	public static void register() {
 		SimpleParticleType ember = SlotsFx.emberBurst();
 		SimpleParticleType motes = SlotsFx.voidMotes();
-		if (ember != null) ParticleProviderRegistry.getInstance().register(ember, sprites -> new EmberProvider(sprites));
-		if (motes != null) ParticleProviderRegistry.getInstance().register(motes, sprites -> new MoteProvider(sprites));
+		if (ember != null) ParticleFactoryRegistry.getInstance().register(ember, sprites -> new EmberProvider(sprites));
+		if (motes != null) ParticleFactoryRegistry.getInstance().register(motes, sprites -> new MoteProvider(sprites));
 	}
 
 	private static final int FULL_BRIGHT = 0xF000F0;
 
 	/** Rising, flickering ember. */
-	static final class Ember extends SingleQuadParticle {
+	static final class Ember extends TextureSheetParticle {
 		private final SpriteSet sprites;
 
 		private int token;
 
 		Ember(ClientLevel level, double x, double y, double z, double dx, double dz, SpriteSet sprites, RandomSource random, int token) {
-			super(level, x, y, z, sprites.first());
+			super(level, x, y, z);
+			setSprite(sprites.get(0, 0));
 			this.sprites = sprites;
 			this.token = token;
 			this.lifetime = 12 + random.nextInt(6);
@@ -72,24 +74,25 @@ public final class SlotsParticles {
 		}
 
 		@Override
-		protected Layer getLayer() {
-			return Layer.TRANSLUCENT;
+		public ParticleRenderType getRenderType() {
+			return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
 		}
 
 		@Override
-		protected int getLightCoords(float partialTick) {
+		protected int getLightColor(float partialTick) {
 			return FULL_BRIGHT;
 		}
 	}
 
 	/** Slow purple mote that fades in, drifts up and fades out. */
-	static final class Mote extends SingleQuadParticle {
+	static final class Mote extends TextureSheetParticle {
 		private final SpriteSet sprites;
 
 		private int token;
 
 		Mote(ClientLevel level, double x, double y, double z, double dx, double dz, SpriteSet sprites, RandomSource random, int token) {
-			super(level, x, y, z, sprites.first());
+			super(level, x, y, z);
+			setSprite(sprites.get(0, 0));
 			this.sprites = sprites;
 			this.token = token;
 			this.lifetime = 34 + random.nextInt(12);
@@ -122,31 +125,29 @@ public final class SlotsParticles {
 		}
 
 		@Override
-		protected Layer getLayer() {
-			return Layer.TRANSLUCENT;
+		public ParticleRenderType getRenderType() {
+			return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
 		}
 
 		@Override
-		protected int getLightCoords(float partialTick) {
+		protected int getLightColor(float partialTick) {
 			return FULL_BRIGHT;
 		}
 	}
 
 	record EmberProvider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
 		@Override
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz,
-				RandomSource random) {
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
 			int token = CasinoParticle.acquire(level);
-			return token < 0 ? null : new Ember(level, x, y, z, dx, dz, sprites, random, token);
+			return token < 0 ? null : new Ember(level, x, y, z, dx, dz, sprites, level.random, token);
 		}
 	}
 
 	record MoteProvider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
 		@Override
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz,
-				RandomSource random) {
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
 			int token = CasinoParticle.acquire(level);
-			return token < 0 ? null : new Mote(level, x, y, z, dx, dz, sprites, random, token);
+			return token < 0 ? null : new Mote(level, x, y, z, dx, dz, sprites, level.random, token);
 		}
 	}
 }

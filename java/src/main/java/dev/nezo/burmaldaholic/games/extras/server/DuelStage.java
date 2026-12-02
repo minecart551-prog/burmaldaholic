@@ -17,7 +17,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -28,7 +27,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,6 +39,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.nbt.CompoundTag;
 
 /**
  * The PvP Dice Duel in the world (DI §6, PHASE2B §4 DCb). One {@link DuelStagePlan} per duel (the screens' solver,
@@ -75,7 +75,7 @@ public final class DuelStage {
 
 	/** Whether a player renders the stage itself (has the mod's {@link DuelStageSync} channel). Tests may swap it. */
 	public static volatile Predicate<ServerPlayer> modded = p -> DuelStageSync.TYPE != null && !p.hasDisconnected()
-		&& ServerPlayNetworking.canSend(p, DuelStageSync.TYPE);
+		&& dev.nezo.burmaldaholic.core.network.Net.canSend(p, DuelStageSync.TYPE);
 	/** Test hook: every stage sound packet sent (player, sound id); null in production. */
 	public static volatile @Nullable BiConsumer<ServerPlayer, String> soundSink;
 	/** Test hook: every sync sent (player, sync); null in production. */
@@ -113,7 +113,7 @@ public final class DuelStage {
 	/** An item-display die that only players WITHOUT the mod are sent (modded clients render the stage). */
 	static final class DieDisplay extends Display.ItemDisplay {
 		DieDisplay(ServerLevel level) {
-			super(EntityTypes.ITEM_DISPLAY, level);
+			super(EntityType.ITEM_DISPLAY, level);
 		}
 
 		@Override
@@ -176,7 +176,7 @@ public final class DuelStage {
 		DuelStagePlan.Point pb = new DuelStagePlan.Point(chestB.x, chestB.y, chestB.z);
 		DuelStagePlan plan = new DuelStagePlan(seed, rounds, pa, pb, groundY);
 		DuelStageSync sync = new DuelStageSync(nextId++, seed, start, pa, pb, groundY, rounds, winner, List.copyOf(duellists),
-			level.dimension().identifier().toString());
+			level.dimension().location().toString());
 		Stage s = new Stage(level, start, plan, sync, duellists, winner);
 		STAGES.add(s);
 		syncNearby(s);
@@ -194,7 +194,7 @@ public final class DuelStage {
 		Vec3 mid = a.add(b).scale(0.5);
 		double feet = mid.y - 1.1;
 		ClipContext ctx = by != null ? new ClipContext(mid, new Vec3(mid.x, feet - 3, mid.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by)
-			: new ClipContext(mid, new Vec3(mid.x, feet - 3, mid.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
+			: new ClipContext(mid, new Vec3(mid.x, feet - 3, mid.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, (net.minecraft.world.entity.Entity) null);
 		BlockHitResult hit = level.clip(ctx);
 		return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().y : feet;
 	}
@@ -213,7 +213,7 @@ public final class DuelStage {
 			s.synced.add(p.getUUID());
 			BiConsumer<ServerPlayer, DuelStageSync> sink = syncSink;
 			if (sink != null) sink.accept(p, s.sync);
-			if (DuelStageSync.TYPE != null && ServerPlayNetworking.canSend(p, DuelStageSync.TYPE)) ServerPlayNetworking.send(p, s.sync);
+			if (DuelStageSync.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(p, DuelStageSync.TYPE)) dev.nezo.burmaldaholic.core.network.Net.send(p, s.sync);
 		}
 	}
 
@@ -303,27 +303,53 @@ public final class DuelStage {
 	private static DieDisplay spawnDie(ServerLevel level, DuelStagePlan.Sample at) {
 		DieDisplay d = new DieDisplay(level);
 		ItemStack die = new ItemStack(Items.PAPER);
-		die.set(DataComponents.ITEM_MODEL, Burmaldaholic.id("extras/dice_display"));
-		d.setItemStack(die);
-		d.setItemTransform(ItemDisplayContext.NONE);
+		die.getOrCreateTag().putInt("CustomModelData", 1);
+		((dev.nezo.burmaldaholic.core.mixin.ItemDisplayAccessor) (net.minecraft.world.entity.Display.ItemDisplay) d)
+				.burmaldaholic$setItemStack(die);
 		d.setPos(at.x, at.y, at.z);
 		d.addTag(TAG);
 		d.setNoGravity(true);
-		d.setViewRange(0.5f); // 32 blocks: bystanders within 16 see everything
-		d.setShadowRadius(0.12f);
-		d.setShadowStrength(0.6f);
-		d.setTransformation(transformation(at));
+		// 1.20.1 has no display setters: view range, shadow and transform come from NBT only.
+		d.load(displayTag(transformation(at), 0.5f, 0.12f, 0.6f));
 		LIVE.add(d.getUUID());
 		level.addFreshEntity(d);
-		d.setPosRotInterpolationDuration(STEP);
-		d.setTransformationInterpolationDuration(STEP);
 		return d;
 	}
 
 	private static void pose(Display.ItemDisplay d, DuelStagePlan.Sample at) {
 		if (at.visible) d.setPos(at.x, at.y, at.z);
-		d.setTransformation(transformation(at));
-		d.setTransformationInterpolationDelay(0); // forced: restarts the client's STEP-tick interpolation
+		d.load(displayTag(transformation(at), 0.5f, 0.12f, 0.6f));
+	}
+
+	/** Display state as the NBT 1.20.1's {@code Display#readAdditionalSaveData} understands. */
+	private static CompoundTag displayTag(Transformation t, float viewRange, float shadowRadius, float shadowStrength) {
+		CompoundTag tag = new CompoundTag();
+		tag.putFloat(Display.TAG_VIEW_RANGE, viewRange);
+		tag.putFloat(Display.TAG_SHADOW_RADIUS, shadowRadius);
+		tag.putFloat(Display.TAG_SHADOW_STRENGTH, shadowStrength);
+		tag.put(Display.TAG_TRANSFORMATION, transformationTag(t));
+		return tag;
+	}
+
+	private static CompoundTag transformationTag(Transformation t) {
+		CompoundTag tag = new CompoundTag();
+		Vector3f tr = t.getTranslation();
+		Vector3f sc = t.getScale();
+		Quaternionf lq = t.getLeftRotation();
+		Quaternionf rq = t.getRightRotation();
+		tag.put("translation", floats(tr.x, tr.y, tr.z));
+		tag.put("left_rotation", floats(lq.x, lq.y, lq.z, lq.w));
+		tag.put("scale", floats(sc.x, sc.y, sc.z));
+		tag.put("right_rotation", floats(rq.x, rq.y, rq.z, rq.w));
+		return tag;
+	}
+
+	private static net.minecraft.nbt.ListTag floats(float... values) {
+		net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+		for (float v : values) {
+			list.add(net.minecraft.nbt.FloatTag.valueOf(v));
+		}
+		return list;
 	}
 
 	/** The plan's MC model quaternion as {@code left_rotation} (the item model carries the canonical labels). */
@@ -349,15 +375,15 @@ public final class DuelStage {
 		if (t != null && s.totalRound[side] == r) return;
 		if (t != null) remove(t);
 		DuelStagePlan.Point c = s.plan.restCentre(r, side);
-		Display.TextDisplay d = new Display.TextDisplay(EntityTypes.TEXT_DISPLAY, s.level);
+		Display.TextDisplay d = new Display.TextDisplay(EntityType.TEXT_DISPLAY, s.level);
 		d.setPos(c.x(), c.y() + 0.45, c.z());
 		d.addTag(TAG);
 		d.setNoGravity(true);
-		d.setText(Texts.number(s.plan.total(r, side)));
-		d.setBackgroundColor(0x80180A28);
-		d.setBillboardConstraints(Display.BillboardConstraints.CENTER);
-		d.setViewRange(0.5f);
-		d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.2f, 1.2f, 1.2f), new Quaternionf()));
+		CompoundTag text = displayTag(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.2f, 1.2f, 1.2f), new Quaternionf()), 0.5f, 0.12f, 0.6f);
+		text.putString(Display.TextDisplay.TAG_TEXT, net.minecraft.network.chat.Component.Serializer.toJson(Texts.number(s.plan.total(r, side))));
+		text.putInt("background", 0x80180A28);
+		text.putString(Display.TAG_BILLBOARD, "center");
+		d.load(text);
 		LIVE.add(d.getUUID());
 		s.level.addFreshEntity(d);
 		s.totals[side] = d;
@@ -413,6 +439,6 @@ public final class DuelStage {
 
 	/** A duel die loaded from a save (its chunk was saved mid-duel): not ours any more → removed. */
 	public static void onEntityLoad(Entity entity, ServerLevel level) {
-		if (entity.entityTags().contains(TAG) && !LIVE.contains(entity.getUUID())) entity.discard();
+		if (entity.getTags().contains(TAG) && !LIVE.contains(entity.getUUID())) entity.discard();
 	}
 }

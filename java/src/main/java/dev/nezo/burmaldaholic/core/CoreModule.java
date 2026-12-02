@@ -63,7 +63,7 @@ public final class CoreModule implements CasinoModule {
 		CasinoConfig.registerAll(ConfigManager.get());
 		ServerLifecycleEvents.SERVER_STARTING.register(s -> {
 			server = s;
-			ConfigManager.get().setWorldFile(s.getWorldPath(LevelResource.DATA).resolve("burmaldaholic_config.json"));
+			ConfigManager.get().setWorldFile(s.getWorldPath(LevelResource.ROOT).resolve("burmaldaholic_config.json"));
 			ConfigManager.get().load();
 			long seed = CasinoConfig.debug().fixedSeed;
 			if (seed != 0) {
@@ -88,7 +88,8 @@ public final class CoreModule implements CasinoModule {
 		});
 
 		// ---- mode, content, economy, earnings, wagers ----
-		CasinoMode.register();
+		// (casino mode is resolved by MinecraftServerMixin at the end of createLevels: 1.20.1's SERVER_STARTING
+		// runs before the overworld exists)
 		CoreContent.register(ctx);
 		CoreSounds.register(ctx);
 		dev.nezo.burmaldaholic.core.fx.CoreFx.register(ctx); // fx payload, ServerFx, big-win broadcast, particles (J-L1)
@@ -108,14 +109,14 @@ public final class CoreModule implements CasinoModule {
 		PlayerSync.register();
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, s) -> {
 			ServerPlayer player = handler.getPlayer();
-			sender.sendPacket(new CasinoModeSyncPayload(CasinoMode.isEnabled(s)));
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new CasinoModeSyncPayload(CasinoMode.isEnabled(s)));
 			sendConfig(player);
 			welcome(player);
 			defaultOnNotice(player);
 		});
 		CasinoMode.onChange((s, value) -> {
 			for (ServerPlayer player : PlayerLookup.all(s)) {
-				ServerPlayNetworking.send(player, new CasinoModeSyncPayload(value));
+				dev.nezo.burmaldaholic.core.network.Net.send(player, new CasinoModeSyncPayload(value));
 				player.sendSystemMessage(Component.translatable(value ? "msg.burmaldaholic.core.mode_enabled" : "msg.burmaldaholic.core.mode_disabled"));
 				if (value) {
 					welcome(player);
@@ -135,8 +136,8 @@ public final class CoreModule implements CasinoModule {
 	}
 
 	private static void sendConfig(ServerPlayer player) {
-		if (ConfigSyncPayload.TYPE != null && ServerPlayNetworking.canSend(player, ConfigSyncPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new ConfigSyncPayload(ConfigManager.get().toJson().toString()));
+		if (ConfigSyncPayload.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(player, ConfigSyncPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new ConfigSyncPayload(ConfigManager.get().toJson().toString()));
 		}
 	}
 
@@ -152,7 +153,7 @@ public final class CoreModule implements CasinoModule {
 		CasinoMode.Boot boot = CasinoMode.lastBoot();
 		if ((boot != CasinoMode.Boot.LEGACY_UPGRADED && boot != CasinoMode.Boot.MISSING)
 				|| !CasinoMode.isEnabled(player.level().getServer())
-				|| !(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(player.permissions()) || CasinoCommands.isIntegratedHost(player))
+				|| !(player.hasPermissions(2) || CasinoCommands.isIntegratedHost(player))
 				|| !DEFAULT_ON_NOTIFIED.add(player.getUUID())) {
 			return;
 		}

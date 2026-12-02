@@ -20,6 +20,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * The installed {@link ServerFx}: sends {@link FxPayload} to modded clients, vanilla titles to others
@@ -67,7 +68,7 @@ public final class NetworkServerFx implements ServerFx {
 		if (!tier.isOverlay()) return;
 		double r2 = NEARBY_RADIUS * NEARBY_RADIUS;
 		int seed = SeedMix.mix(SeedMix.hash(game), (int) net);
-		for (ServerPlayer other : winner.level().players()) {
+		for (ServerPlayer other : ((ServerLevel) winner.level()).players()) {
 			if (other == winner || other.distanceToSqr(pos) > r2) continue;
 			send(other, new FxPayload(Kind.BIG_WIN_NEARBY, tier.ordinal(), net, 0, game, 0, 0, 0, seed, Optional.of(pos),
 				Optional.of(winner.getUUID()), Optional.of(winner.getDisplayName()), Optional.empty()), false);
@@ -125,13 +126,13 @@ public final class NetworkServerFx implements ServerFx {
 	 * Non-essential payloads beyond {@link #PER_SECOND} per second are dropped (returns true: nothing to fall back to).
 	 */
 	boolean send(ServerPlayer player, FxPayload payload, boolean essential) {
-		if (FxPayload.TYPE == null || !ServerPlayNetworking.canSend(player, FxPayload.TYPE)) return false;
+		if (FxPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(player, FxPayload.TYPE)) return false;
 		if (!essential) {
 			long nowMs = player.level().getServer().getTickCount() * 50L;
 			RateBudget budget = recent.computeIfAbsent(player.getUUID(), k -> new RateBudget(PER_KIND_PER_SECOND, PER_SECOND, 1000));
 			if (!budget.tryAcquire(payload.kind().name(), nowMs)) return true;
 		}
-		ServerPlayNetworking.send(player, payload);
+		dev.nezo.burmaldaholic.core.network.Net.send(player, payload);
 		return true;
 	}
 

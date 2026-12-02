@@ -9,8 +9,8 @@ import dev.nezo.burmaldaholic.core.fx.ServerFx;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
+import dev.nezo.burmaldaholic.client.ui.compat.VanillaHudElements;
 
 /**
  * Client half of "chaos" (lane J-L3): chaos event intros and world decoration ({@link ChaosFx}), Golden Hour
@@ -28,7 +28,7 @@ public final class ChaosClientModule implements CasinoClientModule {
 		ClientFx.on(ServerFx.Kind.CHAOS, ChaosFx::onIntro);
 		ClientFx.on(ServerFx.Kind.GOLDEN_HOUR_START, p -> GoldenHourFx.onStart(p.arg()));
 		ClientFx.on(ServerFx.Kind.GOLDEN_HOUR_END, p -> GoldenHourFx.onEnd());
-		if (ChaosFxPayload.TYPE != null) ClientPlayNetworking.registerGlobalReceiver(ChaosFxPayload.TYPE, (payload, context) -> ChaosFx.onPoints(payload));
+		if (ChaosFxPayload.TYPE != null) dev.nezo.burmaldaholic.client.net.ClientNet.receive(ChaosFxPayload.TYPE, (payload, context) -> ChaosFx.onPoints(payload));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			ChaosFx.tick(mc);
 			GoldenHourFx.tick(mc);

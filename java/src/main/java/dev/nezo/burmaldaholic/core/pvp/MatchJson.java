@@ -21,7 +21,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 /**
@@ -41,7 +41,7 @@ final class MatchJson {
 		o.add("params", m.params);
 		JsonObject a = new JsonObject();
 		a.addProperty("kind", m.anchorKind.name().toLowerCase(Locale.ROOT));
-		a.addProperty("dim", m.anchor.dimension().identifier().toString());
+		a.addProperty("dim", m.anchor.dimension().location().toString());
 		a.addProperty("x", m.anchor.pos().getX());
 		a.addProperty("y", m.anchor.pos().getY());
 		a.addProperty("z", m.anchor.pos().getZ());
@@ -91,22 +91,19 @@ final class MatchJson {
 	 */
 	static JsonArray pack(Participant p) {
 		JsonArray t = new JsonArray();
-		switch (p.occupant) {
-			case SeatOccupant.Human h -> {
-				t.add("h");
-				t.add(h.id().toString());
-				t.add(h.name());
-			}
-			case SeatOccupant.Bot b -> {
-				t.add("b");
-				t.add(b.profile().id());
-				t.add(b.profile().nameId());
-				t.add(b.profile().level().name());
-				t.add(b.profile().personality().name());
-				t.add(b.role().name());
-				t.add(b.purse().kind().name());
-				t.add(b.purse().kind() == Purse.Kind.BANKROLL ? b.purse().bankrollId() : "");
-			}
+		if (p.occupant instanceof SeatOccupant.Human h) {
+			t.add("h");
+			t.add(h.id().toString());
+			t.add(h.name());
+		} else if (p.occupant instanceof SeatOccupant.Bot b) {
+			t.add("b");
+			t.add(b.profile().id());
+			t.add(b.profile().nameId());
+			t.add(b.profile().level().name());
+			t.add(b.profile().personality().name());
+			t.add(b.role().name());
+			t.add(b.purse().kind().name());
+			t.add(b.purse().kind() == Purse.Kind.BANKROLL ? b.purse().bankrollId() : "");
 		}
 		t.add(p.stake());
 		t.add(p.allIn() ? ALL_IN : 0);
@@ -139,28 +136,25 @@ final class MatchJson {
 
 	static JsonObject occupant(SeatOccupant occ) {
 		JsonObject o = new JsonObject();
-		switch (occ) {
-			case SeatOccupant.Human h -> {
-				o.addProperty("kind", "human");
-				o.addProperty("id", h.id().toString());
-				o.addProperty("name", h.name());
+		if (occ instanceof SeatOccupant.Human h) {
+			o.addProperty("kind", "human");
+			o.addProperty("id", h.id().toString());
+			o.addProperty("name", h.name());
+		} else if (occ instanceof SeatOccupant.Bot b) {
+			o.addProperty("kind", "bot");
+			JsonObject pr = new JsonObject();
+			pr.addProperty("id", b.profile().id());
+			pr.addProperty("nameId", b.profile().nameId());
+			pr.addProperty("level", b.profile().level().name());
+			pr.addProperty("personality", b.profile().personality().name());
+			o.add("profile", pr);
+			o.addProperty("role", b.role().name());
+			JsonObject pu = new JsonObject();
+			pu.addProperty("kind", b.purse().kind().name());
+			if (!b.purse().bankrollId().isEmpty()) {
+				pu.addProperty("id", b.purse().bankrollId());
 			}
-			case SeatOccupant.Bot b -> {
-				o.addProperty("kind", "bot");
-				JsonObject pr = new JsonObject();
-				pr.addProperty("id", b.profile().id());
-				pr.addProperty("nameId", b.profile().nameId());
-				pr.addProperty("level", b.profile().level().name());
-				pr.addProperty("personality", b.profile().personality().name());
-				o.add("profile", pr);
-				o.addProperty("role", b.role().name());
-				JsonObject pu = new JsonObject();
-				pu.addProperty("kind", b.purse().kind().name());
-				if (!b.purse().bankrollId().isEmpty()) {
-					pu.addProperty("id", b.purse().bankrollId());
-				}
-				o.add("purse", pu);
-			}
+			o.add("purse", pu);
 		}
 		return o;
 	}
@@ -185,8 +179,8 @@ final class MatchJson {
 	static PvpMatch decode(String json) {
 		JsonObject o = JsonParser.parseString(json).getAsJsonObject();
 		JsonObject a = o.getAsJsonObject("anchor");
-		Identifier dim = Identifier.tryParse(str(a, "dim", "minecraft:overworld"));
-		GlobalPos anchor = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim == null ? Identifier.withDefaultNamespace("overworld") : dim),
+		ResourceLocation dim = ResourceLocation.tryParse(str(a, "dim", "minecraft:overworld"));
+		GlobalPos anchor = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim == null ? new ResourceLocation("overworld") : dim),
 			new BlockPos(a.get("x").getAsInt(), a.get("y").getAsInt(), a.get("z").getAsInt()));
 		AnchorKind kind = AnchorKind.NONE;
 		for (AnchorKind k : AnchorKind.values()) {

@@ -50,14 +50,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * European roulette, table UI v2 (REDESIGN.md §7.5; docs/architecture/ui-v2.md; mockups {@code v2_roulette_*}). The
@@ -143,21 +144,21 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 
 	@Override
 	protected RouletteView view(CompoundTag s) {
-		clock.sync(s.getLongOr("game_time", 0));
+		clock.sync(Tags.longOr(s, "game_time", 0));
 		theme = TableKit.theme(theme());
-		boolean seated = s.getIntOr("seat", -1) >= 0;
-		int occupied = s.getListOrEmpty("seats").size();
-		int seatCount = s.getIntOr("seat_count", 0);
-		RouletteFlow.Phase phase = RouletteFlow.Phase.of(s.getStringOr("phase", "betting"));
+		boolean seated = Tags.intOr(s, "seat", -1) >= 0;
+		int occupied = Tags.listOrEmpty(s, "seats").size();
+		int seatCount = Tags.intOr(s, "seat_count", 0);
+		RouletteFlow.Phase phase = RouletteFlow.Phase.of(Tags.stringOr(s, "phase", "betting"));
 		Map<Spot, Long> mine = mineOf(s);
-		long total = s.getLongOr("total", 0);
+		long total = Tags.longOr(s, "total", 0);
 		long rebet = rebetAmount(s);
-		long ticks = s.getLongOr("ticks_left", -1);
-		boolean multi = s.getIntOr("bettors", 0) > 1 || occupied > 1;
+		long ticks = Tags.longOr(s, "ticks_left", -1);
+		boolean multi = Tags.intOr(s, "bettors", 0) > 1 || occupied > 1;
 		int secs = ticks < 0 || (phase == RouletteFlow.Phase.BETTING && !multi) ? -1 : (int) Math.ceil(ticks / 20.0);
-		RouletteFlow.View v = new RouletteFlow.View(seated, !seated && seatCount > 0 && occupied >= seatCount, s.getBooleanOr("enabled", true), phase,
-			s.getLongOr("min", 1), s.getLongOr("max", 0), s.getLongOr("min_total", 0), s.getLongOr("balance", 0), total,
-			s.getBooleanOr("can_rebet", false), rebet, s.getBooleanOr("ready", false), multi, s.getIntOr("ready_count", 0), s.getIntOr("bettors", 0), secs,
+		RouletteFlow.View v = new RouletteFlow.View(seated, !seated && seatCount > 0 && occupied >= seatCount, Tags.booleanOr(s, "enabled", true), phase,
+			Tags.longOr(s, "min", 1), Tags.longOr(s, "max", 0), Tags.longOr(s, "min_total", 0), Tags.longOr(s, "balance", 0), total,
+			Tags.booleanOr(s, "can_rebet", false), rebet, Tags.booleanOr(s, "ready", false), multi, Tags.intOr(s, "ready_count", 0), Tags.intOr(s, "bettors", 0), secs,
 			rebetQueued && phase == RouletteFlow.Phase.RESULT);
 		syncSpin(s, phase);
 		chipFx.state(s, phase == RouletteFlow.Phase.BETTING, Util.getMillis());
@@ -166,17 +167,17 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 
 	private static Map<Spot, Long> mineOf(CompoundTag s) {
 		Map<Spot, Long> out = new LinkedHashMap<>();
-		ListTag list = s.getListOrEmpty("bets");
+		ListTag list = Tags.listOrEmpty(s, "bets");
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag b = list.getCompoundOrEmpty(i);
-			Spot.parseKey(b.getStringOr("spot", "")).ifPresent(sp -> out.merge(sp, b.getLongOr("amount", 0), Long::sum));
+			CompoundTag b = Tags.compoundOrEmpty(list, i);
+			Spot.parseKey(Tags.stringOr(b, "spot", "")).ifPresent(sp -> out.merge(sp, Tags.longOr(b, "amount", 0), Long::sum));
 		}
 		return out;
 	}
 
 	/** The total of the server's last slip: what Rebet places. */
 	private static long rebetAmount(CompoundTag s) {
-		return s.getLongOr("rebet_total", 0);
+		return Tags.longOr(s, "rebet_total", 0);
 	}
 
 	@Override
@@ -270,10 +271,11 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		clickAt = new double[] {event.x(), event.y()};
 		try {
-			return super.mouseClicked(event, doubleClick);
+			return super.mouseClicked(event.x(), event.y(), event.button());
 		} finally {
 			clickAt = null;
 		}
@@ -303,7 +305,7 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 		String ph = phase();
 		if ("betting".equals(ph)) {
 			rebetQueued = false;
-			if (state().getLongOr("total", 0) == 0 && state().getBooleanOr("can_rebet", false)) sendTracked(BetGates.REBET);
+			if (Tags.longOr(state(), "total", 0) == 0 && Tags.booleanOr(state(), "can_rebet", false)) sendTracked(BetGates.REBET);
 		} else if (!"result".equals(ph)) {
 			rebetQueued = false;
 		}
@@ -373,15 +375,15 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 	// ---- state helpers -------------------------------------------------------------------------------------------------
 
 	private int result() {
-		return state().getIntOr("result", -1);
+		return Tags.intOr(state(), "result", -1);
 	}
 
 	private int[] history() {
-		return state().getIntArray("history").orElse(new int[0]);
+		return Tags.optIntArray(state(), "history").orElse(new int[0]);
 	}
 
 	private double phaseMs() {
-		return clock.msSince(state().getLongOr("phase_start", 0), partial);
+		return clock.msSince(Tags.longOr(state(), "phase_start", 0), partial);
 	}
 
 	/**
@@ -422,29 +424,29 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 
 	/** Rebuilds the spin for a new launch (pre-result) and again when the result arrives (same seed, same motion so far). */
 	private void syncSpin(CompoundTag s, RouletteFlow.Phase phase) {
-		int seq = s.getIntOr("spin_seq", 0);
-		int dir = s.getIntOr("dir", 1) < 0 ? -1 : 1;
-		boolean pushed = s.getBooleanOr("pushed", seq > 0);
-		rotorModel = new RotorModel(s.getIntOr("rotor_a", 0) / 100.0, s.getIntOr("rotor_w", (int) (RotorModel.OMEGA_IDLE * 100)) / 100.0, dir, pushed);
-		launchTick = s.getLongOr("launch_tick", 0);
+		int seq = Tags.intOr(s, "spin_seq", 0);
+		int dir = Tags.intOr(s, "dir", 1) < 0 ? -1 : 1;
+		boolean pushed = Tags.booleanOr(s, "pushed", seq > 0);
+		rotorModel = new RotorModel(Tags.intOr(s, "rotor_a", 0) / 100.0, Tags.intOr(s, "rotor_w", (int) (RotorModel.OMEGA_IDLE * 100)) / 100.0, dir, pushed);
+		launchTick = Tags.longOr(s, "launch_tick", 0);
 		boolean live = phase != RouletteFlow.Phase.BETTING && seq > 0;
 		if (!live) return; // BETTING: the rotor model turns, the last ball rides its pocket (drawn without a spin)
 		boolean drawn = phase == RouletteFlow.Phase.SPIN || phase == RouletteFlow.Phase.RESULT;
-		int result = drawn ? s.getIntOr("result", -1) : -1;
+		int result = drawn ? Tags.intOr(s, "result", -1) : -1;
 		if (seq == spinSeqBuilt && result == spinResultBuilt) return;
 		boolean newSeq = seq != spinSeqBuilt;
 		if (newSeq) {
-			int[] h = s.getIntArray("history").orElse(new int[0]);
+			int[] h = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(s, "history").orElse(new int[0]);
 			spinLast = phase == RouletteFlow.Phase.RESULT ? (h.length > 1 ? h[1] : -1) : (h.length > 0 ? h[0] : -1);
 		}
-		long spinStart = result >= 0 ? s.getLongOr("spin_start", launchTick + RouletteSpin.NMB_TICKS) : launchTick + RouletteSpin.NMB_TICKS;
-		int ticks = Math.max(1, s.getIntOr("spin_ticks", 140));
+		long spinStart = result >= 0 ? Tags.longOr(s, "spin_start", launchTick + RouletteSpin.NMB_TICKS) : launchTick + RouletteSpin.NMB_TICKS;
+		int ticks = Math.max(1, Tags.intOr(s, "spin_ticks", 140));
 		double prev = cursorAt;
 		// S1: the result of the spin already on screen continues from the ball's drawn orbit position and speed (a late
 		// packet used to rebuild the path from the SPIN start and the ball jumped); tests on a pinned clock stay exact
 		RouletteSpin pre = spin;
 		double join = !newSeq && pre != null && !pre.solved() && testClock == null ? spinTime.shown() : Double.NaN;
-		spin = RouletteSpin.build(result, s.getIntOr("seed", 0), spinLast, launchTick, spinStart, ticks, rotorModel, join);
+		spin = RouletteSpin.build(result, Tags.intOr(s, "seed", 0), spinLast, launchTick, spinStart, ticks, rotorModel, join);
 		spinSeqBuilt = seq;
 		spinResultBuilt = result;
 		cursor.bind(spin.events());
@@ -459,7 +461,7 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 	private double resultMs() {
 		DoubleSupplier test = testResultClock;
 		if (test != null) return test.getAsDouble();
-		long start = state().getLongOr("phase_start", 0);
+		long start = Tags.longOr(state(), "phase_start", 0);
 		RouletteSpin sp = spin;
 		if (sp != null && sp.solved() && !sp.settled(spinT())) {
 			// S1: a very late result still rolls past the SPIN end; the beats (rake, payout) wait for the ball to rest
@@ -480,8 +482,8 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 
 	private Map<Spot, Long> spots(String key) {
 		Map<Spot, Long> out = new LinkedHashMap<>();
-		CompoundTag t = state().getCompoundOrEmpty(key);
-		for (String k : t.keySet()) Spot.parseKey(k).ifPresent(s -> out.put(s, t.getLongOr(k, 0)));
+		CompoundTag t = Tags.compoundOrEmpty(state(), key);
+		for (String k : t.getAllKeys()) Spot.parseKey(k).ifPresent(s -> out.put(s, Tags.longOr(t, k, 0)));
 		return out;
 	}
 
@@ -590,8 +592,8 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 	}
 
 	private void bell(String ph) {
-		if ("no_more_bets".equals(ph) && bellFor != state().getLongOr("phase_start", 0)) {
-			bellFor = state().getLongOr("phase_start", 0);
+		if ("no_more_bets".equals(ph) && bellFor != Tags.longOr(state(), "phase_start", 0)) {
+			bellFor = Tags.longOr(state(), "phase_start", 0);
 			if (phaseMs() < 500) FxSounds.play("roulette_bell", 1f);
 		}
 	}
@@ -856,7 +858,7 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 		boolean reduce = FxSettings.reduceMotion();
 		int r = result();
 		long now = Util.getMillis();
-		if (result) chipFx.beginResult(state().getLongOr("phase_start", 0), rMs);
+		if (result) chipFx.beginResult(Tags.longOr(state(), "phase_start", 0), rMs);
 		if (result && !reduce && chipFx.cross(RouletteChipFx.RAKE_START)) {
 			FxSounds.play("chip_sweep", 0.8f, 1f);
 			FxSounds.play("roulette_rake", 1f, 1f);
@@ -886,8 +888,8 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 			dev.nezo.burmaldaholic.client.fx.motion.SnapDraw.blitF(g, TableGfx.sprite("roulette/rake"), x0, bar - 3, w, 6, TableGfx.fade(a),
 				Math.max(1, l.grid.viewport.k()));
 		}
-		ListTag list = state().getListOrEmpty("bets");
-		long[] rets = state().getLongArray("bet_returns").orElse(null);
+		ListTag list = Tags.listOrEmpty(state(), "bets");
+		long[] rets = Tags.optLongArray(state(), "bet_returns").orElse(null);
 		List<Box> placedTags = new ArrayList<>();
 		var pending = chrome.pending();
 		// value pills on every own stack while betting (hover / just placed only when crowded)
@@ -898,11 +900,11 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 		Box balance = chrome.top.balance.box();
 		double[] fly = new double[3];
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag b = list.getCompoundOrEmpty(i);
-			Optional<Spot> sp = Spot.parseKey(b.getStringOr("spot", ""));
+			CompoundTag b = Tags.compoundOrEmpty(list, i);
+			Optional<Spot> sp = Spot.parseKey(Tags.stringOr(b, "spot", ""));
 			if (sp.isEmpty()) continue;
 			Spot s = sp.get();
-			long amount = b.getLongOr("amount", 0);
+			long amount = Tags.longOr(b, "amount", 0);
 			long ret = rets != null && i < rets.length ? rets[i] : -1;
 			int n = Math.min(RouletteLayout.MAX_DISCS, ChipStack.discs(amount).size());
 			Box box = l.stack(s, n);
@@ -979,9 +981,9 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 	 * no bet on this spin sees the number ("17 RED") in the banner instead (R-CDE M4).
 	 */
 	private void resultBeats(double rMs) {
-		long ps = state().getLongOr("phase_start", 0);
-		long staked = state().getLongOr("out_staked", 0);
-		long ret = state().getLongOr("out_return", 0);
+		long ps = Tags.longOr(state(), "phase_start", 0);
+		long staked = Tags.longOr(state(), "out_staked", 0);
+		long ret = Tags.longOr(state(), "out_return", 0);
 		if (resultFor == ps) return;
 		if (staked <= 0) {
 			if (rMs < RouletteChipFx.RETURN_END) return;
@@ -994,9 +996,9 @@ public class RouletteScreen extends V2TableScreen<RouletteView> {
 		long net = ret - staked;
 		chrome.banner.show(net);
 		chrome.top.balance.delta(net);
-		WinTier tier = WinTier.valueOf(state().getStringOr("tier", net > 0 ? "WIN" : ret > 0 ? "RETURN" : "LOSS"));
+		WinTier tier = WinTier.valueOf(Tags.stringOr(state(), "tier", net > 0 ? "WIN" : ret > 0 ? "RETURN" : "LOSS"));
 		if (tier.ordinal() >= WinTier.NICE.ordinal() && FxSettings.celebrations() != FxSettings.Celebrations.OFF) {
-			CelebrationOverlay.get().play(CelebrationRequest.core(tier, ret, staked, state().getIntOr("seed", 0)));
+			CelebrationOverlay.get().play(CelebrationRequest.core(tier, ret, staked, Tags.intOr(state(), "seed", 0)));
 		} else if (net > 0) {
 			FxSounds.play("win_small", 1f);
 		} else if (ret > 0) {

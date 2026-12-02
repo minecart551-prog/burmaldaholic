@@ -79,9 +79,9 @@ public final class BlackjackBeats {
 		// the round constructor deals in this order; later hands (none yet) are synced below
 		for (int pass = 0; pass < 2; pass++) {
 			for (int i = 0; i < seats.size(); i++) {
-				List<Card> cards = seats.get(i).hands.getFirst().cards;
+				List<Card> cards = seats.get(i).hands.get(0).cards;
 				// a seat's first hand may already be longer (never at construction) — only the first two here
-				if (cards.size() > pass) hands.get(i).getFirst().add(next(cards.get(pass).code(), DEAL));
+				if (cards.size() > pass) hands.get(i).get(0).add(next(cards.get(pass).code(), DEAL));
 			}
 			dealer.add(next(round.dealerCards().get(pass).code(), pass == 0 ? DEAL : HOLE));
 		}

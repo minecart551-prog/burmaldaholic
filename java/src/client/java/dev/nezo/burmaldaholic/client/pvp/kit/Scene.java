@@ -1,9 +1,9 @@
 package dev.nezo.burmaldaholic.client.pvp.kit;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -22,12 +22,12 @@ public enum Scene {
 	public static final int W = 400;
 	public static final int H = 240;
 
-	private final Identifier backdrop;
-	private final Identifier frame;
-	private final @Nullable Identifier marquee;
-	private final Identifier banner;
+	private final ResourceLocation backdrop;
+	private final ResourceLocation frame;
+	private final @Nullable ResourceLocation marquee;
+	private final ResourceLocation banner;
 
-	Scene(String backdrop, Identifier frame, @Nullable Identifier marquee, Identifier banner) {
+	Scene(String backdrop, ResourceLocation frame, @Nullable ResourceLocation marquee, ResourceLocation banner) {
 		this.backdrop = Kit.sheet(backdrop);
 		this.frame = frame;
 		this.marquee = marquee;

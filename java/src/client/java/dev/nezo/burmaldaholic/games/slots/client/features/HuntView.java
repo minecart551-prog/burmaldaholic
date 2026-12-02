@@ -15,7 +15,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.present.FeatureMotion;
 import dev.nezo.burmaldaholic.games.slots.v2.present.HuntBoard;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SlotBeats;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SymbolStyle;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;

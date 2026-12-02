@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import dev.nezo.burmaldaholic.pvp.logic.PvpMotion;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**

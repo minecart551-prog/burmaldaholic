@@ -81,9 +81,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Server-authoritative Ultimate Texas Hold'em table (GAME_DESIGN §21): a shared table of up to 6 seats
@@ -519,9 +520,9 @@ public class UthTableBlockEntity extends CasinoTableBlockEntity implements BotTa
 			return;
 		}
 		switch (action) {
-			case "bet" -> confirm(player, args.getLongOr("ante", 0), args.getLongOr("trips", 0));
+			case "bet" -> confirm(player, Tags.longOr(args, "ante", 0), Tags.longOr(args, "trips", 0));
 			case "clear" -> clear(player);
-			case "take_bank" -> takeBank(player, args.getLongOr("amount", 0));
+			case "take_bank" -> takeBank(player, Tags.longOr(args, "amount", 0));
 			case "leave_bank" -> leaveBank(player);
 			case "bot_settings" -> {
 				if (Bots.enabled()) {
@@ -757,7 +758,7 @@ public class UthTableBlockEntity extends CasinoTableBlockEntity implements BotTa
 		}
 		// the screen sends the window it decided in: a click that reaches us after the street moved on is refused,
 		// never applied to the new street's decisions (the Check → Bet ×4 report)
-		if (args.contains("epoch") && args.getIntOr("epoch", -1) != decisionEpoch) {
+		if (args.contains("epoch") && Tags.intOr(args, "epoch", -1) != decisionEpoch) {
 			sendError(player, Component.translatable(STALE_DECISION));
 			return;
 		}
@@ -1378,8 +1379,9 @@ public class UthTableBlockEntity extends CasinoTableBlockEntity implements BotTa
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		List<Escrow> list = escrows();
 		list.addAll(orphaned);
 		if (!list.isEmpty()) {
@@ -1396,8 +1398,9 @@ public class UthTableBlockEntity extends CasinoTableBlockEntity implements BotTa
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		input.read(PUB_KEY, CompoundTag.CODEC).ifPresent(t -> {
 			clientPub = t;
 			clientPubCache = null;
@@ -2182,7 +2185,7 @@ public class UthTableBlockEntity extends CasinoTableBlockEntity implements BotTa
 	public UthPub clientPub() {
 		UthPub p = clientPubCache;
 		if (p == null) {
-			p = UthPub.decode(clientPub.getIntArray("d").orElse(new int[0]));
+			p = UthPub.decode(java.util.Objects.requireNonNullElse(clientPub.getIntArray("d"), new int[0]));
 			clientPubCache = p;
 		}
 		return p;
@@ -2209,7 +2212,7 @@ public class UthTableBlockEntity extends CasinoTableBlockEntity implements BotTa
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		CompoundTag pub = new CompoundTag();
 		pub.putIntArray("d", buildPub().encode());

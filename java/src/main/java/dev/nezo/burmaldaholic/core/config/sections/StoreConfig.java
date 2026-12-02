@@ -13,7 +13,7 @@ import java.util.Map;
  * the catalog is built: a violating offer is dropped and logged. Scratch cards (Games) come from {@code CashierShop}.
  */
 public final class StoreConfig {
-	public boolean enabled = true;
+	public boolean enabled = false;
 
 	public static final class Offer {
 		public String item = "";

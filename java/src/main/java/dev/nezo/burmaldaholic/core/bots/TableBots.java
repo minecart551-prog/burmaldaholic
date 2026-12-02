@@ -46,6 +46,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Per-table bot state, OWNED by a table block entity that implements {@link BotTable} (composition, so
@@ -559,7 +560,7 @@ public final class TableBots {
 			for (HeatNotices.Notice n : HEAT_NOTICES.due(key(), table.botGameId(), true, stages, BotLedger.today(srv))) {
 				tell(level, humans, Component.translatable(n.message(), nameOf(level, n.player())));
 				if (!bots.isEmpty()) {
-					say(level, bots.getFirst().profile, n.quip(), nameOf(level, n.player()).getString());
+					say(level, bots.get(0).profile, n.quip(), nameOf(level, n.player()).getString());
 				}
 			}
 		}
@@ -625,12 +626,12 @@ public final class TableBots {
 	public void announce(ServerLevel level, SafePointResult r) {
 		List<UUID> to = table.seatedHumans();
 		if (r.joined().size() == 1) {
-			tell(level, to, Component.translatable("msg.burmaldaholic.bots.joined", BotNames.display(r.joined().getFirst().profile)));
+			tell(level, to, Component.translatable("msg.burmaldaholic.bots.joined", BotNames.display(r.joined().get(0).profile)));
 		} else if (r.joined().size() > 1) {
 			tell(level, to, Component.translatable("msg.burmaldaholic.bots.joined_many", BotNames.list(r.joined().stream().map(b -> b.profile).toList())));
 		}
 		if (!r.joined().isEmpty()) {
-			say(level, r.joined().getFirst().profile, "join", null);
+			say(level, r.joined().get(0).profile, "join", null);
 		}
 		boolean saidLeave = false;
 		for (SeatedBot b : r.left()) {
@@ -724,34 +725,34 @@ public final class TableBots {
 	 * chips simply stay in the bank. Legacy name ids are mapped for callers that read old data.
 	 */
 	public void load(CompoundTag in) {
-		CompoundTag t = in.getCompoundOrEmpty("bots");
+		CompoundTag t = Tags.compoundOrEmpty(in, "bots");
 		if (t.isEmpty()) {
 			return;
 		}
-		keeper = uuid(t.getStringOr("keeper", ""));
-		CompoundTag d = t.getCompoundOrEmpty("defaults");
+		keeper = uuid(Tags.stringOr(t, "keeper", ""));
+		CompoundTag d = Tags.compoundOrEmpty(t, "defaults");
 		if (!d.isEmpty()) {
 			defaults = readSettings(d, defaults);
-			defaultPrivate = d.getBooleanOr("private", false);
-			for (UUID g : readUuids(d.getListOrEmpty("guests"))) {
+			defaultPrivate = Tags.booleanOr(d, "private", false);
+			for (UUID g : readUuids(Tags.listOrEmpty(d, "guests"))) {
 				access.invite(g, true, Integer.MAX_VALUE);
 			}
 		}
 		access.setPrivate(defaultPrivate, List.of());
-		CompoundTag l = t.getCompoundOrEmpty("limits");
+		CompoundTag l = Tags.compoundOrEmpty(t, "limits");
 		if (!l.isEmpty()) {
 			BotsMode mode;
 			try {
-				mode = BotsMode.valueOf(l.getStringOr("botsMode", limits.botsMode().name()));
+				mode = BotsMode.valueOf(Tags.stringOr(l, "botsMode", limits.botsMode().name()));
 			} catch (IllegalArgumentException e) {
 				mode = limits.botsMode();
 			}
-			limits = new OwnerControls(mode, l.getBooleanOr("hostMayChange", limits.hostMayChange()), l.getIntOr("maxBots", limits.maxBots()),
-				l.getBooleanOr("allowPrivate", limits.allowPrivate()));
-			limitsSet = l.getBooleanOr("set", false);
+			limits = new OwnerControls(mode, Tags.booleanOr(l, "hostMayChange", limits.hostMayChange()), Tags.intOr(l, "maxBots", limits.maxBots()),
+				Tags.booleanOr(l, "allowPrivate", limits.allowPrivate()));
+			limitsSet = Tags.booleanOr(l, "set", false);
 		}
-		CompoundTag s = t.getCompoundOrEmpty("session");
-		int dropped = s.getListOrEmpty("bots").size();
+		CompoundTag s = Tags.compoundOrEmpty(t, "session");
+		int dropped = Tags.listOrEmpty(s, "bots").size();
 		if (dropped > 0) {
 			Burmaldaholic.LOGGER.info("Table {}: {} bot(s) of an interrupted session are not restored (chips go back to their purse)", key(), dropped);
 		}
@@ -932,7 +933,7 @@ public final class TableBots {
 		}
 		tell(level, to, msg);
 		if (quip != null && !bots.isEmpty()) {
-			say(level, bots.getFirst().profile, quip, about == null ? null : nameOf(level, about).getString());
+			say(level, bots.get(0).profile, quip, about == null ? null : nameOf(level, about).getString());
 		}
 	}
 
@@ -984,7 +985,7 @@ public final class TableBots {
 	}
 
 	private static boolean isOperator(ServerPlayer player) {
-		return Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+		return player.hasPermissions(2);
 	}
 
 	private static CompoundTag settingsTag(BotSettings s) {
@@ -1001,32 +1002,32 @@ public final class TableBots {
 	private static BotSettings readSettings(CompoundTag t, BotSettings fallback) {
 		BotSpeed speed;
 		try {
-			speed = BotSpeed.valueOf(t.getStringOr("speed", fallback.speed().name()));
+			speed = BotSpeed.valueOf(Tags.stringOr(t, "speed", fallback.speed().name()));
 		} catch (IllegalArgumentException e) {
 			speed = fallback.speed();
 		}
-		String diff = t.getStringOr("difficulty", fallback.difficulty().name());
+		String diff = Tags.stringOr(t, "difficulty", fallback.difficulty().name());
 		BotDifficulty d = switch (diff.toLowerCase(java.util.Locale.ROOT)) {
 			case "fish", "regular", "shark" -> BotDifficulty.fromPokerTier(diff);
 			default -> BotDifficulty.byId(diff, fallback.difficulty());
 		};
-		return new BotSettings(SeatPolicy.byId(t.getStringOr("policy", fallback.policy().name()), fallback.policy()),
-			t.getIntOr("count", fallback.count()), d, t.getBooleanOr("keepFree", fallback.keepFree()),
-			t.getBooleanOr("chatter", fallback.chatter()), speed);
+		return new BotSettings(SeatPolicy.byId(Tags.stringOr(t, "policy", fallback.policy().name()), fallback.policy()),
+			Tags.intOr(t, "count", fallback.count()), d, Tags.booleanOr(t, "keepFree", fallback.keepFree()),
+			Tags.booleanOr(t, "chatter", fallback.chatter()), speed);
 	}
 
 	/** A saved bot profile (legacy names mapped; unknown ids → null). For games that read old seat data. */
 	public static @Nullable BotProfile readProfile(CompoundTag e) {
-		String nameId = BotRoster.canonical(e.getStringOr("nameId", ""));
-		String id = e.getStringOr("id", "");
+		String nameId = BotRoster.canonical(Tags.stringOr(e, "nameId", ""));
+		String id = Tags.stringOr(e, "id", "");
 		if (nameId == null || id.isEmpty()) {
 			return null;
 		}
-		BotDifficulty level = BotDifficulty.byId(e.getStringOr("level", "NORMAL"), BotDifficulty.NORMAL);
+		BotDifficulty level = BotDifficulty.byId(Tags.stringOr(e, "level", "NORMAL"), BotDifficulty.NORMAL);
 		if (level == BotDifficulty.MIXED) {
 			level = BotDifficulty.NORMAL;
 		}
-		return new BotProfile(id, nameId, level, Personality.byId(e.getStringOr("personality", "tag")));
+		return new BotProfile(id, nameId, level, Personality.byId(Tags.stringOr(e, "personality", "tag")));
 	}
 
 	private static ListTag uuids(Collection<UUID> ids) {
@@ -1043,7 +1044,7 @@ public final class TableBots {
 		List<UUID> out = new ArrayList<>();
 		for (Tag t : l) {
 			if (t instanceof CompoundTag c) {
-				UUID id = uuid(c.getStringOr("id", ""));
+				UUID id = uuid(Tags.stringOr(c, "id", ""));
 				if (id != null) {
 					out.add(id);
 				}

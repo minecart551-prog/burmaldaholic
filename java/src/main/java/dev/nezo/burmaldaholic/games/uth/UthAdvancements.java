@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.games.uth;
 import dev.nezo.burmaldaholic.core.advancement.CasinoAdvancements;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -21,7 +21,7 @@ public final class UthAdvancements {
 
 	private UthAdvancements() {}
 
-	public static Identifier key(String id) {
+	public static ResourceLocation key(String id) {
 		return CasinoAdvancements.key(id);
 	}
 

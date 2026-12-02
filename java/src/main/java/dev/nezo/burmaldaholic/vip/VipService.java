@@ -270,7 +270,7 @@ public final class VipService {
 	// ---- cosmetics ---------------------------------------------------------------------------
 
 	private static void ring(ServerPlayer player, ParticleOptions type, double radius, double y, int n) {
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		for (int i = 0; i < n; i++) {
 			double a = i * Math.PI * 2 / n;
 			level.sendParticles(type, player.getX() + Math.cos(a) * radius, player.getY() + y, player.getZ() + Math.sin(a) * radius, 1, 0, 0.05, 0, 0.01);
@@ -327,20 +327,20 @@ public final class VipService {
 
 	/** Sends the state if it changed (or {@code force}); {@code open} also opens the menu. */
 	static void send(ServerPlayer player, boolean open, boolean force) {
-		if (VipSyncPayload.TYPE == null || !ServerPlayNetworking.canSend(player, VipSyncPayload.TYPE)) {
+		if (VipSyncPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(player, VipSyncPayload.TYPE)) {
 			return;
 		}
 		VipSyncPayload now = snapshot(player, open);
 		if (!force && !open && now.sameContent(LAST.get(player.getUUID()))) {
 			return;
 		}
-		ServerPlayNetworking.send(player, now);
+		dev.nezo.burmaldaholic.core.network.Net.send(player, now);
 		LAST.put(player.getUUID(), now.withoutOpen());
 	}
 
 	static void sendError(ServerPlayer player, Component message) {
-		if (VipErrorPayload.TYPE != null && ServerPlayNetworking.canSend(player, VipErrorPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new VipErrorPayload(message));
+		if (VipErrorPayload.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(player, VipErrorPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new VipErrorPayload(message));
 		} else {
 			player.sendSystemMessage(message.copy().withStyle(ChatFormatting.RED));
 		}

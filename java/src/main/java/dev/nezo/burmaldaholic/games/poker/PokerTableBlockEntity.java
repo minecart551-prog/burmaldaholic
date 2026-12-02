@@ -68,21 +68,22 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Texas Hold'em cash table (GAME_DESIGN.md §7, UI.md §5). Humans buy in (balance → table stack), money
@@ -446,8 +447,8 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	@Override
 	public void onAction(ServerPlayer player, String action, CompoundTag args) {
 		switch (action) {
-			case "buy_in" -> buyIn(player, args.getStringOr("level", ""), args.getLongOr("amount", 0));
-			case "top_up" -> topUp(player, args.getLongOr("amount", 0));
+			case "buy_in" -> buyIn(player, Tags.stringOr(args, "level", ""), Tags.longOr(args, "amount", 0));
+			case "top_up" -> topUp(player, Tags.longOr(args, "amount", 0));
 			case "stand_up" -> standUp(player);
 			case "sit_out" -> {
 				if (table != null && table.seatOf(id(player)) != null) {
@@ -669,16 +670,16 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 			sendError(player, Component.translatable("gui.burmaldaholic.error.not_your_turn"));
 			return;
 		}
-		if (args.getIntOr("seq", h.seq()) != h.seq()) {
+		if (Tags.intOr(args, "seq", h.seq()) != h.seq()) {
 			// a click made on an older state of the hand (the table moved on before it arrived): refused, and said so
 			sendError(player, Component.translatable("gui.burmaldaholic.poker.v2.reason.stale_action"));
 			return;
 		}
-		Hand.Action a = switch (args.getStringOr("kind", "")) {
+		Hand.Action a = switch (Tags.stringOr(args, "kind", "")) {
 			case "fold" -> Hand.Action.fold();
 			case "check" -> Hand.Action.check();
 			case "call" -> Hand.Action.call();
-			case "raise" -> Hand.Action.raiseTo(args.getLongOr("to", 0));
+			case "raise" -> Hand.Action.raiseTo(Tags.longOr(args, "to", 0));
 			case "all_in" -> Hand.Action.allIn();
 			default -> null;
 		};
@@ -829,7 +830,7 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 		try {
 			tb.announce(sl, r);
 			if (!r.joined().isEmpty()) {
-				quip(sl, r.joined().getFirst().profile, "join", null);
+				quip(sl, r.joined().get(0).profile, "join", null);
 			}
 		} catch (RuntimeException e) {
 			Burmaldaholic.LOGGER.warn("Poker table {}: bot announcements failed", worldPosition, e);
@@ -903,7 +904,7 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 		eventIdx = i;
 		if (last != null) {
 			for (ServerPlayer p : seatedOnline()) {
-				p.sendOverlayMessage(last);
+				p.displayClientMessage(last, true);
 			}
 		}
 	}
@@ -948,7 +949,7 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 			return;
 		}
 		startTimer("action", cfg().actionTimerTicks);
-		player.sendOverlayMessage(PokerText.gui("your_turn").withStyle(ChatFormatting.GREEN));
+		player.displayClientMessage(PokerText.gui("your_turn").withStyle(ChatFormatting.GREEN), true);
 	}
 
 	private boolean current() {
@@ -1800,7 +1801,7 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 
 	/** Client: the last public state received with a block update. */
 	public PokerPub clientPub() {
-		return PokerPub.decode(clientPub.getIntArray("d").orElse(new int[0]));
+		return PokerPub.decode(java.util.Objects.requireNonNullElse(clientPub.getIntArray("d"), new int[0]));
 	}
 
 	@Override
@@ -1825,7 +1826,7 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		CompoundTag pub = new CompoundTag();
 		pub.putIntArray("d", buildPub().encode());
@@ -1842,8 +1843,9 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	// ---- persistence ------------------------------------------------------------------------------
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		Map<String, Long> refunds = new HashMap<>(pendingRefunds);
 		if (table != null) {
 			for (PokerTable.Seat s : table.humans()) {
@@ -1877,11 +1879,12 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		pendingRefunds.clear();
 		input.read(REFUND_KEY, REFUND_CODEC).ifPresent(pendingRefunds::putAll);
-		stake = StakeLevel.byId(input.getStringOr(STAKE_KEY, ""));
+		stake = StakeLevel.byId(Tags.stringOr(input, STAKE_KEY, ""));
 		refundsLoaded = false;
 		savedBots = input.read(BOTS_KEY, CompoundTag.CODEC).orElse(null);
 		input.read(PUB_KEY, CompoundTag.CODEC).ifPresent(t -> clientPub = t);
@@ -1894,14 +1897,14 @@ public class PokerTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	// ---- client state -----------------------------------------------------------------------------
 
 	private static Tag encode(RegistryOps<Tag> ops, Component c) {
-		return ComponentSerialization.CODEC.encodeStart(ops, c).result().orElseGet(CompoundTag::new);
+		return Components.CODEC.encodeStart(ops, c).result().orElseGet(CompoundTag::new);
 	}
 
 	@Override
 	public CompoundTag writeClientState(ServerPlayer viewer) {
 		CompoundTag tag = baseState(viewer);
 		putCardsTheme(tag);
-		RegistryOps<Tag> ops = viewer.level().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		RegistryOps<Tag> ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, viewer.level().registryAccess());
 		String me = id(viewer);
 		int tier = vipTier(viewer);
 		long balance = Economies.get().balance(viewer);

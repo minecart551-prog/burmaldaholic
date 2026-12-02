@@ -2,8 +2,8 @@ package dev.nezo.burmaldaholic.client.board;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.FormattedCharSequence;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -88,7 +88,7 @@ final class HoloText {
 		float alpha = Math.max(0, Math.min(1, s.alpha));
 		int border = fade(s.border, alpha);
 		int backing = fade(BACKING, alpha);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
 			if (border != 0) quad(p, vc, x0 - 1, y0 - 1, x1 + 1, y1 + 1, -0.7f, border);
 			quad(p, vc, x0, y0, x1, y1, -0.6f, backing);
 		});
@@ -101,7 +101,7 @@ final class HoloText {
 			int n = s.cardCount;
 			int[] ids = s.cards.clone();
 			int back = s.back;
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(BoardTextures.FACES), (p, vc) -> {
+			out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.FACES), (p, vc) -> {
 				float[] uv = new float[4];
 				for (int i = 0; i < n; i++) {
 					if (ids[i] >= 0) BoardTextures.faceUv(ids[i], uv);
@@ -153,7 +153,7 @@ final class HoloText {
 		if (len < 1e-4f) return;
 		float pu = -dv / len * thick / 2, pv = du / len * thick / 2;
 		Vector3f off = new Vector3f(f.right).mul(pu).add(new Vector3f(f.up).mul(pv));
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
 			Quads.v(p, vc, a.x - off.x, a.y - off.y, a.z - off.z, 0, 0, color, Quads.FULL_BRIGHT, -f.fwd.x, -f.fwd.y, -f.fwd.z);
 			Quads.v(p, vc, a.x + off.x, a.y + off.y, a.z + off.z, 0, 1, color, Quads.FULL_BRIGHT, -f.fwd.x, -f.fwd.y, -f.fwd.z);
 			Quads.v(p, vc, b.x + off.x, b.y + off.y, b.z + off.z, 1, 1, color, Quads.FULL_BRIGHT, -f.fwd.x, -f.fwd.y, -f.fwd.z);

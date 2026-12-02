@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 /** A physical chip worth {@link #value()} chips (§3.1). Does nothing on use; deposit at a Cashier. */
 public class ChipItem extends Item {
@@ -29,7 +28,8 @@ public class ChipItem extends Item {
 
 	@Override
 	@SuppressWarnings("deprecation")
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+		java.util.function.Consumer<Component> builder = tooltip::add;
 		builder.accept(Component.translatable("tooltip.burmaldaholic.chip.value", Texts.chips(value)).withStyle(ChatFormatting.GOLD));
 		builder.accept(Component.translatable("tooltip.burmaldaholic.chip.hint").withStyle(ChatFormatting.GRAY));
 	}

@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
  * Server side of the presentation layer (global.md §3.1; docs/architecture/animation.md §2.6). Games call
  * this instead of sending titles / particles themselves. Core installs {@link NetworkServerFx} at init
  * ({@link CoreFx#register}): it sends the {@code burmaldaholic:fx} payload when
- * {@code ServerPlayNetworking.canSend(player, FxPayload.TYPE)} and falls back to vanilla titles otherwise.
+ * {@code dev.nezo.burmaldaholic.core.network.Net.canSend(player, FxPayload.TYPE)} and falls back to vanilla titles otherwise.
  * {@link #VANILLA_FALLBACK} (no-op) is what runs before core init and in pure unit tests.
  *
  * <p>Call rules: celebrate at the reveal gate ({@code gateTick}), never before the outcome is persisted; one

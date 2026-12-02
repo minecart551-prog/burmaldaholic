@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Plinko Battle entries on the Plinko machine screen (PVP.md §7.4): *Start a Plinko Battle* expands the
@@ -95,12 +96,12 @@ public final class PlinkoBattleEntries {
 		if (!state.contains("pvp")) {
 			return top;
 		}
-		CompoundTag pvp = state.getCompoundOrEmpty("pvp");
+		CompoundTag pvp = Tags.compoundOrEmpty(state, "pvp");
 		Row row = new Row(font, add, left, top, width);
-		String inMatch = pvp.getStringOr("in_match", "");
+		String inMatch = Tags.stringOr(pvp, "in_match", "");
 		if (!inMatch.isEmpty()) {
-			if (pvp.getBooleanOr("lobby", false)) {
-				if (pvp.getBooleanOr("host", false)) {
+			if (Tags.booleanOr(pvp, "lobby", false)) {
+				if (Tags.booleanOr(pvp, "host", false)) {
 					row.button(Component.translatable("gui.burmaldaholic.pvp.lobby.start").withStyle(ChatFormatting.BOLD), 60, b -> {
 						CompoundTag args = new CompoundTag();
 						args.putString("id", inMatch);
@@ -112,21 +113,21 @@ public final class PlinkoBattleEntries {
 			return row.bottom();
 		}
 		List<Integer> choices = new ArrayList<>();
-		ListTag list = pvp.getListOrEmpty("balls");
+		ListTag list = Tags.listOrEmpty(pvp, "balls");
 		for (int i = 0; i < list.size(); i++) {
-			choices.add(list.getIntOr(i, 3));
+			choices.add(Tags.intOr(list, i, 3));
 		}
 		if (choices.isEmpty()) {
 			choices.add(3);
 		}
 		if (!choices.contains(balls)) {
-			balls = pvp.getIntOr("balls_default", choices.get(choices.size() / 2));
+			balls = Tags.intOr(pvp, "balls_default", choices.get(choices.size() / 2));
 		}
-		int maxPlayers = Math.max(2, pvp.getIntOr("max_players", 6));
+		int maxPlayers = Math.max(2, Tags.intOr(pvp, "max_players", 6));
 		if (size < 2 || size > maxPlayers) {
 			size = maxPlayers;
 		}
-		boolean bots = pvp.getBooleanOr("bots", false);
+		boolean bots = Tags.booleanOr(pvp, "bots", false);
 		if (!bots) {
 			policy = SeatPolicy.HUMANS_ONLY;
 		}
@@ -137,8 +138,8 @@ public final class PlinkoBattleEntries {
 		}).active = !busy;
 		if (expanded) {
 			row.newRow();
-			long minStake = Math.max(1, pvp.getLongOr("min_stake", 1));
-			long maxStake = Math.max(minStake, pvp.getLongOr("max_stake", minStake));
+			long minStake = Math.max(1, Tags.longOr(pvp, "min_stake", 1));
+			long maxStake = Math.max(minStake, Tags.longOr(pvp, "max_stake", minStake));
 			if (entry < minStake || entry > maxStake) {
 				entry = Math.max(minStake, Math.min(maxStake, amount.getAsLong()));
 			}
@@ -187,15 +188,15 @@ public final class PlinkoBattleEntries {
 				expanded = false;
 			}).active = !busy;
 		}
-		ListTag lobbies = pvp.getListOrEmpty("lobbies");
+		ListTag lobbies = Tags.listOrEmpty(pvp, "lobbies");
 		if (!lobbies.isEmpty()) {
 			row.newRow();
 		}
 		for (int i = 0; i < lobbies.size(); i++) {
-			CompoundTag l = lobbies.getCompoundOrEmpty(i);
-			String id = l.getStringOr("id", "");
-			Component label = Component.translatable("gui.burmaldaholic.pvp.plinko.join", Texts.chips(l.getLongOr("entry", 0)),
-				Texts.number(l.getIntOr("players", 1)), Texts.number(l.getIntOr("max", maxPlayers)));
+			CompoundTag l = Tags.compoundOrEmpty(lobbies, i);
+			String id = Tags.stringOr(l, "id", "");
+			Component label = Component.translatable("gui.burmaldaholic.pvp.plinko.join", Texts.chips(Tags.longOr(l, "entry", 0)),
+				Texts.number(Tags.intOr(l, "players", 1)), Texts.number(Tags.intOr(l, "max", maxPlayers)));
 			row.button(label, 80, b -> {
 				CompoundTag args = new CompoundTag();
 				args.putString("id", id);

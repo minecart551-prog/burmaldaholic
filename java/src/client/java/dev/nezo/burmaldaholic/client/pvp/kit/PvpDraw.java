@@ -4,10 +4,10 @@ import dev.nezo.burmaldaholic.core.pvp.logic.Taunts;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.pvp.logic.PvpMotion;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,13 +16,13 @@ import org.jspecify.annotations.Nullable;
  * the generated sprites; text comes from translation keys.
  */
 public final class PvpDraw {
-	public static final Identifier BADGES = Kit.sheet("pvp/badges");
-	public static final Identifier MEDALS = Kit.sheet("pvp/rank_medals");
-	public static final Identifier POT_CHIPS = Kit.sheet("pvp/pot_chips");
-	public static final Identifier TAUNT_ICONS = Kit.sheet("pvp/taunt_icons");
-	public static final Identifier MODE_ICONS = Kit.sheet("pvp/mode_icons");
-	public static final Identifier MODE_ICONS_40 = Kit.sheet("pvp/mode_icons_40");
-	public static final Identifier PODIUM = Kit.sheet("pvp/podium");
+	public static final ResourceLocation BADGES = Kit.sheet("pvp/badges");
+	public static final ResourceLocation MEDALS = Kit.sheet("pvp/rank_medals");
+	public static final ResourceLocation POT_CHIPS = Kit.sheet("pvp/pot_chips");
+	public static final ResourceLocation TAUNT_ICONS = Kit.sheet("pvp/taunt_icons");
+	public static final ResourceLocation MODE_ICONS = Kit.sheet("pvp/mode_icons");
+	public static final ResourceLocation MODE_ICONS_40 = Kit.sheet("pvp/mode_icons_40");
+	public static final ResourceLocation PODIUM = Kit.sheet("pvp/podium");
 	/** badges.png order: rival, grudge claw, nemesis, bot, check, padlock. */
 	public static final int BADGE_CLAW = 1;
 	public static final int BADGE_NEMESIS = 2;

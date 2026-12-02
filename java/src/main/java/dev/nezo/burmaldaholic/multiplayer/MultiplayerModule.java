@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import dev.nezo.burmaldaholic.multiplayer.block.CharterBlock;
 import dev.nezo.burmaldaholic.multiplayer.net.CharterActionPayload;
 import dev.nezo.burmaldaholic.multiplayer.net.CharterStatePayload;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -56,11 +56,11 @@ public final class MultiplayerModule implements CasinoModule {
 		// register it directly under the same (unique) id.
 		ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, Burmaldaholic.id(CHARTER_NAME));
 		CHARTER = Registry.register(BuiltInRegistries.BLOCK, blockKey, new CharterBlock(BlockBehaviour.Properties.of()
-			.mapColor(MapColor.GOLD).strength(5.0F, 3_600_000.0F).sound(SoundType.LODESTONE).setId(blockKey)));
+			.mapColor(MapColor.GOLD).strength(5.0F, 3_600_000.0F).sound(SoundType.LODESTONE)));
 		ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, Burmaldaholic.id(CHARTER_NAME));
 		CHARTER_ITEM = Registry.register(BuiltInRegistries.ITEM, itemKey,
-			new BlockItem(CHARTER, new Item.Properties().useBlockDescriptionPrefix().stacksTo(1).setId(itemKey)));
-		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Burmaldaholic.id("main")))
+			new BlockItem(CHARTER, new Item.Properties().stacksTo(1)));
+		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Burmaldaholic.id("main")))
 			.register(output -> output.accept(CHARTER_ITEM));
 
 		CharterActionPayload.TYPE = ctx.payloads().serverbound("multiplayer_charter_action", CharterActionPayload.CODEC, Ownership::handleAction);

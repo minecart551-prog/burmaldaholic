@@ -1,10 +1,10 @@
 package dev.nezo.burmaldaholic.core.network;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /**
  * Server -> client: the HUD/status numbers of the receiving player. Sent on join and whenever a
@@ -16,11 +16,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param debtPrincipal   principal of the current loan (0 = none / unknown): the Casino Menu's debt meter
  */
 public record PlayerStatusPayload(long balance, int streak, int vipTier, long goldenHourTicks, long debt, boolean inDefault,
-		long debtTicks, long debtPrincipal) implements CustomPacketPayload {
+		long debtTicks, long debtPrincipal) implements Payload {
 	/** No status yet (the client's placeholder). */
 	public static final PlayerStatusPayload EMPTY = new PlayerStatusPayload(0, 0, 0, 0, 0, false, 0, 0);
 
-	public static CustomPacketPayload.Type<PlayerStatusPayload> TYPE;
+	public static Payload.Type<PlayerStatusPayload> TYPE;
 	private static final StreamCodec<ByteBuf, PlayerStatusPayload> RAW = new StreamCodec<>() {
 		@Override
 		public PlayerStatusPayload decode(ByteBuf buf) {
@@ -41,7 +41,7 @@ public record PlayerStatusPayload(long balance, int streak, int vipTier, long go
 			ByteBufCodecs.VAR_LONG.encode(buf, p.debtPrincipal);
 		}
 	};
-	public static final StreamCodec<RegistryFriendlyByteBuf, PlayerStatusPayload> CODEC = RAW.cast();
+	public static final StreamCodec<FriendlyByteBuf, PlayerStatusPayload> CODEC = RAW.cast();
 
 	@Override
 	public Type<PlayerStatusPayload> type() {

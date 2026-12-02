@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.games.roulette.client;
 
 import dev.nezo.burmaldaholic.client.table.fx.TableGfx;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * PHASE2B D8: the big roulette head sheets (222 frames: 5.5 MB at 104, 10.6 MB at 144 in VRAM) are plain sheet
@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
  * roulette screen closes; the in-world board uses the small entity textures only.
  */
 final class RouletteTextures {
-	private static final Identifier[] SHEETS = {TableGfx.sheet("roulette/wheel_head_m104"), TableGfx.sheet("roulette/wheel_head_m144")};
+	private static final ResourceLocation[] SHEETS = {TableGfx.sheet("roulette/wheel_head_m104"), TableGfx.sheet("roulette/wheel_head_m144")};
 
 	private RouletteTextures() {}
 
@@ -19,6 +19,6 @@ final class RouletteTextures {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc == null) return;
 		var tm = mc.getTextureManager();
-		for (Identifier id : SHEETS) tm.release(id);
+		for (ResourceLocation id : SHEETS) tm.release(id);
 	}
 }

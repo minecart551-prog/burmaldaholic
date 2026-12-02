@@ -108,11 +108,11 @@ public final class BotTables {
 	private BotTables() {}
 
 	public static boolean isOperator(ServerPlayer player) {
-		return Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+		return player.hasPermissions(2);
 	}
 
 	public static String key(ServerLevel level, BlockPos pos) {
-		return level.dimension().identifier() + "|" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+		return level.dimension().location() + "|" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
 	}
 
 	/** Atmosphere cap per game ({@code bots.atmosphere.maxPerTable.<game>}); -1 = none. */
@@ -192,7 +192,7 @@ public final class BotTables {
 		int radius = CasinoConfig.multiplayer().tableLeaveDistance + 2;
 		Found best = null;
 		double bestD = Double.MAX_VALUE;
-		for (Found f : near(player.level(), player.position(), radius)) {
+		for (Found f : near(((ServerLevel) player.level()), player.position(), radius)) {
 			if (f.seated(player.getUUID())) {
 				double d = Vec3.atCenterOf(f.pos()).distanceToSqr(player.position());
 				if (d < bestD) {
@@ -212,7 +212,7 @@ public final class BotTables {
 		if (hit.getType() != HitResult.Type.BLOCK) {
 			return Optional.empty();
 		}
-		return at(player.level(), hit.getBlockPos());
+		return at(((ServerLevel) player.level()), hit.getBlockPos());
 	}
 
 	/** Seated table first, else the looked-at one (BOTS.md §8.7). */

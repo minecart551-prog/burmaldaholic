@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.client.ui.v2;
 
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * 8 × 8 pixel glyphs of the kit's icons, the fallback when the {@code core/v2/icon/*} sprites are missing (also used by the

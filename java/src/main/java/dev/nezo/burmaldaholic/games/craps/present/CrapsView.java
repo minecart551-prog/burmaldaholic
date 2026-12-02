@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * What the craps v2 screen knows, read once per state packet from the table's client state
@@ -121,22 +122,22 @@ public record CrapsView(boolean seated, boolean seatFree, long balance, long min
 	/** {@link #read(CompoundTag, long, long, boolean)} with the settling beat (Roll waits for the stick and idle, D5). */
 	public static CrapsView read(CompoundTag s, long windowSeconds, long rollSeconds, boolean rolling, boolean settling) {
 		List<String> allowed = new ArrayList<>();
-		CompoundTag a = s.getCompoundOrEmpty("allowed");
+		CompoundTag a = Tags.compoundOrEmpty(s, "allowed");
 		for (String k : KINDS) {
-			if (a.getBooleanOr(k, false)) allowed.add(k);
+			if (Tags.booleanOr(a, k, false)) allowed.add(k);
 		}
 		List<BetPub> bets = new ArrayList<>();
-		ListTag list = s.getListOrEmpty("bets");
+		ListTag list = Tags.listOrEmpty(s, "bets");
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag t = list.getCompoundOrEmpty(i);
-			bets.add(new BetPub(t.getIntOr("id", -1), t.getStringOr("kind", ""), t.getLongOr("flat", 0), t.getLongOr("odds", 0), t.getIntOr("point", 0),
-				t.getBooleanOr("mine", false), t.getIntOr("unit", 1), t.getLongOr("odds_max", 0), t.getLongOr("room", 0), t.getBooleanOr("off", false)));
+			CompoundTag t = Tags.compoundOrEmpty(list, i);
+			bets.add(new BetPub(Tags.intOr(t, "id", -1), Tags.stringOr(t, "kind", ""), Tags.longOr(t, "flat", 0), Tags.longOr(t, "odds", 0), Tags.intOr(t, "point", 0),
+				Tags.booleanOr(t, "mine", false), Tags.intOr(t, "unit", 1), Tags.longOr(t, "odds_max", 0), Tags.longOr(t, "room", 0), Tags.booleanOr(t, "off", false)));
 		}
-		int seated = s.getListOrEmpty("seats").size();
-		boolean window = s.getBooleanOr("window", false);
-		return new CrapsView(s.getIntOr("seat", -1) >= 0, seated < s.getIntOr("seat_count", 0), s.getLongOr("balance", 0), s.getLongOr("min", 1),
-			s.getLongOr("max", 0), s.getBooleanOr("enabled", true), s.getIntOr("point", 0), s.getBooleanOr("you_shoot", false),
-			s.getBooleanOr("can_roll", false), s.getBooleanOr("need_line", false), window, window ? windowSeconds : -1, rollSeconds,
-			s.getStringOr("shooter", ""), s.getBooleanOr("can_undo", false), allowed, bets, rolling, seated, settling);
+		int seated = Tags.listOrEmpty(s, "seats").size();
+		boolean window = Tags.booleanOr(s, "window", false);
+		return new CrapsView(Tags.intOr(s, "seat", -1) >= 0, seated < Tags.intOr(s, "seat_count", 0), Tags.longOr(s, "balance", 0), Tags.longOr(s, "min", 1),
+			Tags.longOr(s, "max", 0), Tags.booleanOr(s, "enabled", true), Tags.intOr(s, "point", 0), Tags.booleanOr(s, "you_shoot", false),
+			Tags.booleanOr(s, "can_roll", false), Tags.booleanOr(s, "need_line", false), window, window ? windowSeconds : -1, rollSeconds,
+			Tags.stringOr(s, "shooter", ""), Tags.booleanOr(s, "can_undo", false), allowed, bets, rolling, seated, settling);
 	}
 }

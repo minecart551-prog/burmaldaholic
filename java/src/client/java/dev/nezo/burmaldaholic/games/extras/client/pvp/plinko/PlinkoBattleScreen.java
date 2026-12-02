@@ -18,9 +18,9 @@ import dev.nezo.burmaldaholic.games.extras.pvp.plinko.PlinkoBattle;
 import dev.nezo.burmaldaholic.games.extras.pvp.plinko.PlinkoBattleMode;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**

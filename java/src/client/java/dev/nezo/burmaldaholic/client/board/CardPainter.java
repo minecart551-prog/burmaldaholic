@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.client.board;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nezo.burmaldaholic.core.ui.v2.board.BoardGeometry;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * Cards on the felt (ui-v2.md §7.1): {@code faces_w2.png} faces, lifted {@link BoardGeometry#CARD_LIFT}, leaning
@@ -33,19 +33,19 @@ public final class CardPainter {
 		int count = m.cardCount;
 		int back = s.back;
 		boolean deck = m.hasDeck;
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
 			for (int i = 0; i < count; i++) shadow(p, vc, m.cards[i], light);
 			if (deck) rect(p, vc, m.deckX + 0.012f, BoardGeometry.TOP + BoardGeometry.SHADOW_Y, m.deckZ + 0.016f, m.deckW / 2 * 1.08f, m.deckH / 2 * 1.08f,
 				m.deckYaw, 0x50000000, light);
 		});
-		out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(BoardTextures.FACES), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.FACES), (p, vc) -> {
 			float[] uv = new float[4];
 			float[] bk = new float[4];
 			BoardTextures.backUv(back, bk);
 			for (int i = 0; i < count; i++) card(p, vc, m.cards[i], i, back, uv, bk, light);
 			if (deck) deckTop(p, vc, m, bk, light);
 		});
-		if (deck) out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(BoardTextures.BACKING), (p, vc) -> deckSides(p, vc, m, light));
+		if (deck) out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.BACKING), (p, vc) -> deckSides(p, vc, m, light));
 	}
 
 	/** A flat rectangle (half sizes hw × hh, turned yaw°) at height y, untextured colour {@code argb}. */

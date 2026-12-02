@@ -15,7 +15,7 @@ public final class ClientStore {
 	private ClientStore() {}
 
 	static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(StoreSyncPayload.TYPE, (payload, context) -> {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(StoreSyncPayload.TYPE, (payload, context) -> {
 			offers = payload.offers();
 			balance = payload.balance();
 			tier = payload.tier();
@@ -42,6 +42,6 @@ public final class ClientStore {
 	}
 
 	public static void send(StoreActionPayload p) {
-		ClientPlayNetworking.send(p);
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(p);
 	}
 }

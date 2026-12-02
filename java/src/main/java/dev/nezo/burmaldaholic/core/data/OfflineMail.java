@@ -4,12 +4,13 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Offline-safe chat notices with one chip amount (e.g. "your bank of N chips was returned", §20.9 / §21.9):
@@ -60,8 +61,8 @@ public final class OfflineMail {
 			online.sendSystemMessage(message);
 			return;
 		}
-		var ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		ComponentSerialization.CODEC.encodeStart(ops, message).result().ifPresent(tag -> {
+		var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, server.registryAccess());
+		Components.CODEC.encodeStart(ops, message).result().ifPresent(tag -> {
 			CompoundTag t = new CompoundTag();
 			t.put("line", tag);
 			CasinoWorldData data = CasinoWorldData.get(server);
@@ -83,13 +84,13 @@ public final class OfflineMail {
 		List<CompoundTag> mail = List.copyOf(rec.pendingMail);
 		rec.pendingMail.clear();
 		data.setDirty();
-		var ops = player.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		var ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, player.level().registryAccess());
 		for (CompoundTag t : mail) {
 			if (t.contains("line")) {
-				ComponentSerialization.CODEC.parse(ops, t.get("line")).result().ifPresent(player::sendSystemMessage);
+				Components.CODEC.parse(ops, t.get("line")).result().ifPresent(player::sendSystemMessage);
 				continue;
 			}
-			t.getString("key").ifPresent(key -> player.sendSystemMessage(render(key, t.getLongOr("chips", 0), t.getBooleanOr("acc", false))));
+			Tags.optString(t, "key").ifPresent(key -> player.sendSystemMessage(render(key, Tags.longOr(t, "chips", 0), Tags.booleanOr(t, "acc", false))));
 		}
 	}
 }

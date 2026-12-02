@@ -40,12 +40,12 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.RenderType;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -61,9 +61,9 @@ import org.jspecify.annotations.Nullable;
  * they appear at rest, the puck sits at its final spot and the stacks are static; beyond, the block model only.
  */
 public final class CrapsBoardRenderer extends BoardRenderer<CrapsTableBlockEntity, CrapsBoardRenderer.State> {
-	private static final Identifier PRINT = Burmaldaholic.id("textures/entity/craps/board_print.png");
-	private static final Identifier WALL = Burmaldaholic.id("textures/entity/craps/wall.png");
-	private static final Identifier PUCK = Burmaldaholic.id("textures/entity/craps/puck.png");
+	private static final ResourceLocation PRINT = Burmaldaholic.id("textures/entity/craps/board_print.png");
+	private static final ResourceLocation WALL = Burmaldaholic.id("textures/entity/craps/wall.png");
+	private static final ResourceLocation PUCK = Burmaldaholic.id("textures/entity/craps/puck.png");
 	private static final double AUDIO_RANGE_SQ = 16 * 16;
 	/** Half edge of a world die (design blocks) = one tray unit. */
 	private static final float H = CrapsBoardGeometry.DIE / 2;
@@ -362,7 +362,7 @@ public final class CrapsBoardRenderer extends BoardRenderer<CrapsTableBlockEntit
 
 	private static boolean viewingOwnScreen(CrapsTableBlockEntity be) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.gui.screen() instanceof MenuAccess<?> sc && sc.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
+		return mc.screen instanceof MenuAccess<?> sc && sc.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
 	}
 
 	// ---- puck -------------------------------------------------------------------------------------------------------
@@ -547,15 +547,15 @@ public final class CrapsBoardRenderer extends BoardRenderer<CrapsTableBlockEntit
 		float x0 = CrapsBoardGeometry.x(0), z0 = CrapsBoardGeometry.z(0);
 		float x1 = CrapsBoardGeometry.x(CrapsBoardGeometry.PRINT_W), z1 = CrapsBoardGeometry.z(CrapsBoardGeometry.PRINT_H);
 		// translucent: the print has soft shadows and a tinted Don't Pass band (cutout would turn them black)
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(PRINT), (p, vc) -> WorldQuads.topRect(p, vc, x0, z0, x1, z1, y, 0, 0,
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(PRINT), (p, vc) -> WorldQuads.topRect(p, vc, x0, z0, x1, z1, y, 0, 0,
 			CrapsBoardGeometry.PRINT_W, CrapsBoardGeometry.PRINT_H, CrapsBoardGeometry.PRINT_W, CrapsBoardGeometry.PRINT_H, 0xFFFFFFFF, felt));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(WALL), (p, vc) -> wall(p, vc, y, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(WALL), (p, vc) -> wall(p, vc, y, light));
 		if (s.flashA[0] > 0 || s.flashA[1] > 0) {
-			out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(WALL), (p, vc) -> flashes(p, vc, s, y));
+			out.submitCustomGeometry(pose, RenderType.entityTranslucent(WALL), (p, vc) -> flashes(p, vc, s, y));
 		}
 		if (s.groove) {
 			float gx0 = s.grooveX0, gx1 = s.grooveX1, gz0 = s.grooveZ0, gz1 = s.grooveZ1, gy = s.grooveY;
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(WALL), (p, vc) -> WorldQuads.topRect(p, vc, gx0, gz0, gx1, gz1, gy, 32, 12, 16, 4, 64,
+			out.submitCustomGeometry(pose, RenderType.entityCutout(WALL), (p, vc) -> WorldQuads.topRect(p, vc, gx0, gz0, gx1, gz1, gy, 32, 12, 16, 4, 64,
 				16, 0xFFFFFFFF, light));
 		}
 		// the puck: turns over about the horizontal axis across its travel
@@ -569,7 +569,7 @@ public final class CrapsBoardRenderer extends BoardRenderer<CrapsTableBlockEntit
 		boolean turned = s.puckFlip >= 1;
 		boolean topOn = turned ? s.puckToOn : s.puckFromOn;
 		boolean botOn = !topOn;
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(PUCK), (p, vc) -> puckDisc(p, vc, topOn, botOn, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(PUCK), (p, vc) -> puckDisc(p, vc, topOn, botOn, light));
 		pose.popPose();
 		if (s.dice) {
 			for (int d = 0; d < 2; d++) {
@@ -579,7 +579,7 @@ public final class CrapsBoardRenderer extends BoardRenderer<CrapsTableBlockEntit
 		}
 		if (s.stick) {
 			float sx = s.stickX, sz = s.stickZ;
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(WALL), (p, vc) -> dowel(p, vc, 0.5f, y + 0.32f, z0 - 0.35f, sx, y + 0.012f, sz, 0.007f, light));
+			out.submitCustomGeometry(pose, RenderType.entityCutout(WALL), (p, vc) -> dowel(p, vc, 0.5f, y + 0.32f, z0 - 0.35f, sx, y + 0.012f, sz, 0.007f, light));
 		}
 		pose.popPose();
 	}

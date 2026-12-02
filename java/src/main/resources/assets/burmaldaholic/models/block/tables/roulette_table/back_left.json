@@ -3432,7 +3432,7 @@
           0.979
         ],
         "axis": "y",
-        "angle": 82.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -3509,7 +3509,7 @@
           2.87
         ],
         "axis": "y",
-        "angle": 67.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -3586,7 +3586,7 @@
           4.566
         ],
         "axis": "y",
-        "angle": 52.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -3663,7 +3663,7 @@
           5.95
         ],
         "axis": "y",
-        "angle": 37.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -3817,7 +3817,7 @@
           7.436
         ],
         "axis": "y",
-        "angle": 7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -3894,7 +3894,7 @@
           0.979
         ],
         "axis": "y",
-        "angle": -82.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -3971,7 +3971,7 @@
           2.87
         ],
         "axis": "y",
-        "angle": -67.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -4048,7 +4048,7 @@
           4.566
         ],
         "axis": "y",
-        "angle": -52.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -4125,7 +4125,7 @@
           5.95
         ],
         "axis": "y",
-        "angle": -37.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -4279,7 +4279,7 @@
           7.436
         ],
         "axis": "y",
-        "angle": -7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -4356,7 +4356,7 @@
           0.946
         ],
         "axis": "y",
-        "angle": 82.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -4433,7 +4433,7 @@
           2.774
         ],
         "axis": "y",
-        "angle": 67.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -4510,7 +4510,7 @@
           4.414
         ],
         "axis": "y",
-        "angle": 52.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -4587,7 +4587,7 @@
           5.752
         ],
         "axis": "y",
-        "angle": 37.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -4741,7 +4741,7 @@
           7.188
         ],
         "axis": "y",
-        "angle": 7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -4818,7 +4818,7 @@
           0.946
         ],
         "axis": "y",
-        "angle": -82.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -4895,7 +4895,7 @@
           2.774
         ],
         "axis": "y",
-        "angle": -67.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -4972,7 +4972,7 @@
           4.414
         ],
         "axis": "y",
-        "angle": -52.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -5049,7 +5049,7 @@
           5.752
         ],
         "axis": "y",
-        "angle": -37.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -5203,7 +5203,7 @@
           7.188
         ],
         "axis": "y",
-        "angle": -7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -5280,7 +5280,7 @@
           0.914
         ],
         "axis": "y",
-        "angle": 82.5
+        "angle": 45
       },
       "light_emission": 10,
       "faces": {
@@ -5358,7 +5358,7 @@
           2.679
         ],
         "axis": "y",
-        "angle": 67.5
+        "angle": 45
       },
       "light_emission": 10,
       "faces": {
@@ -5436,7 +5436,7 @@
           4.261
         ],
         "axis": "y",
-        "angle": 52.5
+        "angle": 45
       },
       "light_emission": 10,
       "faces": {
@@ -5514,7 +5514,7 @@
           5.553
         ],
         "axis": "y",
-        "angle": 37.5
+        "angle": 45
       },
       "light_emission": 10,
       "faces": {
@@ -5670,7 +5670,7 @@
           6.94
         ],
         "axis": "y",
-        "angle": 7.5
+        "angle": 0
       },
       "light_emission": 10,
       "faces": {
@@ -5748,7 +5748,7 @@
           0.914
         ],
         "axis": "y",
-        "angle": -82.5
+        "angle": -45
       },
       "light_emission": 10,
       "faces": {
@@ -5826,7 +5826,7 @@
           2.679
         ],
         "axis": "y",
-        "angle": -67.5
+        "angle": -45
       },
       "light_emission": 10,
       "faces": {
@@ -5904,7 +5904,7 @@
           4.261
         ],
         "axis": "y",
-        "angle": -52.5
+        "angle": -45
       },
       "light_emission": 10,
       "faces": {
@@ -5982,7 +5982,7 @@
           5.553
         ],
         "axis": "y",
-        "angle": -37.5
+        "angle": -45
       },
       "light_emission": 10,
       "faces": {
@@ -6138,7 +6138,7 @@
           6.94
         ],
         "axis": "y",
-        "angle": -7.5
+        "angle": 0
       },
       "light_emission": 10,
       "faces": {
@@ -6216,7 +6216,7 @@
           0.897
         ],
         "axis": "y",
-        "angle": 82.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -6293,7 +6293,7 @@
           2.631
         ],
         "axis": "y",
-        "angle": 67.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -6370,7 +6370,7 @@
           4.185
         ],
         "axis": "y",
-        "angle": 52.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -6447,7 +6447,7 @@
           5.454
         ],
         "axis": "y",
-        "angle": 37.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -6601,7 +6601,7 @@
           6.816
         ],
         "axis": "y",
-        "angle": 7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -6678,7 +6678,7 @@
           0.897
         ],
         "axis": "y",
-        "angle": -82.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -6755,7 +6755,7 @@
           2.631
         ],
         "axis": "y",
-        "angle": -67.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -6832,7 +6832,7 @@
           4.185
         ],
         "axis": "y",
-        "angle": -52.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -6909,7 +6909,7 @@
           5.454
         ],
         "axis": "y",
-        "angle": -37.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -7063,7 +7063,7 @@
           6.816
         ],
         "axis": "y",
-        "angle": -7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -7140,7 +7140,7 @@
           0.865
         ],
         "axis": "y",
-        "angle": 82.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -7217,7 +7217,7 @@
           2.535
         ],
         "axis": "y",
-        "angle": 67.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -7294,7 +7294,7 @@
           4.033
         ],
         "axis": "y",
-        "angle": 52.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -7371,7 +7371,7 @@
           5.256
         ],
         "axis": "y",
-        "angle": 37.5
+        "angle": 45
       },
       "faces": {
         "up": {
@@ -7525,7 +7525,7 @@
           6.568
         ],
         "axis": "y",
-        "angle": 7.5
+        "angle": 0
       },
       "faces": {
         "up": {
@@ -7602,7 +7602,7 @@
           0.865
         ],
         "axis": "y",
-        "angle": -82.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -7679,7 +7679,7 @@
           2.535
         ],
         "axis": "y",
-        "angle": -67.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -7756,7 +7756,7 @@
           4.033
         ],
         "axis": "y",
-        "angle": -52.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -7833,7 +7833,7 @@
           5.256
         ],
         "axis": "y",
-        "angle": -37.5
+        "angle": -45
       },
       "faces": {
         "up": {
@@ -7987,7 +7987,7 @@
           6.568
         ],
         "axis": "y",
-        "angle": -7.5
+        "angle": 0
       },
       "faces": {
         "up": {

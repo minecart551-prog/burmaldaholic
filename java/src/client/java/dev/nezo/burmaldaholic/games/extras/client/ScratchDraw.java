@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.games.extras.client;
 import dev.nezo.burmaldaholic.client.fx.GuiParticlePool;
 import dev.nezo.burmaldaholic.client.pvp.kit.Kit;
 import dev.nezo.burmaldaholic.games.extras.logic.anim.ScratchMask;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Scratch foil and symbols (visual/extras.md §6; solo tickets and Scratch Showdown cards): the foil drawn only where
@@ -12,16 +12,16 @@ import net.minecraft.resources.Identifier;
  * merged into one blit), the shimmer on untouched cells, the symbol sheets and the foil flakes (GUI particles).
  */
 public final class ScratchDraw {
-	public static final Identifier FOIL = Kit.sheet("extras/scratch_foil");
-	public static final Identifier FOIL_SMALL = Kit.sheet("extras/scratch_foil_showdown");
-	public static final Identifier EDGES = Kit.sheet("extras/scratch_edges");
-	public static final Identifier SCUFF = Kit.sheet("extras/scratch_scuff");
-	public static final Identifier SYM_20 = Kit.sheet("extras/scratch_symbols_20");
-	public static final Identifier SYM_40 = Kit.sheet("extras/scratch_symbols_40");
-	public static final Identifier SYM_40_WIN = Kit.sheet("extras/scratch_symbols_40_win");
-	public static final Identifier FLAKES = Kit.sheet("extras/flakes");
-	public static final Identifier TORN = Kit.sheet("extras/torn_corner");
-	public static final Identifier PUFF = Kit.sheet("extras/explosion_puff");
+	public static final ResourceLocation FOIL = Kit.sheet("extras/scratch_foil");
+	public static final ResourceLocation FOIL_SMALL = Kit.sheet("extras/scratch_foil_showdown");
+	public static final ResourceLocation EDGES = Kit.sheet("extras/scratch_edges");
+	public static final ResourceLocation SCUFF = Kit.sheet("extras/scratch_scuff");
+	public static final ResourceLocation SYM_20 = Kit.sheet("extras/scratch_symbols_20");
+	public static final ResourceLocation SYM_40 = Kit.sheet("extras/scratch_symbols_40");
+	public static final ResourceLocation SYM_40_WIN = Kit.sheet("extras/scratch_symbols_40_win");
+	public static final ResourceLocation FLAKES = Kit.sheet("extras/flakes");
+	public static final ResourceLocation TORN = Kit.sheet("extras/torn_corner");
+	public static final ResourceLocation PUFF = Kit.sheet("extras/explosion_puff");
 	/** Symbol order of the sheets: coal, iron, gold, emerald, diamond, nether star, creeper, rabbit's foot, charred. */
 	public static final int CREEPER = 6;
 	public static final int FOOT = 7;
@@ -39,7 +39,7 @@ public final class ScratchDraw {
 	public static void foil(GuiGraphicsExtractor g, ScratchMask m, int x, int y, boolean small, int foilV, int edgeRow, boolean shimmer) {
 		int w = m.nx() * ScratchMask.TILE;
 		int h = m.ny() * ScratchMask.TILE;
-		Identifier tex = small ? FOIL_SMALL : FOIL;
+		ResourceLocation tex = small ? FOIL_SMALL : FOIL;
 		int texH = small ? 24 : 88;
 		if (m.untouched()) {
 			Kit.region(g, tex, w, texH, 0, foilV, w, h, x, y);

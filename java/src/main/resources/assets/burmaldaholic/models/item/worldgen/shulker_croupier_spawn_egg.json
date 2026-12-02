@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "burmaldaholic:item/worldgen/shulker_croupier_spawn_egg"
-  }
-}

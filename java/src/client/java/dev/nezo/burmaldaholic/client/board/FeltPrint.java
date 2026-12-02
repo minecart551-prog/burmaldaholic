@@ -9,8 +9,8 @@ import dev.nezo.burmaldaholic.games.blackjack.present.BlackjackWorld;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -187,7 +187,7 @@ final class FeltPrint {
 	private static void mark(PoseStack pose, SubmitNodeCollector out, int cell, float x, float z, float size, int argb, int light) {
 		float h = size / 2, y = MARK_Y;
 		float u0 = cell / 4f, u1 = (cell + 1) / 4f;
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(BoardTextures.MARKS), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.MARKS), (p, vc) -> {
 			Quads.v(p, vc, x - h, y, z + h, u0, 1, argb, light, 0, 1, 0);
 			Quads.v(p, vc, x + h, y, z + h, u1, 1, argb, light, 0, 1, 0);
 			Quads.v(p, vc, x + h, y, z - h, u1, 0, argb, light, 0, 1, 0);

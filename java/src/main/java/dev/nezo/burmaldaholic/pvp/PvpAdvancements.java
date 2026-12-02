@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,7 +34,7 @@ public final class PvpAdvancements {
 
 	private PvpAdvancements() {}
 
-	public static net.minecraft.resources.Identifier key(String id) {
+	public static net.minecraft.resources.ResourceLocation key(String id) {
 		return Burmaldaholic.id("pvp/" + id);
 	}
 
@@ -129,7 +129,7 @@ public final class PvpAdvancements {
 			return false;
 		}
 		CasinoAdvancements.grant(player, "root");
-		AdvancementHolder holder = server.getAdvancements().get(key(id));
+		Advancement holder = server.getAdvancements().getAdvancement(key(id));
 		if (holder == null) {
 			return false;
 		}
@@ -147,7 +147,7 @@ public final class PvpAdvancements {
 	}
 
 	public static boolean has(ServerPlayer player, String id) {
-		AdvancementHolder holder = player.level().getServer().getAdvancements().get(key(id));
+		Advancement holder = player.level().getServer().getAdvancements().getAdvancement(key(id));
 		return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
 	}
 

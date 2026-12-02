@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Last state received per table. The sync payload may arrive before the screen opens, so screens
@@ -27,7 +28,7 @@ public final class ClientTableCache {
 
 	public static void register() {
 		SmoothClock.register();
-		ClientPlayNetworking.registerGlobalReceiver(TableSyncPayload.TYPE, (payload, context) -> {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(TableSyncPayload.TYPE, (payload, context) -> {
 			if (NetLagHook.hook != null && NetLagHook.intercept(() -> receive(payload))) return;
 			receive(payload);
 		});
@@ -36,14 +37,14 @@ public final class ClientTableCache {
 	/** One table state packet (after the optional test delay). */
 	static void receive(TableSyncPayload payload) {
 		CompoundTag state = payload.state();
-		long gameTime = state.getLongOr(SeqGate.GAME_TIME, 0);
+		long gameTime = Tags.longOr(state, SeqGate.GAME_TIME, 0);
 		if (gameTime > 0) SmoothClock.observe(gameTime);
 		SeqGate gate = GATES.computeIfAbsent(payload.pos(), p -> new SeqGate());
-		SeqGate.Verdict v = gate.offer(state.getLongOr(SeqGate.SEQ, -1), state.getIntOr(SeqGate.EPOCH, 0));
+		SeqGate.Verdict v = gate.offer(Tags.longOr(state, SeqGate.SEQ, -1), Tags.intOr(state, SeqGate.EPOCH, 0));
 		if (v == SeqGate.Verdict.DROP) return;
 		if (v == SeqGate.Verdict.RESET) STATES.remove(payload.pos());
 		STATES.put(payload.pos(), state);
-		if (Minecraft.getInstance().gui.screen() instanceof CasinoTableScreen screen && screen.getMenu().pos().equals(payload.pos())) {
+		if (Minecraft.getInstance().screen instanceof CasinoTableScreen screen && screen.getMenu().pos().equals(payload.pos())) {
 			screen.acceptState(state);
 		}
 	}

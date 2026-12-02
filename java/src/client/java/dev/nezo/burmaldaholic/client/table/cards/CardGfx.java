@@ -6,9 +6,10 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -30,7 +31,7 @@ public final class CardGfx {
 			pipeline = pipelines.getField("GUI_TEXTURED").get(null);
 			for (Method m : GuiGraphicsExtractor.class.getMethods()) {
 				Class<?>[] p = m.getParameterTypes();
-				if (m.getName().equals("blit") && p.length == 13 && p[0].isInstance(pipeline) && p[1] == Identifier.class && p[4] == float.class
+				if (m.getName().equals("blit") && p.length == 13 && p[0].isInstance(pipeline) && p[1] == ResourceLocation.class && p[4] == float.class
 					&& p[12] == int.class) {
 					mh = MethodHandles.publicLookup().unreflect(m);
 					break;
@@ -60,37 +61,29 @@ public final class CardGfx {
 	/**
 	 * Region (u, v, uw × vh texels) of a texture of {@code tw × th} into (x, y, w × h), multiplied by {@code argb}.
 	 */
-	public static void tex(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th, int argb) {
+	public static void tex(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th, int argb) {
 		if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return;
-		if (BLIT13 != null) {
-			try {
-				BLIT13.invoke(g, PIPELINE, id, x, y, (float) u, (float) v, w, h, uw, vh, tw, th, argb);
-				return;
-			} catch (Throwable ignored) {
-				// fall through to the untinted overload
-			}
-		}
 		if ((argb >>> 24) < 0x80) return;
 		g.blit(id, x, y, x + w, y + h, u / (float) tw, (u + uw) / (float) tw, v / (float) th, (v + vh) / (float) th);
 	}
 
 	/** The PNG of GUI sprite {@code burmaldaholic:core/<path>} as a plain texture (for UV crops of a sprite). */
-	public static Identifier spriteFile(String path) {
-		return Identifier.fromNamespaceAndPath("burmaldaholic", "textures/gui/sprites/core/" + path + ".png");
+	public static ResourceLocation spriteFile(String path) {
+		return new ResourceLocation("burmaldaholic", "textures/gui/sprites/core/" + path + ".png");
 	}
 
 	/** A whole picture 1 : 1. */
-	public static void picture(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int argb) {
+	public static void picture(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int argb) {
 		tex(g, id, x, y, w, h, 0, 0, w, h, w, h, argb);
 	}
 
 	/** A GUI sprite {@code burmaldaholic:core/<path>} tinted with {@code argb}; a missing sprite draws {@code fallback}. */
-	public static void sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int argb, int fallback) {
+	public static void sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int argb, int fallback) {
 		if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return;
 		if (!FxSprites.blit(g, id, x, y, w, h, argb) && (fallback >>> 24) != 0) g.fill(x, y, x + w, y + h, alpha(fallback, (argb >>> 24) / 255.0));
 	}
 
-	public static void sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int argb) {
+	public static void sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int argb) {
 		sprite(g, id, x, y, w, h, argb, 0);
 	}
 

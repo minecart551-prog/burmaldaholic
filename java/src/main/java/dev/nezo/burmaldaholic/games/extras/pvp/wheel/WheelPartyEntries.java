@@ -43,6 +43,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Machine entries of Wheel Party (PVP.md §3.3.2, §6.1, §6.5; task J-M2). The wheel's machine screen gets one
@@ -201,16 +202,16 @@ public final class WheelPartyEntries {
 		CompoundTag a = payload.args();
 		PvpService pvp = Pvp.service();
 		switch (payload.action()) {
-			case "open" -> open(player, new BlockPos(a.getIntOr("x", 0), a.getIntOr("y", 0), a.getIntOr("z", 0)));
+			case "open" -> open(player, new BlockPos(Tags.intOr(a, "x", 0), Tags.intOr(a, "y", 0), Tags.intOr(a, "z", 0)));
 			case "close" -> OPEN.remove(player.getUUID());
 			case "host" -> atWheel(player).ifPresent(pos -> host(player, pos, a));
-			case "join" -> atWheel(player).ifPresent(pos -> join(player, pos, a.getLongOr("stake", 0)));
-			case "top_up" -> topUp(player, a.getLongOr("extra", 0));
+			case "join" -> atWheel(player).ifPresent(pos -> join(player, pos, Tags.longOr(a, "stake", 0)));
+			case "top_up" -> topUp(player, Tags.longOr(a, "extra", 0));
 			case "spin" -> pvp.matchOf(player.getUUID()).filter(m -> WheelPartyMode.ID.equals(m.mode))
 				.ifPresent(m -> report(player, pvp.start(player, m.id)));
 			case "leave" -> pvp.leave(player);
-			case "rematch" -> pvp.rematch(player, a.getStringOr("id", ""));
-			case "taunt" -> report(player, pvp.taunt(player, a.getIntOr("line", 0)));
+			case "rematch" -> pvp.rematch(player, Tags.stringOr(a, "id", ""));
+			case "taunt" -> report(player, pvp.taunt(player, Tags.intOr(a, "line", 0)));
 			default -> {
 			}
 		}
@@ -221,12 +222,12 @@ public final class WheelPartyEntries {
 		if (!ExtrasGames.guard(player, modeEnabled())) {
 			return;
 		}
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		if (!(level.getBlockEntity(pos) instanceof WheelBlockEntity wheel) || !near(player, pos)) {
 			return;
 		}
 		if (wheel.ownership().isPresent() && !CasinoConfig.pvp().allowOwnedMachines) {
-			player.sendOverlayMessage(ExtrasGames.error("disabled"));
+			player.displayClientMessage(ExtrasGames.error("disabled"), true);
 			return;
 		}
 		OPEN.put(player.getUUID(), new OpenPanel(GlobalPos.of(level.dimension(), pos.immutable()), 0));
@@ -251,15 +252,15 @@ public final class WheelPartyEntries {
 		if (!ExtrasGames.guard(player, modeEnabled())) {
 			return;
 		}
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		if (partyAt(level, pos).isPresent()) {
-			join(player, pos, a.getLongOr("stake", 0));
+			join(player, pos, Tags.longOr(a, "stake", 0));
 			return;
 		}
 		long min = Math.max(1, CasinoConfig.pvp().minStake);
 		long tierMax = ExtrasGames.tierMax(player);
-		long cap = a.getLongOr("cap", 0);
-		long stake = a.getLongOr("stake", 0);
+		long cap = Tags.longOr(a, "cap", 0);
+		long stake = Tags.longOr(a, "stake", 0);
 		WheelPartyMode.Params params = new WheelPartyMode.Params(cap);
 		if (WheelPartyMode.validate(params, min) != null) {
 			message(player, error(WheelMath.ERROR_STAKE_MIN, player, cap, min, tierMax));
@@ -274,10 +275,10 @@ public final class WheelPartyEntries {
 			message(player, error(bad, player, cap, min, tierMax));
 			return;
 		}
-		SeatPolicy policy = botsAllowed() ? SeatPolicy.byId(a.getStringOr("policy", ""), SeatPolicy.HUMANS_ONLY) : SeatPolicy.HUMANS_ONLY;
-		int size = Math.max(2, Math.min(WheelPartyMode.maxPlayersNow(), a.getIntOr("size", 2)));
+		SeatPolicy policy = botsAllowed() ? SeatPolicy.byId(Tags.stringOr(a, "policy", ""), SeatPolicy.HUMANS_ONLY) : SeatPolicy.HUMANS_ONLY;
+		int size = Math.max(2, Math.min(WheelPartyMode.maxPlayersNow(), Tags.intOr(a, "size", 2)));
 		int bots = policy == SeatPolicy.HUMANS_ONLY ? 0 : Math.min(CasinoConfig.bots().pvp.maxPerMatch, size - 1);
-		BotDifficulty difficulty = BotDifficulty.byId(a.getStringOr("difficulty", ""), BotDifficulty.MIXED);
+		BotDifficulty difficulty = BotDifficulty.byId(Tags.stringOr(a, "difficulty", ""), BotDifficulty.MIXED);
 		BotSettings seating = new BotSettings(policy, bots, difficulty, false, true, BotSpeed.NORMAL);
 		Result<PvpMatch> r = Pvp.service().openLobby(player, WheelPartyMode.ID, new WheelPartyMode().encodeParams(params), stake,
 			new PvpService.Anchor(AnchorKind.WHEEL_OF_FORTUNE, level, pos.immutable()), seating, false);
@@ -285,7 +286,7 @@ public final class WheelPartyEntries {
 	}
 
 	private static void join(ServerPlayer player, BlockPos pos, long stake) {
-		Optional<PvpMatch> party = partyAt(player.level(), pos);
+		Optional<PvpMatch> party = partyAt(((ServerLevel) player.level()), pos);
 		if (party.isEmpty() || party.get().state() != MatchState.LOBBY) {
 			message(player, Component.translatable("gui.burmaldaholic.pvp.error.lobby_gone"));
 			return;
@@ -336,7 +337,7 @@ public final class WheelPartyEntries {
 	}
 
 	private static void message(ServerPlayer player, Component m) {
-		player.sendOverlayMessage(m);
+		player.displayClientMessage(m, true);
 		if (OPEN.containsKey(player.getUUID())) {
 			WheelPartyNet.send(player, false, state(player), m);
 		}
@@ -347,7 +348,7 @@ public final class WheelPartyEntries {
 		if (p == null) {
 			return new CompoundTag();
 		}
-		return panelState(player, player.level(), p.wheel().pos());
+		return panelState(player, ((ServerLevel) player.level()), p.wheel().pos());
 	}
 
 	/** Sends the panel state now (and remembers it, so the tick only re-sends changes). */
@@ -374,7 +375,7 @@ public final class WheelPartyEntries {
 				it.remove();
 				continue;
 			}
-			CompoundTag s = panelState(player, player.level(), e.getValue().wheel().pos());
+			CompoundTag s = panelState(player, ((ServerLevel) player.level()), e.getValue().wheel().pos());
 			if (s.hashCode() != e.getValue().hash()) {
 				e.setValue(new OpenPanel(e.getValue().wheel(), s.hashCode()));
 				WheelPartyNet.send(player, false, s, Component.empty());

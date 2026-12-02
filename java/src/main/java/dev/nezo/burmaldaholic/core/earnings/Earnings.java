@@ -21,7 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +36,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -55,7 +55,7 @@ public final class Earnings {
 
 	static {
 		for (String tag : RewardRules.ORE_TAGS) {
-			ORE_TAGS.put(tag, TagKey.create(Registries.BLOCK, Identifier.withDefaultNamespace(tag)));
+			ORE_TAGS.put(tag, TagKey.create(Registries.BLOCK, new ResourceLocation(tag)));
 		}
 	}
 
@@ -115,12 +115,12 @@ public final class Earnings {
 			return;
 		}
 		ItemStack tool = sp.getItemInHand(InteractionHand.MAIN_HAND);
-		var silk = serverLevel.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+		var silk = serverLevel.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getOrThrow(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, new ResourceLocation("silk_touch")));
 		if (EnchantmentHelper.getItemEnchantmentLevel(silk, tool) > 0) {
 			return;
 		}
 		if (state.is(Blocks.ANCIENT_DEBRIS)
-			&& CasinoWorldData.get(serverLevel.getServer()).consumePlacedDebris(serverLevel.dimension().identifier().toString(), pos)) {
+			&& CasinoWorldData.get(serverLevel.getServer()).consumePlacedDebris(serverLevel.dimension().location().toString(), pos)) {
 			return;
 		}
 		credit(sp, chips, state.getBlock().getName(), "ore:" + id, "ore");
@@ -129,7 +129,7 @@ public final class Earnings {
 	/** Called by the BlockItem mixin when a player places ancient debris. */
 	public static void onBlockPlaced(ServerLevel level, BlockPos pos, BlockState state) {
 		if (state.is(Blocks.ANCIENT_DEBRIS)) {
-			CasinoWorldData.get(level.getServer()).addPlacedDebris(level.dimension().identifier().toString(), pos,
+			CasinoWorldData.get(level.getServer()).addPlacedDebris(level.dimension().location().toString(), pos,
 				CasinoConfig.economy().ore.placedDebrisLedgerSize);
 		}
 	}
@@ -141,7 +141,7 @@ public final class Earnings {
 			return;
 		}
 		ServerPlayer killer = null;
-		if (entity.getLastHurtByPlayer() instanceof ServerPlayer p) {
+		if (entity.getLastHurtByMob() instanceof ServerPlayer p) {
 			killer = p;
 		} else if (source.getEntity() instanceof ServerPlayer p) {
 			killer = p;
@@ -153,13 +153,13 @@ public final class Earnings {
 		if (isNoReward(entity) && !cfg.spawnerRewards) {
 			return;
 		}
-		Identifier typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+		ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
 		if (!typeId.getNamespace().equals("minecraft")) {
 			return;
 		}
 		MinecraftServer server = level.getServer();
 		CasinoWorldData data = CasinoWorldData.get(server);
-		int cube = entity instanceof AbstractCubeMob cubeMob ? cubeMob.getSize() : 0;
+		int cube = entity instanceof Slime cubeMob ? cubeMob.getSize() : 0;
 		boolean trident = entity.getMainHandItem().is(Items.TRIDENT) || entity.getOffhandItem().is(Items.TRIDENT);
 		long base = RewardRules.mob(typeId.getPath(), cube, trident, data.dragonKilled(), cfg);
 		if (typeId.getPath().equals("ender_dragon") && !data.dragonKilled()) {

@@ -58,17 +58,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Craps, table UI v2 (REDESIGN.md §7.6; docs/architecture/ui-v2.md, lane D; motion CM = CRAPS-ANIM-SPEC). The felt
@@ -163,7 +164,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 	protected CrapsView view(CompoundTag s) {
 		CrapsView v = CrapsView.read(s, secondsLeft(s, "window"), secondsLeft(s, "roll"), feltClosed(), settling());
 		// T-D2 V6: while the throw is shown the felt (and the Dock's "on table") show the bets as they were before it
-		return rolling() ? v.withBets(prevBets()).withPoint(s.getIntOr("point_before", v.point())) : v;
+		return rolling() ? v.withBets(prevBets()).withPoint(Tags.intOr(s, "point_before", v.point())) : v;
 	}
 
 	@Override
@@ -173,10 +174,10 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 
 	@Override
 	protected void onStateChanged(CompoundTag s) {
-		clock.sync(s.getLongOr("game_time", 0));
+		clock.sync(Tags.longOr(s, "game_time", 0));
 		// T-CM M1: dice home is the NEXT shooter's end (the stick drags the dice there, the hand picks them up there)
-		if (s.contains("next_side")) rollClock().nextSide(s.getIntOr("next_side", 0));
-		int rolls = s.getIntOr("rolls", 0);
+		if (s.contains("next_side")) rollClock().nextSide(Tags.intOr(s, "next_side", 0));
+		int rolls = Tags.intOr(s, "rolls", 0);
 		if (rolls != shownRolls) {
 			boolean first = shownRolls < 0;
 			if (!first && roll != null) {
@@ -187,8 +188,8 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 			roll = null;
 			chipPlan = null;
 			cues = 0;
-			int d1 = s.getIntOr("d1", 0);
-			int d2 = s.getIntOr("d2", 0);
+			int d1 = Tags.intOr(s, "d1", 0);
+			int d2 = Tags.intOr(s, "d2", 0);
 			if (d1 > 0 && d2 > 0) {
 				boolean fresh = newThrow(s, d1, d2);
 				// S1: a throw first seen mid-way (screen opened / table came into view) may be shown settled; a throw this
@@ -199,9 +200,9 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 			}
 			skipped = false;
 			if (lateRoll) settledFor = rolls;
-			lastEvent = s.getStringOr("event", "");
-			lastPuckFrom = s.getIntOr("point_before", 0);
-			lastPuckTo = s.getIntOr("point", 0);
+			lastEvent = Tags.stringOr(s, "event", "");
+			lastPuckFrom = Tags.intOr(s, "point_before", 0);
+			lastPuckTo = Tags.intOr(s, "point", 0);
 		}
 		super.onStateChanged(s);
 		// the server answered the Roll without a roll (refused): stop the shake
@@ -229,24 +230,24 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 	 * roll, never moved by later packets) and rewinds the event cursor. True when this client had not seen the roll.
 	 */
 	private boolean newThrow(CompoundTag s, int d1, int d2) {
-		int seed = s.getIntOr("seed", 0);
-		side = s.contains("shooter_side") ? s.getIntOr("shooter_side", 0) : (s.getIntOr("shooter_dir", 0) == 1 ? CrapsThrow.LEFT : CrapsThrow.RIGHT);
+		int seed = Tags.intOr(s, "seed", 0);
+		side = s.contains("shooter_side") ? Tags.intOr(s, "shooter_side", 0) : (Tags.intOr(s, "shooter_dir", 0) == 1 ? CrapsThrow.LEFT : CrapsThrow.RIGHT);
 		int sd = side;
-		int pb = s.getIntOr("point_before", 0);
+		int pb = Tags.intOr(s, "point_before", 0);
 		faces = new int[] {d1, d2};
-		roll = cache.get(CrapsThrow.cacheKey(s.getIntOr("rolls", 0), sd, seed, d1, d2, pb), () -> CrapsThrow.solve(sd, seed, d1, d2, pb));
-		int serverRest = s.getIntOr("rest_ms", 0);
+		roll = cache.get(CrapsThrow.cacheKey(Tags.intOr(s, "rolls", 0), sd, seed, d1, d2, pb), () -> CrapsThrow.solve(sd, seed, d1, d2, pb));
+		int serverRest = Tags.intOr(s, "rest_ms", 0);
 		int rest = roll.restMs();
 		if (serverRest > 0 && serverRest != rest) {
 			// the server's rest time paces the beats; a client solve that differs is logged once (dev check, CS §3.1)
 			if (!restMismatchLogged) {
 				restMismatchLogged = true;
-				Burmaldaholic.LOGGER.warn("craps: client throw rests at {} ms, server at {} ms (roll {})", rest, serverRest, s.getIntOr("rolls", 0));
+				Burmaldaholic.LOGGER.warn("craps: client throw rests at {} ms, server at {} ms (roll {})", rest, serverRest, Tags.intOr(s, "rolls", 0));
 			}
 			rest = serverRest;
 		}
 		beats = CrapsBeats.of(rest, FxSettings.speed().pct / 100.0);
-		boolean fresh = CrapsRollClocks.onRoll(rollClock(), s.getIntOr("rolls", 0), s.getLongOr("roll_time", 0), clock.nowTicks(partial), roll, sd);
+		boolean fresh = CrapsRollClocks.onRoll(rollClock(), Tags.intOr(s, "rolls", 0), Tags.longOr(s, "roll_time", 0), clock.nowTicks(partial), roll, sd);
 		cursor = DiceAudio.cursor(roll.events());
 		double t = rollMs();
 		if (t > 0) cursor.reset(t, true);
@@ -389,16 +390,16 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 	// ---- state helpers ------------------------------------------------------------------------------------------------
 
 	private long secondsLeft(CompoundTag s, String timer) {
-		long ticks = s.getCompoundOrEmpty("timers").getLongOr(timer, -1);
+		long ticks = Tags.longOr(Tags.compoundOrEmpty(s, "timers"), timer, -1);
 		if (ticks < 0) return -1;
-		double elapsed = clock.msSince(s.getLongOr("game_time", 0), partial) / 50.0;
+		double elapsed = clock.msSince(Tags.longOr(s, "game_time", 0), partial) / 50.0;
 		return (long) Math.max(0, Math.ceil((ticks - elapsed) / 20.0));
 	}
 
 	/** ms into the shown throw on the shared table clock (S1: local, origin fixed once per roll; TableClock re-syncs never move it). */
 	private double rollMs() {
 		CrapsRollClock rc = rollClock();
-		CrapsRollClocks.pinUnderTest(rc, state().getLongOr("roll_time", 0));
+		CrapsRollClocks.pinUnderTest(rc, Tags.longOr(state(), "roll_time", 0));
 		return rc.rolls() == shownRolls ? rc.t() : Double.POSITIVE_INFINITY;
 	}
 
@@ -438,22 +439,22 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 		List<BetPub> out = new ArrayList<>();
 		prevBetsOf = st;
 		prevBetsCache = out;
-		ListTag list = st.getListOrEmpty("prev_bets");
+		ListTag list = Tags.listOrEmpty(st, "prev_bets");
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag t = list.getCompoundOrEmpty(i);
-			out.add(new BetPub(-1, t.getStringOr("kind", ""), t.getLongOr("flat", 0), t.getLongOr("odds", 0), t.getIntOr("point", 0),
-				t.getBooleanOr("mine", false), 1, 0, 0, false));
+			CompoundTag t = Tags.compoundOrEmpty(list, i);
+			out.add(new BetPub(-1, Tags.stringOr(t, "kind", ""), Tags.longOr(t, "flat", 0), Tags.longOr(t, "odds", 0), Tags.intOr(t, "point", 0),
+				Tags.booleanOr(t, "mine", false), 1, 0, 0, false));
 		}
 		return out;
 	}
 
 	private List<CrapsChipBeats.Res> lastRes() {
 		List<CrapsChipBeats.Res> out = new ArrayList<>();
-		ListTag list = state().getListOrEmpty("last_res");
+		ListTag list = Tags.listOrEmpty(state(), "last_res");
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag t = list.getCompoundOrEmpty(i);
-			out.add(new CrapsChipBeats.Res(t.getStringOr("kind", ""), t.getIntOr("point", 0), t.getBooleanOr("mine", false), t.getStringOr("outcome", ""),
-				t.getLongOr("flat", 0), t.getLongOr("odds", 0), t.getLongOr("ret", 0), t.getIntOr("moved_to", 0)));
+			CompoundTag t = Tags.compoundOrEmpty(list, i);
+			out.add(new CrapsChipBeats.Res(Tags.stringOr(t, "kind", ""), Tags.intOr(t, "point", 0), Tags.booleanOr(t, "mine", false), Tags.stringOr(t, "outcome", ""),
+				Tags.longOr(t, "flat", 0), Tags.longOr(t, "odds", 0), Tags.longOr(t, "ret", 0), Tags.intOr(t, "moved_to", 0)));
 		}
 		return out;
 	}
@@ -491,7 +492,8 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 	// ---- input --------------------------------------------------------------------------------------------------------
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (showRules) {
 			showRules = false;
 			return true;
@@ -501,17 +503,18 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 		Optional<HitMap.Target> tgt = chrome.hits().at(event.x(), event.y());
 		boolean acts = tgt.isPresent() && tgt.get().enabled();
 		if (skipBeats() && !acts) return true;
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (event.key() == Inputs.KEY_SPACE && !chrome.primary.gate().enabled() && skipBeats()) return true;
 		if (event.isEscape() && showRules) {
 			showRules = false;
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	/** Space / a click while the chips resolve: jump to the settled table (dice at home). */
@@ -552,7 +555,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 		double t = t();
 		CompoundTag s = state();
 		int point = v.point();
-		int pointBefore = s.getIntOr("point_before", point);
+		int pointBefore = Tags.intOr(s, "point_before", point);
 		boolean reduced = FxSettings.reduceMotion();
 		// the event cursor fires dice sounds and the felt / wall effects exactly once at any fps
 		if (cursor != null && roll != null) {
@@ -610,7 +613,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 			V2Draw.outline(g, b.inset(1), V2Draw.alpha(CasinoPalette.V2_GOLD, a));
 		}
 		if ("point_made".equals(lastEvent) && !FxSettings.reduceMotion()) {
-			int made = state().getIntOr("point_before", 0);
+			int made = Tags.intOr(state(), "point_before", 0);
 			double since = t - beats.BADGE;
 			if (made != 0 && since >= 0 && since < 1200) {
 				Box b = l.point(made);
@@ -682,7 +685,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 			int w = f.width(num) * numScale;
 			V2Draw.text(g, f, num, gl.cx() - w / 2, gl.y(), numScale, c, true);
 			if (gold) {
-				int mult = n == 2 ? state().getIntOr("field2", 2) : state().getIntOr("field12", 3);
+				int mult = n == 2 ? Tags.intOr(state(), "field2", 2) : Tags.intOr(state(), "field12", 3);
 				Component m = Component.translatable(K2 + "field_mult", Texts.number(mult));
 				V2Draw.text(g, f, m, gl.cx() - f.width(m) / 2, gl.y() + 8 * numScale + 2, 1, c, true);
 			}
@@ -710,7 +713,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 
 	private static final int TILE = 16;
 
-	private Identifier wallSheet(int h) {
+	private ResourceLocation wallSheet(int h) {
 		return TableGfx.sheet("craps/v2/back_wall_" + h);
 	}
 
@@ -718,7 +721,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 	private void backWall(GuiGraphicsExtractor g, CrapsLayout l, double t, boolean reduced) {
 		Box w = l.backWall;
 		int h = w.h();
-		Identifier tex = wallSheet(h);
+		ResourceLocation tex = wallSheet(h);
 		for (int x = w.x(); x < w.right(); x += TILE) {
 			int tw = Math.min(TILE, w.right() - x);
 			int jolt = 0;
@@ -900,8 +903,8 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 		double py = l.felt.y() - 40;
 		double hx = stick.hookX;
 		double hy = stick.hookY;
-		Identifier shaft = TableGfx.sheet("craps/v2/stick_shaft_" + n);
-		Identifier hook = TableGfx.sheet("craps/v2/stick_hook_" + n);
+		ResourceLocation shaft = TableGfx.sheet("craps/v2/stick_shaft_" + n);
+		ResourceLocation hook = TableGfx.sheet("craps/v2/stick_hook_" + n);
 		int hw = 5 * n;
 		int hh = 3 * n;
 		double topY = Math.max(py, l.grid.play.y());
@@ -946,7 +949,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 
 	private void puckAt(GuiGraphicsExtractor g, double x, double y, double lift, int frame, int size, double alpha) {
 		int sheet = size <= 12 ? 12 : size <= 16 ? 16 : size <= 20 ? 20 : 26;
-		Identifier tex = TableGfx.sheet("craps/v2/puck_" + sheet);
+		ResourceLocation tex = TableGfx.sheet("craps/v2/puck_" + sheet);
 		int a = (int) Math.round(255 * alpha);
 		if (lift > 0.2) {
 			// the shadow stays on the felt while the puck rises
@@ -1258,7 +1261,7 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 			return;
 		}
 		int total = faces[0] + faces[1];
-		String ev = s.getStringOr("event", "");
+		String ev = Tags.stringOr(s, "event", "");
 		double since = t - badge;
 		double pop = reduced || lateRoll ? 1 : Math.min(1, since / 220.0);
 		int dx = 0;
@@ -1419,17 +1422,17 @@ public class CrapsScreen extends V2TableScreen<CrapsView> {
 	private void settle(double t) {
 		if (roll == null) return;
 		CompoundTag s = state();
-		long staked = s.getLongOr("res_staked", 0);
-		long ret = s.getLongOr("res_return", 0);
+		long staked = Tags.longOr(s, "res_staked", 0);
+		long ret = Tags.longOr(s, "res_return", 0);
 		if (staked <= 0) return;
 		long net = ret - staked;
 		if (!lateRoll && cue(CUE_BANNER, beats.CHIPS, t)) chrome.banner.show(net);
 		if (settledFor == shownRolls || t < beats.COLLECT) return;
 		settledFor = shownRolls;
 		chrome.top.balance.delta(net);
-		WinTier tier = WinTier.valueOf(s.getStringOr("tier", "LOSS"));
+		WinTier tier = WinTier.valueOf(Tags.stringOr(s, "tier", "LOSS"));
 		if (tier.ordinal() >= WinTier.NICE.ordinal() && FxSettings.celebrations() != FxSettings.Celebrations.OFF) {
-			CelebrationOverlay.get().play(CelebrationRequest.core(tier, ret, staked, s.getIntOr("seed", 0)));
+			CelebrationOverlay.get().play(CelebrationRequest.core(tier, ret, staked, Tags.intOr(s, "seed", 0)));
 		} else if (ret > staked) {
 			FxSounds.play("win_small", 1f);
 		} else if (ret > 0) {

@@ -105,12 +105,11 @@ public final class SlotMachinesV2 {
 		int holdPpm = f.holdCoinPpm();
 		int[] holdW = f.holdWeights();
 		int[][] rings = f.wheelRings();
-		switch (c) {
-			case SlotsV2Config.Overworld o -> {
-				board = o.pick.board;
-				pickW = weights(o.pick.weights, SlotDefaults.PICK_KEYS, "pick.weights");
-			}
-			case SlotsV2Config.Nether n -> {
+		if (c instanceof SlotsV2Config.Overworld o) {
+			board = o.pick.board;
+			pickW = weights(o.pick.weights, SlotDefaults.PICK_KEYS, "pick.weights");
+		} else if (c instanceof SlotsV2Config.Nether n) {
+			{
 				ladder = n.tumble.ladder.clone();
 				ladderFree = n.tumble.ladderFree.clone();
 				holdTrigger = n.hold.trigger;
@@ -119,13 +118,12 @@ public final class SlotMachinesV2 {
 				holdW = weights(n.hold.coinWeights, SlotDefaults.HOLD_KEYS, "hold.coinWeights");
 				buy = fifths(n.buy.price, "buy.price");
 			}
-			case SlotsV2Config.End e -> {
+		} else if (c instanceof SlotsV2Config.End e) {
+			{
 				rings = new int[][] {SlotDefaults.wheelTokens(e.wheel.outer), SlotDefaults.wheelTokens(e.wheel.middle),
 					SlotDefaults.wheelTokens(e.wheel.core)};
 				for (int v : rings[2]) if (v == 0) throw new IllegalArgumentException("wheel.core: UP is not allowed");
 				buy = fifths(e.buy.price, "buy.price");
-			}
-			default -> {
 			}
 		}
 		SlotsV2Config.Jackpot j = c.jackpot;

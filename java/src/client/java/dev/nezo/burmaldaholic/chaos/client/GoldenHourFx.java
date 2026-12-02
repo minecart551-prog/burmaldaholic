@@ -17,13 +17,13 @@ import dev.nezo.burmaldaholic.core.config.CasinoConfig;
 import dev.nezo.burmaldaholic.core.fx.CoreParticles;
 import dev.nezo.burmaldaholic.core.network.PlayerStatusPayload;
 import dev.nezo.burmaldaholic.core.text.Texts;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,8 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * server says it is over.
  */
 public final class GoldenHourFx {
-	private static final Identifier PLAQUE = Burmaldaholic.id("chaos/gh_plaque");
-	private static final Identifier SUN = Burmaldaholic.id("chaos/gh_sun");
+	private static final ResourceLocation PLAQUE = Burmaldaholic.id("chaos/gh_plaque");
+	private static final ResourceLocation SUN = Burmaldaholic.id("chaos/gh_sun");
 	private static final int PLAQUE_IN_MS = 400;
 
 	private static long startMs = Long.MIN_VALUE;
@@ -60,7 +60,7 @@ public final class GoldenHourFx {
 		endMs = Long.MIN_VALUE;
 		serverTicks = Math.max(serverTicks, durationTicks);
 		syncTick = ClientCasinoState.clientTicks();
-		FxSounds.playRaw(Identifier.withDefaultNamespace("block.beacon.activate"), SoundSource.AMBIENT, 0.5f, 1.4f, 0, null);
+		FxSounds.playRaw(new ResourceLocation("block.beacon.activate"), SoundSource.AMBIENT, 0.5f, 1.4f, 0, null);
 		motes();
 	}
 
@@ -70,9 +70,9 @@ public final class GoldenHourFx {
 		endMs = AnimClock.localMs();
 		startMs = Long.MIN_VALUE;
 		FxSounds.play("golden_hour_end", 1f);
-		FxSounds.playRaw(Identifier.withDefaultNamespace("block.beacon.deactivate"), SoundSource.AMBIENT, 0.6f, 1.2f, 0, null);
+		FxSounds.playRaw(new ResourceLocation("block.beacon.deactivate"), SoundSource.AMBIENT, 0.6f, 1.2f, 0, null);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.sendOverlayMessage(Component.translatable("hud.burmaldaholic.golden_hour.over"));
+		if (mc.player != null) mc.player.displayClientMessage(Component.translatable("hud.burmaldaholic.golden_hour.over"), true);
 	}
 
 	static void reset() {
@@ -118,7 +118,7 @@ public final class GoldenHourFx {
 		long sec = (left + 19) / 20;
 		if (left <= 200 && sec != lastCountdownSecond) {
 			lastCountdownSecond = sec;
-			FxSounds.playRaw(Identifier.withDefaultNamespace("block.note_block.hat"), SoundSource.AMBIENT, 0.6f, sec <= 3 ? 1.4f : 1.1f, 0, null);
+			FxSounds.playRaw(new ResourceLocation("block.note_block.hat"), SoundSource.AMBIENT, 0.6f, sec <= 3 ? 1.4f : 1.1f, 0, null);
 		}
 	}
 

@@ -37,7 +37,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -50,11 +50,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Server-authoritative state of one casino table/machine. Subclass per game and implement
@@ -80,7 +82,7 @@ import org.jspecify.annotations.Nullable;
  *
  * Keep the actual rules in pure Java ({@code games/<name>/logic}) so they are unit-testable.
  */
-public abstract class CasinoTableBlockEntity extends BlockEntity implements ExtendedMenuProvider<BlockPos> {
+public abstract class CasinoTableBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory {
 	private static final String STAKES_KEY = "burmaldaholic_open_stakes";
 	private static final String MT_KEY = "mt";
 
@@ -373,7 +375,7 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 		CompoundTag tag = writeClientState(viewer);
 		if (tag.contains("max") && !tag.contains("cap_source")) {
 			try {
-				capFor(viewer, tag.getLongOr("max", 0), tag.getLongOr("min", 1)).write(tag);
+				capFor(viewer, Tags.longOr(tag, "max", 0), Tags.longOr(tag, "min", 1)).write(tag);
 			} catch (RuntimeException e) {
 				// a cap is a courtesy: never lose a state over it (mock players in tests without a server)
 			}
@@ -557,7 +559,7 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 		if (mine.isEmpty()) {
 			return;
 		}
-		OpenStake first = mine.getFirst();
+		OpenStake first = mine.get(0);
 		long amount = 0;
 		long reserved = 0;
 		for (OpenStake s : mine) {
@@ -683,7 +685,7 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 		OpenStake open = new OpenStake(player.getUUID(), "", stake, 0, "", new Token(h.value(), stake, h.expires(), fullWin));
 		openStakes.put(open.key(), open);
 		setChanged();
-		player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.comps.token_used", Texts.chips(h.value())));
+		player.displayClientMessage(Component.translatable("msg.burmaldaholic.comps.token_used", Texts.chips(h.value())), true);
 		if (CoreSounds.CHIP_PLACE != null && level != null) {
 			level.playSound(null, worldPosition, CoreSounds.CHIP_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 1.2f);
 		}
@@ -923,8 +925,8 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 	 * that (bets of a round that has not drawn yet) is refunded.
 	 */
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-		super.preRemoveSideEffects(pos, state);
+	public void setRemoved() {
+		super.setRemoved();
 		playOutNow("removed");
 	}
 
@@ -1048,7 +1050,7 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 			stateDeferred = true; // the action being handled answers with ONE state at its end (review R-KW B4)
 			return;
 		}
-		ServerPlayNetworking.send(player, new TableSyncPayload(worldPosition, syncedState(player)));
+		dev.nezo.burmaldaholic.core.network.Net.send(player, new TableSyncPayload(worldPosition, syncedState(player)));
 	}
 
 	/** SY-SPEC §4: +1 on every state write (per block entity; the client drops a packet whose seq is not newer). */
@@ -1084,10 +1086,10 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 
 	/** Shows {@code message} as the error line of the player's table screen (and in the action bar). */
 	public void sendError(ServerPlayer player, Component message) {
-		if (ServerPlayNetworking.canSend(player, TableErrorPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new TableErrorPayload(worldPosition, message));
+		if (dev.nezo.burmaldaholic.core.network.Net.canSend(player, TableErrorPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new TableErrorPayload(worldPosition, message));
 		}
-		player.sendOverlayMessage(message);
+		player.displayClientMessage(message, true);
 	}
 
 	/** Re-sends state to every player who currently has this table's screen open. */
@@ -1235,7 +1237,7 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		writePublic(t);
 		return t;
@@ -1268,8 +1270,9 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 	// ---- persistence --------------------------------------------------------------------------
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		if (!mtLegacy) {
 			output.putInt(MT_KEY, 1);
 		}
@@ -1279,10 +1282,11 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		syncEpoch = java.util.concurrent.ThreadLocalRandom.current().nextInt(); // SY-SPEC §4: a new epoch per load
-		mtLegacy = input.getIntOr(MT_KEY, 0) == 0;
+		mtLegacy = Tags.intOr(input, MT_KEY, 0) == 0;
 		openStakes.clear();
 		input.read(STAKES_KEY, OpenStake.CODEC.listOf()).ifPresent(list -> list.forEach(s -> openStakes.put(s.key(), s)));
 		refundPending = !openStakes.isEmpty();
@@ -1300,8 +1304,8 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 	// ---- menu ---------------------------------------------------------------------------------
 
 	@Override
-	public BlockPos getScreenOpeningData(ServerPlayer player) {
-		return worldPosition;
+	public void writeScreenOpeningData(ServerPlayer player, net.minecraft.network.FriendlyByteBuf buf) {
+		buf.writeBlockPos(worldPosition);
 	}
 
 	@Override

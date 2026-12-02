@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.client.fx;
 import dev.nezo.burmaldaholic.core.fx.CoreParticles;
 import java.util.Map;
 import dev.nezo.burmaldaholic.core.anim.ParticleBudget;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -129,7 +129,7 @@ public class CasinoParticle extends SimpleAnimatedParticle {
 
 	/** Registers a provider for {@code type} with {@code spec} under the shared budget. */
 	public static void register(SimpleParticleType type, Spec spec) {
-		ParticleProviderRegistry.getInstance().register(type, sprites -> new Provider(sprites, spec));
+		ParticleFactoryRegistry.getInstance().register(type, sprites -> new Provider(sprites, spec));
 	}
 
 	/** Registers the core particle types (called by {@link ClientFx#init}). */
@@ -143,11 +143,10 @@ public class CasinoParticle extends SimpleAnimatedParticle {
 	/** Provider with the budget check. */
 	public record Provider(SpriteSet sprites, Spec spec) implements ParticleProvider<SimpleParticleType> {
 		@Override
-		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz,
-				RandomSource random) {
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {
 			int token = acquire(level);
 			if (token < 0) return null;
-			return new CasinoParticle(level, x, y, z, dx, dy, dz, sprites, spec, random, token);
+			return new CasinoParticle(level, x, y, z, dx, dy, dz, sprites, spec, level.random, token);
 		}
 	}
 }

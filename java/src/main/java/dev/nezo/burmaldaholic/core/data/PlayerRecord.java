@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /** Per-player core state stored with the world ({@link CasinoWorldData}). Mutable; mark dirty after changes. */
 public final class PlayerRecord {
@@ -54,15 +55,15 @@ public final class PlayerRecord {
 
 	static PlayerRecord load(CompoundTag tag) {
 		PlayerRecord r = new PlayerRecord();
-		r.streak = tag.getIntOr("streak", 0);
-		r.streakAnchor = tag.getLongOr("streak_anchor", 0);
-		r.welcomed = tag.getBooleanOr("welcomed", false);
-		r.tradeDay = tag.getLongOr("trade_day", -1);
-		r.tradeChips = tag.getLongOr("trade_chips", 0);
-		r.soulReadyAt = tag.getLongOr("soul_ready_at", 0);
-		tag.getListOrEmpty("pending_results").forEach(t -> t.asCompound().ifPresent(r.pendingResults::add));
-		tag.getListOrEmpty("pending_advancements").forEach(t -> t.asString().ifPresent(r.pendingAdvancements::add));
-		tag.getListOrEmpty("pending_mail").forEach(t -> t.asCompound().ifPresent(r.pendingMail::add));
+		r.streak = Tags.intOr(tag, "streak", 0);
+		r.streakAnchor = Tags.longOr(tag, "streak_anchor", 0);
+		r.welcomed = Tags.booleanOr(tag, "welcomed", false);
+		r.tradeDay = Tags.longOr(tag, "trade_day", -1);
+		r.tradeChips = Tags.longOr(tag, "trade_chips", 0);
+		r.soulReadyAt = Tags.longOr(tag, "soul_ready_at", 0);
+		Tags.listOrEmpty(tag, "pending_results").forEach(t -> Tags.asCompound(t).ifPresent(r.pendingResults::add));
+		Tags.listOrEmpty(tag, "pending_advancements").forEach(t -> java.util.Optional.of(t.getAsString()).ifPresent(r.pendingAdvancements::add));
+		Tags.listOrEmpty(tag, "pending_mail").forEach(t -> Tags.asCompound(t).ifPresent(r.pendingMail::add));
 		return r;
 	}
 }

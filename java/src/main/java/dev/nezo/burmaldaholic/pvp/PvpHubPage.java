@@ -34,6 +34,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Casino Menu → Challenges = the PvP hub (PVP.md §3.11.2). Takes over the page id {@code challenges} that extras
@@ -341,7 +342,7 @@ public final class PvpHubPage implements CasinoMenu.Page {
 				s.view = arg.isEmpty() ? "main" : arg;
 				if (s.view.equals("new")) {
 					List<PvpMode<?, ?>> modes = duelModes();
-					s.mode = modes.size() == 1 ? modes.getFirst().id() : null;
+					s.mode = modes.size() == 1 ? modes.get(0).id() : null;
 				}
 			}
 			case "mode" -> s.mode = arg.isEmpty() ? null : arg;
@@ -416,7 +417,7 @@ public final class PvpHubPage implements CasinoMenu.Page {
 				int size = mode == null ? 2 : mode.maxPlayers();
 				BotSettings seating = new BotSettings(s.policy, Math.max(1, size - 1), s.difficulty, false, true, BotSpeed.NORMAL);
 				Result<PvpMatch> r = pvp.openLobby(player, s.mode, params(s.mode, s.heads, amount), amount,
-					new PvpService.Anchor(AnchorKind.NONE, player.level(), player.blockPosition()), seating,
+					new PvpService.Anchor(AnchorKind.NONE, ((ServerLevel) player.level()), player.blockPosition()), seating,
 					s.inviteOnly && CasinoConfig.bots().privateTables.enabled);
 				if (r.isOk()) {
 					s.view = "main";

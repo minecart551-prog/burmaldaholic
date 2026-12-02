@@ -52,7 +52,7 @@ public final class CabinetFxPlan {
 			}
 		}
 		if (spins.size() > 1) {
-			Spin base = spins.getFirst();
+			Spin base = spins.get(0);
 			out.add(new Event(base.startMs() + base.lastStopMs() + CabinetSync.Builder.WIN_DELAY_MS * 100 / s.speedPct(),
 				Kind.FREE_SPINS, spins.size() - 1));
 		}

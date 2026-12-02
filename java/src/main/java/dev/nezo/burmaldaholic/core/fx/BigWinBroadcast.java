@@ -8,7 +8,6 @@ import dev.nezo.burmaldaholic.core.config.sections.CoreConfig;
 import dev.nezo.burmaldaholic.core.events.CasinoEvents.PlayResult;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,7 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class BigWinBroadcast {
 	/** Font of the E1 glyph sheet ({@code assets/burmaldaholic/font/default.json}). */
-	public static final FontDescription GLYPHS = new FontDescription.Resource(Burmaldaholic.id("default"));
+	public static final net.minecraft.resources.ResourceLocation GLYPHS = Burmaldaholic.id("default");
 	/** Chip glyph U+E100 (UI.md §0.1). */
 	public static final String CHIP_GLYPH = "";
 

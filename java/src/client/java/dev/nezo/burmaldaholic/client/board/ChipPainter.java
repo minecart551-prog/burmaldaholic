@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.client.board;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nezo.burmaldaholic.core.ui.v2.board.BoardGeometry;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * Chip stacks on the felt (ui-v2.md §7.1, REDESIGN §9.1): ≤ {@link BoardGeometry#CHIP_MAX} discs of
@@ -55,7 +55,7 @@ public final class ChipPainter {
 
 	static void submit(PoseStack pose, SubmitNodeCollector out, BoardModel m, int light) {
 		int count = m.stackCount;
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
 			int[] d = new int[BoardGeometry.CHIP_MAX];
 			for (int i = 0; i < count; i++) {
 				if (m.stackAlpha[i] < 0.5f) continue;
@@ -63,7 +63,7 @@ public final class ChipPainter {
 				for (int k = 0; k * BoardGeometry.CHIP_PILE < n; k++) shadow(p, vc, m.stackX[i] + pileX(k), m.stackZ[i], light);
 			}
 		});
-		out.submitCustomGeometry(pose, RenderTypes.entityCutoutCull(BoardTextures.CHIPS), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.CHIPS), (p, vc) -> {
 			int[] d = new int[BoardGeometry.CHIP_MAX];
 			for (int i = 0; i < count; i++) {
 				if (m.stackAlpha[i] < 0.5f) continue;

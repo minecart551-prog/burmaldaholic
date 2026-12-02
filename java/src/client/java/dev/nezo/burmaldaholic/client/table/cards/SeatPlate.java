@@ -5,8 +5,7 @@ import dev.nezo.burmaldaholic.client.fx.FxSprites;
 import dev.nezo.burmaldaholic.client.ui.CasinoUi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -83,7 +82,7 @@ public final class SeatPlate {
 		Minecraft mc = Minecraft.getInstance();
 		PlayerInfo info = playerName == null || playerName.isEmpty() || mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(playerName);
 		if (info != null && alpha > 0.5) {
-			PlayerFaceExtractor.extractRenderState(g, info.getSkin(), x, y, 16);
+			g.playerFace(info.getSkinLocation(), x, y, 16);
 			if (dim) g.fill(x, y, x + 16, y + 16, 0x60180A28);
 			return;
 		}

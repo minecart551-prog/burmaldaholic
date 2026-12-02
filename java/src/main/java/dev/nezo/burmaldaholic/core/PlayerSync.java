@@ -67,7 +67,7 @@ public final class PlayerSync {
 			if (!periodic && !DIRTY.contains(player.getUUID())) {
 				continue;
 			}
-			if (PlayerStatusPayload.TYPE == null || !ServerPlayNetworking.canSend(player, PlayerStatusPayload.TYPE)) {
+			if (PlayerStatusPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(player, PlayerStatusPayload.TYPE)) {
 				continue;
 			}
 			PlayerStatusPayload now = status(player);
@@ -77,7 +77,7 @@ public final class PlayerSync {
 				|| now.debt() != last.debt() || now.inDefault() != last.inDefault() || (now.goldenHourTicks() > 0) != (last.goldenHourTicks() > 0)
 				|| (server.getTickCount() % 20 == 0 && (now.goldenHourTicks() > 0 || now.debt() > 0));
 			if (changed) {
-				ServerPlayNetworking.send(player, now);
+				dev.nezo.burmaldaholic.core.network.Net.send(player, now);
 				LAST.put(player.getUUID(), now);
 			}
 		}

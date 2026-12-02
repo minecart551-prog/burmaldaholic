@@ -64,11 +64,8 @@ public final class TableLifecycle {
 				LOADED.remove(table);
 			}
 		});
-		ServerChunkEvents.FULL_CHUNK_STATUS_CHANGE.register((level, chunk, from, to) -> {
-			if (to == FullChunkStatus.INACCESSIBLE) {
-				onChunkUnloading(chunk);
-			}
-		});
+		// 1.20.1 has no chunk-status-change event; its unload event is the same signal for this purpose.
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> onChunkUnloading(chunk));
 		// MT / CB-G: house protection decides for the whole table, whichever part is hit
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, be) ->
 			!(level instanceof net.minecraft.server.level.ServerLevel sl) || !(state.getBlock() instanceof CasinoTableBlock)
@@ -106,7 +103,7 @@ public final class TableLifecycle {
 			}
 		}
 		if (changed) {
-			chunk.markUnsaved(); // the chunk may no longer be reachable through the level: save the settled state
+			chunk.setUnsaved(true); // the chunk may no longer be reachable through the level: save the settled state
 		}
 	}
 

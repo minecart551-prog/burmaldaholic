@@ -15,7 +15,8 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Slots v2 world data {@code burmaldaholic_slots} (SLOTS.md §5.1, §8.8): four progressive pools per machine type
@@ -38,7 +39,7 @@ public final class JackpotPoolsV2 extends SavedData {
 	public static final int ST_SPINS = 0, ST_WAGERED = 1, ST_RETURNED = 2, ST_FEATURES = 3, ST_BEST = 4, ST_JACKPOTS = 5, ST_LEN = 9;
 
 	public static JackpotPoolsV2 get(MinecraftServer server) {
-		JackpotPoolsV2 d = server.getDataStorage().computeIfAbsent(TYPE);
+		JackpotPoolsV2 d = dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 		if (!d.migrated) d.migrate(server);
 		return d;
 	}
@@ -147,27 +148,27 @@ public final class JackpotPoolsV2 extends SavedData {
 
 	private static JackpotPoolsV2 load(CompoundTag tag) {
 		JackpotPoolsV2 d = new JackpotPoolsV2();
-		d.migrated = tag.getBooleanOr("migrated", false);
-		CompoundTag pools = tag.getCompoundOrEmpty("pools");
+		d.migrated = Tags.booleanOr(tag, "migrated", false);
+		CompoundTag pools = Tags.compoundOrEmpty(tag, "pools");
 		for (Machine m : Machine.values()) {
-			CompoundTag mt = pools.getCompoundOrEmpty(m.id);
+			CompoundTag mt = Tags.compoundOrEmpty(pools, m.id);
 			long[] inc = new long[5];
 			long[] rem = new long[5];
 			for (int t = 1; t <= 4; t++) {
-				inc[t] = Math.max(0, mt.getLongOr("inc" + t, 0));
-				rem[t] = Math.max(0, mt.getLongOr("rem" + t, 0));
+				inc[t] = Math.max(0, Tags.longOr(mt, "inc" + t, 0));
+				rem[t] = Math.max(0, Tags.longOr(mt, "rem" + t, 0));
 			}
 			d.increments.put(m, inc);
 			d.remainders.put(m, rem);
 		}
-		CompoundTag st = tag.getCompoundOrEmpty("stats");
-		for (String key : st.keySet()) {
+		CompoundTag st = Tags.compoundOrEmpty(tag, "stats");
+		for (String key : st.getAllKeys()) {
 			try {
 				UUID id = UUID.fromString(key);
-				CompoundTag pt = st.getCompoundOrEmpty(key);
+				CompoundTag pt = Tags.compoundOrEmpty(st, key);
 				Map<Machine, long[]> byM = new EnumMap<>(Machine.class);
 				for (Machine m : Machine.values()) {
-					long[] a = pt.getLongArray(m.id).orElse(null);
+					long[] a = java.util.Objects.requireNonNullElse(pt.getLongArray(m.id), null);
 					if (a != null && a.length == ST_LEN) byM.put(m, a);
 				}
 				d.stats.put(id, byM);
@@ -200,6 +201,13 @@ public final class JackpotPoolsV2 extends SavedData {
 			st.put(id.toString(), pt);
 		});
 		tag.put("stats", st);
+		return tag;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
 		return tag;
 	}
 }

@@ -10,7 +10,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * World data {@code <world>/data/burmaldaholic/multiplayer.dat}: casinos, linked tables, statistics,
@@ -26,7 +27,7 @@ public final class MultiplayerData extends SavedData {
 	private final Map<UUID, Long> notices = new HashMap<>();
 
 	public static MultiplayerData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public CasinoBook book() {
@@ -60,10 +61,10 @@ public final class MultiplayerData extends SavedData {
 
 	private static CasinoStats.Tally tally(CompoundTag tag) {
 		CasinoStats.Tally t = new CasinoStats.Tally();
-		t.handle = tag.getLongOr("handle", 0);
-		t.paid = tag.getLongOr("paid", 0);
-		t.rake = tag.getLongOr("rake", 0);
-		t.rounds = tag.getLongOr("rounds", 0);
+		t.handle = Tags.longOr(tag, "handle", 0);
+		t.paid = Tags.longOr(tag, "paid", 0);
+		t.rake = Tags.longOr(tag, "rake", 0);
+		t.rounds = Tags.longOr(tag, "rounds", 0);
 		return t;
 	}
 
@@ -129,54 +130,61 @@ public final class MultiplayerData extends SavedData {
 	private static MultiplayerData load(CompoundTag root) {
 		MultiplayerData data = new MultiplayerData();
 		CasinoBook book = data.book;
-		book.restoreCounter(root.getIntOr("counter", 0));
-		ListTag casinos = root.getListOrEmpty("casinos");
+		book.restoreCounter(Tags.intOr(root, "counter", 0));
+		ListTag casinos = Tags.listOrEmpty(root, "casinos");
 		for (int i = 0; i < casinos.size(); i++) {
-			CompoundTag t = casinos.getCompoundOrEmpty(i);
-			UUID owner = uuid(t.getStringOr("owner", ""));
-			String id = t.getStringOr("id", "");
+			CompoundTag t = Tags.compoundOrEmpty(casinos, i);
+			UUID owner = uuid(Tags.stringOr(t, "owner", ""));
+			String id = Tags.stringOr(t, "id", "");
 			if (owner == null || id.isEmpty()) {
 				continue;
 			}
-			CasinoBook.Casino c = new CasinoBook.Casino(id, owner, t.getStringOr("owner_name", ""), t.getStringOr("dimension", "minecraft:overworld"),
-				t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0), t.getIntOr("radius", 24), t.getLongOr("created", 0));
-			c.broke = t.getBooleanOr("broke", false);
-			c.stats.load(t.getLongOr("day", 0), tally(t.getCompoundOrEmpty("today")), tally(t.getCompoundOrEmpty("total")));
+			CasinoBook.Casino c = new CasinoBook.Casino(id, owner, Tags.stringOr(t, "owner_name", ""), Tags.stringOr(t, "dimension", "minecraft:overworld"),
+				Tags.intOr(t, "x", 0), Tags.intOr(t, "y", 0), Tags.intOr(t, "z", 0), Tags.intOr(t, "radius", 24), Tags.longOr(t, "created", 0));
+			c.broke = Tags.booleanOr(t, "broke", false);
+			c.stats.load(Tags.longOr(t, "day", 0), tally(Tags.compoundOrEmpty(t, "today")), tally(Tags.compoundOrEmpty(t, "total")));
 			book.restore(c);
 		}
-		CompoundTag tables = root.getCompoundOrEmpty("tables");
-		for (String key : tables.keySet()) {
-			CompoundTag t = tables.getCompoundOrEmpty(key);
-			UUID owner = uuid(t.getStringOr("owner", ""));
+		CompoundTag tables = Tags.compoundOrEmpty(root, "tables");
+		for (String key : tables.getAllKeys()) {
+			CompoundTag t = Tags.compoundOrEmpty(tables, key);
+			UUID owner = uuid(Tags.stringOr(t, "owner", ""));
 			if (owner == null) {
 				continue;
 			}
-			String casino = t.getStringOr("casino", "");
+			String casino = Tags.stringOr(t, "casino", "");
 			CasinoBook.TableRecord r = new CasinoBook.TableRecord(casino.isEmpty() ? null : casino, owner,
-				t.getStringOr("game", ""), t.getStringOr("table", ""), t.getStringOr("desc", ""));
-			r.open = t.getBooleanOr("open", true);
-			r.min = Math.max(0, t.getLongOr("min", 0));
-			r.max = Math.max(0, t.getLongOr("max", 0));
-			r.bots = t.getBooleanOr("bots", true);
-			r.slotsBuy = t.getBooleanOr("slots_buy", true);
-			r.slotsAutoplay = t.getBooleanOr("slots_autoplay", true);
-			r.gameMin = Math.max(1, t.getLongOr("game_min", 1));
+				Tags.stringOr(t, "game", ""), Tags.stringOr(t, "table", ""), Tags.stringOr(t, "desc", ""));
+			r.open = Tags.booleanOr(t, "open", true);
+			r.min = Math.max(0, Tags.longOr(t, "min", 0));
+			r.max = Math.max(0, Tags.longOr(t, "max", 0));
+			r.bots = Tags.booleanOr(t, "bots", true);
+			r.slotsBuy = Tags.booleanOr(t, "slots_buy", true);
+			r.slotsAutoplay = Tags.booleanOr(t, "slots_autoplay", true);
+			r.gameMin = Math.max(1, Tags.longOr(t, "game_min", 1));
 			book.restore(key, r);
 		}
-		CompoundTag closing = root.getCompoundOrEmpty("closing");
-		for (String id : closing.keySet()) {
-			UUID owner = uuid(closing.getStringOr(id, ""));
+		CompoundTag closing = Tags.compoundOrEmpty(root, "closing");
+		for (String id : closing.getAllKeys()) {
+			UUID owner = uuid(Tags.stringOr(closing, id, ""));
 			if (owner != null) {
 				book.closing().put(id, owner);
 			}
 		}
-		CompoundTag notes = root.getCompoundOrEmpty("notices");
-		for (String id : notes.keySet()) {
+		CompoundTag notes = Tags.compoundOrEmpty(root, "notices");
+		for (String id : notes.getAllKeys()) {
 			UUID owner = uuid(id);
 			if (owner != null) {
-				data.notices.put(owner, notes.getLongOr(id, 0));
+				data.notices.put(owner, Tags.longOr(notes, id, 0));
 			}
 		}
 		return data;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

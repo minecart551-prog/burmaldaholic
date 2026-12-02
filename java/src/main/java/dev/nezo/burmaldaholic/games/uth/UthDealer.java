@@ -56,16 +56,16 @@ public class UthDealer extends PathfinderMob {
 			return InteractionResult.SUCCESS;
 		}
 		if (!CasinoMode.isEnabled(serverLevel)) {
-			serverPlayer.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.casino_off"));
+			serverPlayer.displayClientMessage(Component.translatable("gui.burmaldaholic.error.casino_off"), true);
 			return InteractionResult.CONSUME;
 		}
 		if (!CasinoConfig.uth().enabled) {
-			serverPlayer.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.disabled"));
+			serverPlayer.displayClientMessage(Component.translatable("gui.burmaldaholic.error.disabled"), true);
 			return InteractionResult.CONSUME;
 		}
 		UthTableBlockEntity table = nearestTable(serverLevel);
 		if (table == null) {
-			serverPlayer.sendOverlayMessage(Component.translatable("msg.burmaldaholic.uth.no_table"));
+			serverPlayer.displayClientMessage(Component.translatable("msg.burmaldaholic.uth.no_table"), true);
 			return InteractionResult.CONSUME;
 		}
 		serverPlayer.openMenu(table);
@@ -91,9 +91,10 @@ public class UthDealer extends PathfinderMob {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+	public boolean hurt(DamageSource source, float damage) {
+		ServerLevel level = (ServerLevel) this.level();
 		if (source.isCreativePlayer() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurtServer(level, source, damage);
+			return super.hurt(source, damage);
 		}
 		return false;
 	}
@@ -112,7 +113,7 @@ public class UthDealer extends PathfinderMob {
 	}
 
 	@Override
-	public boolean canBeLeashed() {
+	public boolean canBeLeashed(Player player) {
 		return false;
 	}
 }

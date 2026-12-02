@@ -4,9 +4,9 @@ import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.client.fx.FxSettings;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 
 /**
  * Cards on the v2 card-table screens (blackjack, baccarat; Hold'em / UTH consume it): draws a card into a layout box
@@ -18,9 +18,9 @@ public final class CardsV2 {
 	private CardsV2() {}
 
 	public static final int XL_W = 49, XL_H = 65;
-	private static final Identifier[] XL = {Burmaldaholic.id("textures/gui/core/cards/faces_xl.png"),
+	private static final ResourceLocation[] XL = {Burmaldaholic.id("textures/gui/core/cards/faces_xl.png"),
 		Burmaldaholic.id("textures/gui/core/cards/faces_xl_classic.png")};
-	private static final Identifier XL_BACKS = Burmaldaholic.id("textures/gui/core/cards/backs_xl.png");
+	private static final ResourceLocation XL_BACKS = Burmaldaholic.id("textures/gui/core/cards/backs_xl.png");
 	/** Deal slide and flip durations (ms). */
 	public static final int DEAL_MS = 260, FLIP_MS = 240;
 

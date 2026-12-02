@@ -46,9 +46,9 @@ public final class UthModule implements CasinoModule {
 		// Hold'em Dealer NPC (§21.6): cosmetic, opens the nearest hold'em table
 		ResourceKey<EntityType<?>> dealerKey = ResourceKey.create(Registries.ENTITY_TYPE, ctx.id("uth_dealer"));
 		DEALER = Registry.register(BuiltInRegistries.ENTITY_TYPE, dealerKey,
-			EntityType.Builder.of(UthDealer::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10).build(dealerKey));
+			EntityType.Builder.of(UthDealer::new, MobCategory.MISC).sized(0.6f, 1.95f).clientTrackingRange(10).build(dealerKey.location().toString()));
 		FabricDefaultAttributeRegistry.register(DEALER, UthDealer.createAttributes());
-		DEALER_SPAWN_EGG = ctx.registry().item("uth_dealer_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(DEALER));
+		DEALER_SPAWN_EGG = ctx.registry().item("uth_dealer_spawn_egg", p -> new SpawnEggItem(DEALER, 0x2F2F2F, 0xF5F5F5, p), new Item.Properties());
 		// uth.validateEdge: checked after every config load / change (exact integer math, TripsMath)
 		ConfigManager.get().addListener(() -> {
 			if (CasinoConfig.uth().validateEdge) {

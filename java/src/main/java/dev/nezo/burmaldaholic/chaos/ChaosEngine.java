@@ -28,6 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import org.slf4j.Logger;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Chaos triggers (GAME_DESIGN.md §13.1): the request pipeline (enabled → cooldown → safety →
@@ -148,7 +149,7 @@ public final class ChaosEngine {
 			return;
 		}
 		trigger(winner, ChaosEvent.DIAMOND_RAIN, "jackpot", true);
-		for (ServerPlayer p : winner.level().players()) {
+		for (ServerPlayer p : ((ServerLevel) winner.level()).players()) {
 			if (p != winner && p.distanceToSqr(winner) <= 16 * 16) {
 				trigger(p, ChaosEvent.CHIP_SHOWER, "jackpot", true);
 			}
@@ -161,8 +162,8 @@ public final class ChaosEngine {
 		long sinceRespawn = respawn == null ? -1 : Math.max(0, now(server) - respawn);
 		return new Safety.PlayerSnapshot(p.isCreative() || p.isSpectator(), p.isDeadOrDying() || !p.isAlive(), sinceRespawn,
 			p.isSleeping(), p.isFallFlying(), p.isPassenger(), p.fallDistance, ChaosWorld.casinoScreenOpen(p), ChaosWorld.inTableRound(p),
-			ChaosWorld.nearBoss(p, cfg().bossSafeRadius), CoreServices.claims().isClaimed(p.level(), p.blockPosition()),
-			p.level().getDifficulty() == Difficulty.PEACEFUL, ChaosWorld.dimension(p.level()).equals("overworld"));
+			ChaosWorld.nearBoss(p, cfg().bossSafeRadius), CoreServices.claims().isClaimed(((ServerLevel) p.level()), p.blockPosition()),
+			((ServerLevel) p.level()).getDifficulty() == Difficulty.PEACEFUL, ChaosWorld.dimension(((ServerLevel) p.level())).equals("overworld"));
 	}
 
 	/**
@@ -191,7 +192,7 @@ public final class ChaosEngine {
 			}
 			if (!PENDING.containsKey(player.getUUID())) {
 				PENDING.put(player.getUUID(), new Pending(event, source, player.level().getServer().getTickCount()));
-				player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.chaos.deferred"));
+				player.displayClientMessage(Component.translatable("msg.burmaldaholic.chaos.deferred"), true);
 			}
 			return TriggerResult.DEFERRED;
 		}
@@ -313,7 +314,7 @@ public final class ChaosEngine {
 	}
 
 	private static void tickSunset(MinecraftServer server) {
-		long clock = server.overworld().getOverworldClockTime();
+		long clock = server.overworld().getDayTime();
 		long tod = Math.floorMod(clock, 24000L);
 		long day = Math.floorDiv(clock, 24000L);
 		ChaosData data = ChaosData.get(server);

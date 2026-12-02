@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.games.extras.client.pvp.coin;
 
 import java.util.List;
 import java.util.function.IntConsumer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +41,7 @@ public final class TauntScreen extends PvpPanel {
 	@Override
 	public void onClose() {
 		if (minecraft != null) {
-			minecraft.gui.setScreen(parent);
+			minecraft.setScreen(parent);
 		}
 	}
 }

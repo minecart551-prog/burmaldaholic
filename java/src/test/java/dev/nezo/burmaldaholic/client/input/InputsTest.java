@@ -43,8 +43,8 @@ class InputsTest {
 	/** EC-1: Shift+click / Ctrl+Enter read the modifier bits of the running version. */
 	@Test
 	void modifiersMatchTheRunningVersion() throws ReflectiveOperationException {
-		assertEquals(constant("MOD_SHIFT"), Inputs.MOD_SHIFT);
-		assertEquals(constant("MOD_CONTROL"), Inputs.MOD_CONTROL);
+		assertEquals(glfw("GLFW_MOD_SHIFT"), Inputs.MOD_SHIFT);
+		assertEquals(glfw("GLFW_MOD_CONTROL"), Inputs.MOD_CONTROL);
 		assertTrue(Inputs.shift(Inputs.MOD_SHIFT));
 		assertTrue(Inputs.shift(Inputs.MOD_SHIFT | Inputs.MOD_CONTROL));
 		assertFalse(Inputs.shift(0));
@@ -82,5 +82,9 @@ class InputsTest {
 
 	private static int constant(String name) throws ReflectiveOperationException {
 		return InputConstants.class.getField(name).getInt(null);
+	}
+
+	private static int glfw(String name) throws ReflectiveOperationException {
+		return org.lwjgl.glfw.GLFW.class.getField(name).getInt(null);
 	}
 }

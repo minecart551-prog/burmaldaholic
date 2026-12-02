@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.client.fx;
 import dev.nezo.burmaldaholic.core.anim.TextFit;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 

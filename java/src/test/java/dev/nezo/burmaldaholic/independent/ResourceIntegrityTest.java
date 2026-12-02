@@ -259,7 +259,7 @@ class ResourceIntegrityTest {
 					errors.add(id + ": missing parent " + a.get("parent").getAsString());
 				}
 			}
-			if (!a.has("criteria") || a.getAsJsonObject("criteria").isEmpty()) {
+			if (!a.has("criteria") || a.getAsJsonObject("criteria").size() == 0) {
 				errors.add(id + ": no criteria");
 			}
 			if (a.has("display")) {

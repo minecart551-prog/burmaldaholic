@@ -39,7 +39,7 @@ public final class EarningToasts {
 			p = new Pending(amount, source, sourceKey, now);
 		}
 		PENDING.put(player.getUUID(), p);
-		player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.core.earned", Texts.chips(p.amount), p.source));
+		player.displayClientMessage(Component.translatable("msg.burmaldaholic.core.earned", Texts.chips(p.amount), p.source), true);
 	}
 
 	private static void tick(MinecraftServer server) {

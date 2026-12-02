@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** Config section `bots` — keys, defaults and ranges from docs/design/CONFIG.md (BOTS.md §9). Java edition defaults. */
 public final class BotsConfig implements Validatable {
-	public boolean enabled = true;
+	public boolean enabled = false;
 	/** Edition default: Java 24 (Bedrock 12). */
 	@Range(min = 0, max = 256) public int maxActiveTables = 24;
 	/** Edition default: Java 64 (Bedrock 32). */

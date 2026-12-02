@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.games.slots.client.fx;
 
 import dev.nezo.burmaldaholic.client.fx.GuiParticlePool;
 import dev.nezo.burmaldaholic.core.anim.SeedMix;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * GUI particles of the slot screen on the shared {@link GuiParticlePool} (≤ 96 alive, newest dropped; global §2.9):

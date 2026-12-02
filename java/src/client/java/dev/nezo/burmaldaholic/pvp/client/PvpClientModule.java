@@ -10,11 +10,11 @@ import dev.nezo.burmaldaholic.pvp.net.PvpSyncPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
+import dev.nezo.burmaldaholic.client.ui.compat.VanillaHudElements;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -30,12 +30,12 @@ public final class PvpClientModule implements CasinoClientModule {
 
 	@Override
 	public void registerClient(ClientModuleContext ctx) {
-		ClientPlayNetworking.registerGlobalReceiver(PvpSyncPayload.TYPE, (payload, context) -> ClientPvp.receive(payload));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(PvpSyncPayload.TYPE, (payload, context) -> ClientPvp.receive(payload));
 		PvpScreens.setActions(new PvpScreens.Actions() {
 			@Override
 			public void send(String action, String matchId, String arg, long value) {
-				if (ClientPlayNetworking.canSend(PvpActionPayload.TYPE)) {
-					ClientPlayNetworking.send(new PvpActionPayload(action, matchId.isEmpty() ? ClientPvp.matchId() : matchId, arg, value));
+				if (dev.nezo.burmaldaholic.client.net.ClientNet.canSend(PvpActionPayload.TYPE)) {
+					dev.nezo.burmaldaholic.client.net.ClientNet.send(new PvpActionPayload(action, matchId.isEmpty() ? ClientPvp.matchId() : matchId, arg, value));
 				}
 			}
 
@@ -53,7 +53,7 @@ public final class PvpClientModule implements CasinoClientModule {
 		// the shared overlay (grudge clash, countdown digits, Final Reveal) on every mode screen, Slot Showdown included
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (ClientPvp.isPvpScreen(screen) && !(screen instanceof PvpResultScreen)) {
-				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> ClientPvp.drawOverlay(s, g));
+				net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((s, g, mx, my, pt) -> ClientPvp.drawOverlay(s, dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor.of(g)));
 			}
 		});
 	}
@@ -61,7 +61,7 @@ public final class PvpClientModule implements CasinoClientModule {
 	/** One line, top centre, only while no PvP screen is open (§3.11.1 "match ticker"). */
 	private static void ticker(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || !CoreClientModule.casinoEnabled() || mc.gui.hud.isHidden() || ClientPvp.isPvpScreen(mc.gui.screen())) {
+		if (mc.player == null || !CoreClientModule.casinoEnabled() || mc.options.hideGui || ClientPvp.isPvpScreen(mc.screen)) {
 			return;
 		}
 		Component line = ClientPvp.tickerLine();

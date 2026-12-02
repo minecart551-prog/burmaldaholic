@@ -1,25 +1,21 @@
 {
 	"required": true,
 	"package": "dev.nezo.burmaldaholic.core.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_17",
 	"mixins": [
 		"AbstractVillagerMixin",
 		"BlockItemMixin",
+		"ItemDisplayAccessor",
+		"JigsawStructureAccessor",
 		"LevelStorageAccessMixin",
+		"MinecraftServerMixin",
 		"MinecraftServerStorageAccessor",
 		"MobMixin",
-		"ServerChunkCacheMixin"
+		"ServerChunkCacheMixin",
+		"ShulkerAccessor",
+		"TemplatePoolAccessor"
 	],
-	"client": [
-		"client.BossHealthOverlayAccessor",
-		"client.CreateWorldGameTabMixin",
-		"client.CreateWorldScreenMixin",
-		"client.HudV2Mixin",
-		"client.MouseHandlerFitMixin",
-		"client.SetTimeNetLagMixin",
-		"client.ToastManagerV2Mixin",
-		"client.WorldCreationUiStateMixin"
-	],
+	"client": [],
 	"server": [],
 	"injectors": {
 		"defaultRequire": 1

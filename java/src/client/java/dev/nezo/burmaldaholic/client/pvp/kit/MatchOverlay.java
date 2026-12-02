@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.client.pvp.kit;
 
 import com.google.gson.JsonObject;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * What every PvP mode screen shares on top of its own content (drawn by the pvp client module after the screen, so

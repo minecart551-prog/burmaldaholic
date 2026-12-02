@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Test;
 /** GAME_DESIGN.md §12 vectors. */
 class VipRulesTest {
 	private static final long[] TH = VipRules.DEFAULT_THRESHOLDS;
-	private static final int[][] LOANS = {{100, 3, 0}, {500, 3, 0}, {2000, 5, 1}, {10000, 7, 2}, {50000, 7, 4}};
-	private static final VipRules.PerkParams PARAMS = new VipRules.PerkParams(LOANS, 0.05, 0.10, 3, new double[] {0.02, 0.03, 0.04, 0.05});
+	private static final VipRules.PerkParams PARAMS = new VipRules.PerkParams(0.05, 0.10, 3, new double[] {0.02, 0.03, 0.04, 0.05});
 
 	@Test
 	void tierBoundaries() {
@@ -67,26 +66,13 @@ class VipRulesTest {
 		assertEquals(3, VipRules.contractSlots(2, 3));
 		assertEquals(4, VipRules.contractSlots(3, 3));
 		assertEquals(5, VipRules.contractSlots(5, 3));
-		assertEquals(500, VipRules.maxLoanFor(0, LOANS));
-		assertEquals(10000, VipRules.maxLoanFor(3, LOANS));
-		assertEquals(0, VipRules.loanUnlockedAt(3, LOANS));
-		assertEquals(50000, VipRules.loanUnlockedAt(4, LOANS));
 	}
 
 	@Test
-	void goldShelfReplacesEmeraldRateAndCompsLineFollowsTheTier() {
+	void goldShelfReplacesEmeraldRate() {
 		List<String> gold = VipRules.perksAt(2, PARAMS).stream().map(VipRules.Perk::key).toList();
 		assertTrue(gold.contains("gui.burmaldaholic.vip.perk.store_gold_shelf"));
 		assertFalse(gold.contains("gui.burmaldaholic.vip.perk.emerald_rate"), "EC-SPEC §2");
-		assertFalse(gold.stream().anyMatch(k -> k.endsWith(".comps")), "no comps line without comp rates");
-		VipRules.PerkParams withComps = new VipRules.PerkParams(LOANS, 0.05, 0.10, 3, new double[] {0.02, 0.03, 0.04, 0.05},
-			VipRules.DEFAULT_COMP_RATES);
-		for (int t = 0; t <= 5; t++) {
-			VipRules.Perk p = VipRules.perksAt(t, withComps).stream().filter(x -> x.key().endsWith(".comps")).findFirst().orElseThrow();
-			assertEquals(Math.round(VipRules.DEFAULT_COMP_RATES[t] * 1000), p.value(), "tier " + t);
-		}
-		// comp + cashback <= 0.35: 0.33 comps next to 5 % cashback is shown as 30 %
-		assertEquals(0.30, VipRules.compRate(5, new double[] {0, 0, 0, 0, 0, 0.33}, new double[] {0.02, 0.03, 0.04, 0.05}), 1e-12);
 	}
 
 	@Test
@@ -101,7 +87,6 @@ class VipRulesTest {
 		VipRules.Perk cb = VipRules.perksAt(5, PARAMS).stream().filter(p -> p.key().endsWith("cashback")).findFirst().orElseThrow();
 		assertEquals(50, cb.value(), "5 % in tenths");
 		assertFalse(VipRules.perksAt(0, PARAMS).stream().anyMatch(p -> p.key().contains("cosmetic")));
-		assertTrue(VipRules.perksAt(1, PARAMS).stream().anyMatch(p -> p.key().endsWith("loan") && p.value() == 2000));
 	}
 
 	@Test

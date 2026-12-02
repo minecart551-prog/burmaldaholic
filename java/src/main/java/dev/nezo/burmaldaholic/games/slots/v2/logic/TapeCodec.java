@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * Compact, versioned text encoding of {@link SpinTape} for persistence (Java block entity, Bedrock dynamic
@@ -168,7 +170,7 @@ public final class TapeCodec {
 				}
 			}
 			int gem = f[3].contains("g") ? f[3].charAt(f[3].indexOf('g') + 1) - '0' : 0;
-			if (gem > 0 && (bought || jps.isEmpty() || jps.getLast().tier() != gem)) throw new IllegalArgumentException("tape: gem without its award");
+			if (gem > 0 && (bought || jps.isEmpty() || Lists.last(jps).tier() != gem)) throw new IllegalArgumentException("tape: gem without its award");
 			return new SpinTape(m, bet, bought, stops, fs, hunt, hoard, wheel, jps, total, f[3].contains("c"), gem);
 		} catch (IllegalArgumentException e) {
 			throw e;

@@ -16,7 +16,7 @@ import dev.nezo.burmaldaholic.core.ui.v2.Press;
 import dev.nezo.burmaldaholic.core.ui.v2.TableGrid;
 import dev.nezo.burmaldaholic.core.ui.v2.ClickGuard;
 import dev.nezo.burmaldaholic.core.ui.v2.V2Keys;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import dev.nezo.burmaldaholic.core.ui.v2.Viewport;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,10 +25,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * The frame of every v2 screen (docs/architecture/ui-v2.md §4.1, D5): it owns the {@link Viewport}, the
@@ -513,8 +514,8 @@ public final class V2Chrome {
 	public void acceptState(CompoundTag state) {
 		cap = dev.nezo.burmaldaholic.core.wager.BetCap.read(state);
 		long before = watchdog.lastAck();
-		long ack = state.getLongOr("ack", -1);
-		watchdog.state(state.getIntOr("ack_epoch", 0), ack);
+		long ack = Tags.longOr(state, "ack", -1);
+		watchdog.state(Tags.intOr(state, "ack_epoch", 0), ack);
 		if (ack > before && before >= 0) status.clearFlash(); // an answered action makes an old "why not" stale
 	}
 
@@ -790,13 +791,13 @@ public final class V2Chrome {
 	public void shake(String targetId) {
 		if (KeyMap.Ids.PRIMARY.equals(targetId)) primary.shake();
 		shakeId = targetId;
-		shakeAt = net.minecraft.util.Util.getMillis();
+		shakeAt = net.minecraft.Util.getMillis();
 	}
 
 	/** The x offset a shaking target is drawn at now (0 = still); hosts use it for their own felt targets. */
 	public int shakeDx(String targetId) {
 		if (shakeAt < 0 || !targetId.equals(shakeId) || dev.nezo.burmaldaholic.client.fx.FxSettings.reduceMotion()) return 0;
-		long age = net.minecraft.util.Util.getMillis() - shakeAt;
+		long age = net.minecraft.Util.getMillis() - shakeAt;
 		if (age >= PrimaryButton.SHAKE_MS) return 0;
 		double t = age / (double) PrimaryButton.SHAKE_MS;
 		return (int) Math.round(Math.sin(t * Math.PI * 6) * 3 * (1 - t));

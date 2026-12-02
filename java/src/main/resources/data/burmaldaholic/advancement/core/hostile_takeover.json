@@ -1,5 +1,5 @@
 {
-  "parent": "burmaldaholic:core/knock_knock",
+  "parent": "burmaldaholic:core/root",
   "display": {
     "icon": {
       "id": "minecraft:iron_sword"

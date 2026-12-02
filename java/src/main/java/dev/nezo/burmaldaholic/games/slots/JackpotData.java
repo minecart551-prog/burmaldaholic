@@ -8,8 +8,9 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * World-persistent progressive jackpot pools, one per progressive tier (GAME_DESIGN.md §8.5), in
@@ -35,7 +36,7 @@ public final class JackpotData extends SavedData {
 	}
 
 	public static JackpotData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	/** Current pool state of a progressive tier (created at the seed on first use). */
@@ -73,10 +74,10 @@ public final class JackpotData extends SavedData {
 			if (!t.progressive() || !tag.contains(t.id())) {
 				continue;
 			}
-			CompoundTag p = tag.getCompoundOrEmpty(t.id());
-			long pool = p.getLongOr("pool", -1);
+			CompoundTag p = Tags.compoundOrEmpty(tag, t.id());
+			long pool = Tags.longOr(p, "pool", -1);
 			if (pool >= 0) {
-				data.pools.put(t, new JackpotPool(pool, p.getLongOr("rem_micros", 0)));
+				data.pools.put(t, new JackpotPool(pool, Tags.longOr(p, "rem_micros", 0)));
 			}
 		}
 		return data;
@@ -90,6 +91,13 @@ public final class JackpotData extends SavedData {
 			p.putLong("rem_micros", s.remMicros());
 			tag.put(t.id(), p);
 		});
+		return tag;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
 		return tag;
 	}
 }

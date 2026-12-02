@@ -1,10 +1,10 @@
 package dev.nezo.burmaldaholic.core.network;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /**
  * Server -&gt; client: the Casino Menu's server pages ({@code core.menu.CasinoMenu}). {@code data} holds
@@ -12,9 +12,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * (action, label, active, amount) and an optional {@code error}; components are encoded with the
  * registry ops. {@code open} asks the client to open the menu on that page.
  */
-public record MenuPayload(boolean open, CompoundTag data) implements CustomPacketPayload {
-	public static CustomPacketPayload.Type<MenuPayload> TYPE;
-	public static final StreamCodec<RegistryFriendlyByteBuf, MenuPayload> CODEC = StreamCodec.composite(
+public record MenuPayload(boolean open, CompoundTag data) implements Payload {
+	public static Payload.Type<MenuPayload> TYPE;
+	public static final StreamCodec<FriendlyByteBuf, MenuPayload> CODEC = StreamCodec.composite(
 		ByteBufCodecs.BOOL, MenuPayload::open,
 		ByteBufCodecs.TRUSTED_COMPOUND_TAG, MenuPayload::data,
 		MenuPayload::new);

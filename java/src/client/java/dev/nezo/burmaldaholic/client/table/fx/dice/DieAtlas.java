@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.client.table.fx.dice;
 import dev.nezo.burmaldaholic.client.fx.motion.SnapDraw;
 import dev.nezo.burmaldaholic.client.table.fx.TableGfx;
 import dev.nezo.burmaldaholic.core.anim.dice.DieAtlasTable;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The die orientation atlas on screen (PHASE2B §3.1, CS §4.2): sheet {@code gui/tables/core/dice_atlas_<cell>.png} of
@@ -13,7 +13,7 @@ import net.minecraft.resources.Identifier;
  * float position snapped to physical pixels ({@link SnapDraw}), never scaled.
  */
 public final class DieAtlas {
-	private static final Identifier[] SHEETS = new Identifier[DieAtlasTable.CELLS.length];
+	private static final ResourceLocation[] SHEETS = new ResourceLocation[DieAtlasTable.CELLS.length];
 
 	static {
 		for (int i = 0; i < SHEETS.length; i++) SHEETS[i] = TableGfx.sheet("core/dice_atlas_" + DieAtlasTable.CELLS[i]);
@@ -34,7 +34,7 @@ public final class DieAtlas {
 	}
 
 	/** The sheet texture of a cell. */
-	public static Identifier sheet(int cell) {
+	public static ResourceLocation sheet(int cell) {
 		return SHEETS[cellIndex(cell)];
 	}
 

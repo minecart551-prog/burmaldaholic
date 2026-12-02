@@ -26,7 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -235,7 +235,7 @@ public final class Contracts {
 			return;
 		}
 		ServerPlayer sp = (ServerPlayer) player;
-		Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+		ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 		if (!id.getNamespace().equals("minecraft")) {
 			return;
 		}
@@ -245,7 +245,7 @@ public final class Contracts {
 			if (state.requiresCorrectToolForDrops() && !sp.hasCorrectToolForDrops(state)) {
 				return;
 			}
-			var silk = serverLevel.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+			var silk = serverLevel.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getOrThrow(net.minecraft.resources.ResourceKey.create(Registries.ENCHANTMENT, new ResourceLocation("silk_touch")));
 			if (EnchantmentHelper.getItemEnchantmentLevel(silk, sp.getItemInHand(InteractionHand.MAIN_HAND)) > 0) {
 				return;
 			}
@@ -259,12 +259,12 @@ public final class Contracts {
 		if (!(entity.level() instanceof ServerLevel) || entity instanceof Player) {
 			return;
 		}
-		ServerPlayer killer = entity.getLastHurtByPlayer() instanceof ServerPlayer p ? p
+		ServerPlayer killer = entity.getLastHurtByMob() instanceof ServerPlayer p ? p
 			: source.getEntity() instanceof ServerPlayer p2 ? p2 : null;
 		if (killer == null || !counts(killer) || Earnings.isNoReward(entity)) {
 			return;
 		}
-		Identifier typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+		ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
 		if (!typeId.getNamespace().equals("minecraft")) {
 			return;
 		}

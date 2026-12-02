@@ -6,7 +6,7 @@ import dev.nezo.burmaldaholic.core.ui.v2.board.BoardGeometry;
 import dev.nezo.burmaldaholic.core.ui.v2.board.HoloScale;
 import dev.nezo.burmaldaholic.core.ui.v2.board.PlateLayout;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import org.joml.Vector3f;
 
 /**

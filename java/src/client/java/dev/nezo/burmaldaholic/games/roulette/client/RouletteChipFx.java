@@ -15,10 +15,11 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Chips on the roulette felt in motion (ROULETTE-ANIM-SPEC §3.6–3.7; tables.md §0.4, §1.4). LOCAL time only: nothing
@@ -89,15 +90,15 @@ final class RouletteChipFx {
 	/** Diffs the server state (own slip, others', bots') against the last one and starts the motions it implies. */
 	void state(CompoundTag s, boolean betting, long now) {
 		Map<Spot, Long> cur = new LinkedHashMap<>();
-		ListTag list = s.getListOrEmpty("bets");
+		ListTag list = Tags.listOrEmpty(s, "bets");
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag b = list.getCompoundOrEmpty(i);
-			Spot.parseKey(b.getStringOr("spot", "")).ifPresent(sp -> cur.merge(sp, b.getLongOr("amount", 0), Long::sum));
+			CompoundTag b = Tags.compoundOrEmpty(list, i);
+			Spot.parseKey(Tags.stringOr(b, "spot", "")).ifPresent(sp -> cur.merge(sp, Tags.longOr(b, "amount", 0), Long::sum));
 		}
 		Map<String, Long> others = new HashMap<>();
 		for (String key : new String[] {"others", "bot_chips"}) {
-			CompoundTag t = s.getCompoundOrEmpty(key);
-			for (String k : t.keySet()) others.merge(k, t.getLongOr(k, 0), Long::sum);
+			CompoundTag t = Tags.compoundOrEmpty(s, key);
+			for (String k : t.getAllKeys()) others.merge(k, Tags.longOr(t, k, 0), Long::sum);
 		}
 		if (!first && betting) {
 			int stagger = 0;

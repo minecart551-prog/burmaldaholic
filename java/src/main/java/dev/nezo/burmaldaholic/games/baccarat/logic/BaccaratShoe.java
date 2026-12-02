@@ -3,6 +3,8 @@ package dev.nezo.burmaldaholic.games.baccarat.logic;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * The table's shoe (GAME_DESIGN §20.1): {@code decks × 52} cards, reshuffled before a coup once the
@@ -83,7 +85,7 @@ public final class BaccaratShoe {
 	/** Next card; a shoe that runs dry is reshuffled without burn (cannot happen with penetration ≤ 0.9). */
 	public Card draw(IntUnaryOperator rng) {
 		if (!stacked.isEmpty()) {
-			return stacked.removeFirst();
+			return Lists.removeFirst(stacked);
 		}
 		if (pos >= cards.size()) {
 			shuffle(rng, decks, false);

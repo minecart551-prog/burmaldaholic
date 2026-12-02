@@ -4,7 +4,7 @@ import dev.nezo.burmaldaholic.core.anim.dice.ChipStacks;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 

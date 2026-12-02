@@ -16,7 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,9 +40,9 @@ public final class CasinoAdvancements {
 	/** Spec order (§19). */
 	public static final List<String> IDS = List.of("root", "first_bet", "beginners_luck", "natural", "split_personality", "royal_flush",
 		"shark_hunter", "top_five", "jackpot", "zero_hero", "hot_shooter", "plinko_edge", "scratch_top", "on_fire", "black_cat",
-		"loan_taken", "knock_knock", "hostile_takeover", "clean_slate", "not_today", "scarred", "heart_on_the_line", "devils_deal",
+		"hostile_takeover", "not_today", "scarred", "heart_on_the_line", "devils_deal",
 		"golden_hour", "beam_me_up", "vip_silver", "vip_gold", "vip_platinum", "vip_diamond", "vip_netherite", "the_house",
-		"house_always_wins", "bankrupt", "piglin_parlor", "high_roller",
+		"house_always_wins", "bankrupt",
 		// 2026-09 games: granted by the baccarat / uth modules
 		"baccarat_natural", "tie_streak", "uth_four_x", "banco", "bank_holder", "uth_house_seat", "uth_royal",
 		// Seats & Bots (BOTS.md §10): granted by poker (man_vs_machine, clean_sweep) and chemin de fer (short_circuit)
@@ -78,7 +78,7 @@ public final class CasinoAdvancements {
 	}
 
 	/** Advancement id of a §19 id ({@code burmaldaholic:core/<id>}). */
-	public static net.minecraft.resources.Identifier key(String id) {
+	public static net.minecraft.resources.ResourceLocation key(String id) {
 		return Burmaldaholic.id("core/" + id);
 	}
 
@@ -120,12 +120,12 @@ public final class CasinoAdvancements {
 
 	/** Whether the player already has {@code id}. */
 	public static boolean has(ServerPlayer player, String id) {
-		AdvancementHolder holder = player.level().getServer().getAdvancements().get(key(id));
+		Advancement holder = player.level().getServer().getAdvancements().getAdvancement(key(id));
 		return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
 	}
 
 	private static boolean award(MinecraftServer server, ServerPlayer player, String id) {
-		AdvancementHolder holder = server.getAdvancements().get(key(id));
+		Advancement holder = server.getAdvancements().getAdvancement(key(id));
 		if (holder == null) {
 			return false;
 		}

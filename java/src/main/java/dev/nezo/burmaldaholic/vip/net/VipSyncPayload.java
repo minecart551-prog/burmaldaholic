@@ -3,10 +3,10 @@ package dev.nezo.burmaldaholic.vip.net;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /**
  * Server -> client: the receiving player's VIP status and today's contracts (Casino Menu, HUD).
@@ -25,7 +25,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record VipSyncPayload(boolean open, long wagered, int tier, long todayStaked, long todayReturned, boolean contractsOn,
 		long resetTicks, long rerollCost, List<ContractView> contracts, long botNet, long botCap, long biggestWin, String biggestGame)
-		implements CustomPacketPayload {
+		implements Payload {
 	public VipSyncPayload {
 		biggestGame = biggestGame == null ? "" : biggestGame;
 	}
@@ -40,7 +40,7 @@ public record VipSyncPayload(boolean open, long wagered, int tier, long todaySta
 		this(open, wagered, tier, todayStaked, todayReturned, contractsOn, resetTicks, rerollCost, contracts, botNet, botCap, 0, "");
 	}
 
-	public static CustomPacketPayload.Type<VipSyncPayload> TYPE;
+	public static Payload.Type<VipSyncPayload> TYPE;
 
 	/** One contract row. */
 	public record ContractView(String id, long target, long progress, long reward, boolean done, boolean rerolled) {}
@@ -98,7 +98,7 @@ public record VipSyncPayload(boolean open, long wagered, int tier, long todaySta
 			ByteBufCodecs.stringUtf8(64).encode(buf, p.biggestGame.length() > 64 ? p.biggestGame.substring(0, 64) : p.biggestGame);
 		}
 	};
-	public static final StreamCodec<RegistryFriendlyByteBuf, VipSyncPayload> CODEC = RAW.cast();
+	public static final StreamCodec<FriendlyByteBuf, VipSyncPayload> CODEC = RAW.cast();
 
 	/** Same data without the open request (what the client caches). */
 	public VipSyncPayload withoutOpen() {

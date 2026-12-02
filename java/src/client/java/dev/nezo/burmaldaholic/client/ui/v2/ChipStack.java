@@ -5,7 +5,7 @@ import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import dev.nezo.burmaldaholic.core.ui.v2.BetView;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * A bet on the felt (docs/architecture/ui-v2.md §4.2): up to {@link #MAX_DISCS} top-down discs (12 / 16 px) of the

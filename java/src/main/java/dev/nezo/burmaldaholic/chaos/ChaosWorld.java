@@ -30,7 +30,7 @@ final class ChaosWorld {
 
 	/** "overworld", "the_nether", "the_end" (or the path of a custom dimension). */
 	static String dimension(ServerLevel level) {
-		return level.dimension().identifier().getPath();
+		return level.dimension().location().getPath();
 	}
 
 	static BlockInfo info(ServerLevel level, BlockPos pos) {
@@ -45,7 +45,7 @@ final class ChaosWorld {
 		for (int i = 1; i <= 3; i++) {
 			below.add(info(level, new BlockPos(x, y - i, z)));
 		}
-		return new LandingColumn(dimension(level), y, level.getMinY(), info(level, new BlockPos(x, y, z)),
+		return new LandingColumn(dimension(level), y, level.getMinBuildHeight(), info(level, new BlockPos(x, y, z)),
 			info(level, new BlockPos(x, y + 1, z)), info(level, new BlockPos(x, y + 2, z)), below);
 	}
 
@@ -65,7 +65,7 @@ final class ChaosWorld {
 			}
 			level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)); // synchronous load/generate
 		}
-		int minY = level.getMinY();
+		int minY = level.getMinBuildHeight();
 		if (dimension(level).equals("the_nether")) {
 			for (int y = 117; y > minY + 5; y--) {
 				if (Safety.isSafeLanding(column(level, x, y, z))) {
@@ -89,8 +89,8 @@ final class ChaosWorld {
 		if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
 			return null;
 		}
-		int minY = level.getMinY();
-		int maxY = level.getMaxY() - 3;
+		int minY = level.getMinBuildHeight();
+		int maxY = level.getMaxBuildHeight() - 3;
 		int[] order = {0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6};
 		for (int d : order) {
 			int y = nearY - 1 + d;
@@ -131,7 +131,7 @@ final class ChaosWorld {
 			}
 		}
 		BlockInfo below = null;
-		for (int y = y0 - 1; y >= Math.max(level.getMinY(), y0 - 24); y--) {
+		for (int y = y0 - 1; y >= Math.max(level.getMinBuildHeight(), y0 - 24); y--) {
 			BlockInfo b = info(level, new BlockPos(x, y, z));
 			if (!b.air()) {
 				below = b;
@@ -167,7 +167,7 @@ final class ChaosWorld {
 		if (here.fluid() || Safety.UNSAFE_DROP_SURFACE.contains(here.id())) {
 			return false;
 		}
-		for (int y = pos.getY() - 1; y >= Math.max(level.getMinY(), pos.getY() - 24); y--) {
+		for (int y = pos.getY() - 1; y >= Math.max(level.getMinBuildHeight(), pos.getY() - 24); y--) {
 			BlockInfo b = info(level, new BlockPos(pos.getX(), y, pos.getZ()));
 			if (!b.air()) {
 				return !b.fluid() && Safety.safeDropSurface(b);
@@ -198,7 +198,7 @@ final class ChaosWorld {
 
 	/** Seated at a casino table with an open stake within 2 chunks (a teleport would break the round). */
 	static boolean inTableRound(ServerPlayer player) {
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		int cx = SectionPos.blockToSectionCoord(player.getBlockX());
 		int cz = SectionPos.blockToSectionCoord(player.getBlockZ());
 		for (int dx = -2; dx <= 2; dx++) {

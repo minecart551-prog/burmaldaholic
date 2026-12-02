@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * The public seat header of a table (docs/architecture/ui-v2.md §7.2, D12): who sits where, for the in-world seat
@@ -88,7 +89,7 @@ public final class TablePublic {
 
 	/** Seat count of a header ({@code 0} when the tag has none). */
 	public static int seatCount(CompoundTag tag) {
-		return tag.getCompound(KEY).map(t -> t.getIntOr("n", 0)).orElse(0);
+		return Tags.optCompound(tag, KEY).map(t -> Tags.intOr(t, "n", 0)).orElse(0);
 	}
 
 	/**
@@ -96,17 +97,17 @@ public final class TablePublic {
 	 * header reads as an empty array.
 	 */
 	public static @Nullable SeatPub[] readSeats(CompoundTag tag) {
-		CompoundTag t = tag.getCompound(KEY).orElse(null);
+		CompoundTag t = java.util.Objects.requireNonNullElse(tag.getCompound(KEY), null);
 		if (t == null) return new SeatPub[0];
-		int n = Math.max(0, Math.min(16, t.getIntOr("n", 0)));
+		int n = Math.max(0, Math.min(16, Tags.intOr(t, "n", 0)));
 		SeatPub[] out = new SeatPub[n];
-		ListTag list = t.getListOrEmpty("s");
+		ListTag list = Tags.listOrEmpty(t, "s");
 		for (int k = 0; k < list.size(); k++) {
-			CompoundTag e = list.getCompoundOrEmpty(k);
-			int i = e.getIntOr("i", -1);
+			CompoundTag e = Tags.compoundOrEmpty(list, k);
+			int i = Tags.intOr(e, "i", -1);
 			if (i < 0 || i >= n) continue;
-			UUID id = e.contains("m") ? new UUID(e.getLongOr("m", 0), e.getLongOr("l", 0)) : null;
-			out[i] = new SeatPub(i, id, e.getStringOr("n", ""), e.getBooleanOr("b", false));
+			UUID id = e.contains("m") ? new UUID(Tags.longOr(e, "m", 0), Tags.longOr(e, "l", 0)) : null;
+			out[i] = new SeatPub(i, id, Tags.stringOr(e, "n", ""), Tags.booleanOr(e, "b", false));
 		}
 		return out;
 	}

@@ -1,9 +1,17 @@
 package dev.nezo.burmaldaholic.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.nezo.burmaldaholic.client.anim.AnimClock;
+import dev.nezo.burmaldaholic.client.render.compat.BlockEntityRenderState;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
+import dev.nezo.burmaldaholic.client.render.compat.ModelFeatureRenderer;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -18,10 +26,16 @@ import org.jspecify.annotations.Nullable;
  *   <li>draw in {@code submit} from the state only, using the LOD the base computed.</li>
  * </ol>
  * The base computes the shared clock ({@link AnimClock#levelMs}) and the LOD tiers, so every BER lands on the
- * same tick as the acting player's screen (fidelity F10). SKELETON: no renderer extends it yet.
+ * same tick as the acting player's screen (fidelity F10).
+ *
+ * <p>Port note: 1.20.1 calls {@link BlockEntityRenderer#render} per frame with the entity and a
+ * {@link MultiBufferSource}; this base keeps the ported extract/submit split by holding one render state per block
+ * entity (weakly referenced), extracting into it and then submitting with a {@link SubmitNodeCollector} over that
+ * buffer source. The pose handed to {@code render} is already translated to the block, exactly like 26.x's submit
+ * pass, so the drawing code is unchanged.
  */
 public abstract class SpectatorBlockEntityRenderer<T extends BlockEntity, S extends SpectatorRenderState>
-		implements BlockEntityRenderer<T, S> {
+		implements BlockEntityRenderer<T> {
 	/** Detail levels (tables.md §0.7, cards.md §0.8, slots.md §2.6). */
 	public enum Lod {
 		/** Tweened motion, text, particles. */
@@ -31,6 +45,9 @@ public abstract class SpectatorBlockEntityRenderer<T extends BlockEntity, S exte
 		/** Static face / idle pose only. */
 		STATIC
 	}
+
+	/** One extracted state per block entity; the map drops entries with the block entity. */
+	private final Map<BlockEntity, SpectatorRenderState> states = new WeakHashMap<>();
 
 	/** Blocks within which motion is tweened (default 20; slots 24, roulette 32). */
 	protected int animateRadius() {
@@ -47,7 +64,7 @@ public abstract class SpectatorBlockEntityRenderer<T extends BlockEntity, S exte
 	 * block's chunk section being visible; {@link #shouldRender} culls it by the whole footprint instead.
 	 */
 	@Override
-	public boolean shouldRenderOffScreen() {
+	public boolean shouldRenderOffScreen(T be) {
 		return true;
 	}
 
@@ -57,7 +74,15 @@ public abstract class SpectatorBlockEntityRenderer<T extends BlockEntity, S exte
 		return BlockEntityRenderer.super.shouldRender(be, cameraPos) && dev.nezo.burmaldaholic.client.table.TableCulling.visible(be);
 	}
 
-	@Override
+	/** The render state of {@code be}, created on first sight (26.x's createRenderState). */
+	public abstract S createRenderState();
+
+	@SuppressWarnings("unchecked")
+	private S stateOf(T be) {
+		return (S) states.computeIfAbsent(be, k -> createRenderState());
+	}
+
+	/** 26.x's extract pass: fills {@code state} from the block entity. */
 	public void extractRenderState(T be, S state, float partialTick, Vec3 cameraPos,
 			ModelFeatureRenderer.@Nullable CrumblingOverlay crumbling) {
 		BlockEntityRenderState.extractBase(be, state, crumbling);
@@ -72,6 +97,21 @@ public abstract class SpectatorBlockEntityRenderer<T extends BlockEntity, S exte
 		extractAnimated(be, state, partialTick);
 	}
 
+	/** 26.x's submit pass: draws only from {@code state}. */
+	public abstract void submit(S s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera);
+
 	/** Copies the game-specific sync data into {@code state}. */
-	protected abstract void extractAnimated(T be, S state, float partialTick);
+	protected void extractAnimated(T be, S state, float partialTick) {
+	}
+
+	@Override
+	public final void render(T be, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
+		S state = stateOf(be);
+		Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+		Vec3 cameraPos = camera.getPosition();
+		extractRenderState(be, state, partialTick, cameraPos, null);
+		state.blockPos = be.getBlockPos();
+		state.lightCoords = packedLight;
+		submit(state, pose, new SubmitNodeCollector(buffers), CameraRenderState.of(camera));
+	}
 }

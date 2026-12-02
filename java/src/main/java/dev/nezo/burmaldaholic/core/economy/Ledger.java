@@ -175,19 +175,15 @@ public final class Ledger {
 			if (delta >= 0) {
 				continue;
 			}
-			switch (e.getKey()) {
-				case AccountId.House h -> {
+			AccountId account = e.getKey();
+			if (account instanceof AccountId.Player p) {
+				if (balance(p.id()) + delta < 0) {
+					return p;
 				}
-				case AccountId.Player p -> {
-					if (balance(p.id()) + delta < 0) {
-						return p;
-					}
-				}
-				case AccountId.Bankroll b -> {
-					Bankroll br = bankrolls.get(b.id());
-					if (br == null || br.balance + delta < 0) {
-						return b;
-					}
+			} else if (account instanceof AccountId.Bankroll b) {
+				Bankroll br = bankrolls.get(b.id());
+				if (br == null || br.balance + delta < 0) {
+					return b;
 				}
 			}
 		}
@@ -234,28 +230,27 @@ public final class Ledger {
 		long lost = 0;
 		for (Map.Entry<AccountId, Long> e : net.entrySet()) {
 			long delta = e.getValue();
-			switch (e.getKey()) {
-				case AccountId.House h -> applied.put(h, delta);
-				case AccountId.Player p -> {
-					if (delta > 0 && creditFilter != null) {
-						delta = Math.max(0, Math.min(delta, creditFilter.applyAsLong(e)));
-					}
-					long old = balance(p.id());
-					long target = old + delta;
-					if (target > maxBalance) {
-						lost += target - Math.max(old, maxBalance);
-						target = Math.max(old, maxBalance);
-					}
-					balances.put(p.id(), target);
-					before.put(p, old);
-					applied.put(p, target - old);
+			AccountId account = e.getKey();
+			if (account instanceof AccountId.Player p) {
+				if (delta > 0 && creditFilter != null) {
+					delta = Math.max(0, Math.min(delta, creditFilter.applyAsLong(e)));
 				}
-				case AccountId.Bankroll b -> {
-					Bankroll br = bankrolls.get(b.id());
-					before.put(b, br.balance);
-					br.balance += delta;
-					applied.put(b, delta);
+				long old = balance(p.id());
+				long target = old + delta;
+				if (target > maxBalance) {
+					lost += target - Math.max(old, maxBalance);
+					target = Math.max(old, maxBalance);
 				}
+				balances.put(p.id(), target);
+				before.put(p, old);
+				applied.put(p, target - old);
+			} else if (account instanceof AccountId.Bankroll b) {
+				Bankroll br = bankrolls.get(b.id());
+				before.put(b, br.balance);
+				br.balance += delta;
+				applied.put(b, delta);
+			} else {
+				applied.put(account, delta);
 			}
 		}
 		return new Commit(true, null, applied, before, lost, late);

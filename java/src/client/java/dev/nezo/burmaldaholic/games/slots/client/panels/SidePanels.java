@@ -15,7 +15,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.present.MiniPaytable;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SlotGeometry.Rect;
 import dev.nezo.burmaldaholic.games.slots.v2.present.WinHistory;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**

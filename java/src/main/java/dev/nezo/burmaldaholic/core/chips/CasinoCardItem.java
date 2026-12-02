@@ -14,8 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.InteractionResultHolder;
 
 /**
  * Casino Card (§3.3). Given on first join. Using it opens the Casino Menu (UI.md §2) and shows the
@@ -27,21 +27,23 @@ public class CasinoCardItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp) {
 			if (CasinoMode.isEnabled(sp)) {
-				sp.sendOverlayMessage(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(Economies.get().balance(sp))));
+				sp.displayClientMessage(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(Economies.get().balance(sp))), true);
 				CasinoMenu.open(sp, "");
 			} else {
-				sp.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.casino_off"));
+				sp.displayClientMessage(Component.translatable("gui.burmaldaholic.error.casino_off"), true);
 			}
 		}
-		return InteractionResult.SUCCESS;
+		return InteractionResultHolder.success(stack);
 	}
 
 	@Override
 	@SuppressWarnings("deprecation")
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+		java.util.function.Consumer<Component> builder = tooltip::add;
 		builder.accept(Component.translatable("tooltip.burmaldaholic.casino_card").withStyle(ChatFormatting.GRAY));
 	}
 }

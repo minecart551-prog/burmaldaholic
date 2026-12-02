@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.games.extras.client;
 import dev.nezo.burmaldaholic.client.pvp.kit.Kit;
 import dev.nezo.burmaldaholic.games.extras.logic.Wheel;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The wheel block of visual/extras.md §4 (shared by Wheel of Fortune and Wheel Party): the rotating face (the baked
@@ -13,12 +13,12 @@ import net.minecraft.resources.Identifier;
  * (92, 92), flapper pivot (92, 5), stand at (28, 168).
  */
 public final class WheelDraw {
-	public static final Identifier FACE = Kit.sheet("extras/wheel_face");
-	public static final Identifier RIM = Kit.sheet("extras/wheel_rim");
-	public static final Identifier BULBS = Kit.sheet("extras/wheel_bulbs");
-	public static final Identifier ICONS_8 = Kit.sheet("extras/wheel_icons_8");
-	public static final Identifier ICONS_16 = Kit.sheet("extras/wheel_icons");
-	public static final Identifier ICONS_40 = Kit.sheet("extras/wheel_icons_40");
+	public static final ResourceLocation FACE = Kit.sheet("extras/wheel_face");
+	public static final ResourceLocation RIM = Kit.sheet("extras/wheel_rim");
+	public static final ResourceLocation BULBS = Kit.sheet("extras/wheel_bulbs");
+	public static final ResourceLocation ICONS_8 = Kit.sheet("extras/wheel_icons_8");
+	public static final ResourceLocation ICONS_16 = Kit.sheet("extras/wheel_icons");
+	public static final ResourceLocation ICONS_40 = Kit.sheet("extras/wheel_icons_40");
 	public static final String CODES = "BCHMDTEX";
 	public static final int C = 92;
 	public static final int R_FACE = 80;

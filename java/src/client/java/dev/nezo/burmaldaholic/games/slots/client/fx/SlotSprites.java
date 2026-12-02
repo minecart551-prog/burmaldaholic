@@ -2,13 +2,13 @@ package dev.nezo.burmaldaholic.games.slots.client.fx;
 
 import dev.nezo.burmaldaholic.games.slots.v2.logic.Machine;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SlotGeometry;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 
 /**
  * The generated slot art (SX1, lane B-L10; slots.md §9.1), drawn as plain textures by UV with the ONE blit overload
- * that links on every supported version ({@code blit(Identifier, x0, y0, x1, y1, u0, u1, v0, v1)}): 26.3 moved
+ * that links on every supported version ({@code blit(ResourceLocation, x0, y0, x1, y1, u0, u1, v0, v1)}): 26.3 moved
  * {@code RenderPipeline} to another package, so no pipeline-taking call may be used (checkLinkage). Consequences:
  * sprites are addressed by their PNG path under {@code textures/gui/sprites/…}, animated strips pick their frame
  * here from the frame time, nine-slices are drawn as nine blits, and colour tints are not available (a "colour" whose
@@ -21,14 +21,14 @@ public final class SlotSprites {
 	 * A texture: size, frame height (vertical strip) and animation frame time in ms (0 = code picks the frame), and a
 	 * nine-slice border (0 = stretch).
 	 */
-	public record Tex(Identifier id, int w, int h, int frameH, int frameMs, int border) {
+	public record Tex(ResourceLocation id, int w, int h, int frameH, int frameMs, int border) {
 		public int frames() {
 			return Math.max(1, h / frameH);
 		}
 	}
 
 	private static Tex sprite(String path, int w, int h, int frameH, int frameMs, int border) {
-		return new Tex(Identifier.fromNamespaceAndPath("burmaldaholic", "textures/gui/sprites/burmaldaholic/slots/" + path + ".png"), w, h, frameH, frameMs,
+		return new Tex(new ResourceLocation("burmaldaholic", "textures/gui/sprites/burmaldaholic/slots/" + path + ".png"), w, h, frameH, frameMs,
 			border);
 	}
 
@@ -36,8 +36,8 @@ public final class SlotSprites {
 		return sprite(path, w, h, h, 0, 0);
 	}
 
-	public static Identifier texture(String path) {
-		return Identifier.fromNamespaceAndPath("burmaldaholic", "textures/gui/slots/" + path);
+	public static ResourceLocation texture(String path) {
+		return new ResourceLocation("burmaldaholic", "textures/gui/slots/" + path);
 	}
 
 	// shared sprites
@@ -71,17 +71,17 @@ public final class SlotSprites {
 	public static final Tex ICON_PLUS = sprite("icon_plus", 12, 12);
 	public static final Tex ICON_BONUS = sprite("icon_bonus", 12, 12);
 	/** Atlas ids of the control icons (for the J-L2 {@code CasinoButton} kit, which draws atlas sprites). */
-	public static Identifier atlas(String path) {
-		return Identifier.fromNamespaceAndPath("burmaldaholic", "burmaldaholic/slots/" + path);
+	public static ResourceLocation atlas(String path) {
+		return new ResourceLocation("burmaldaholic", "burmaldaholic/slots/" + path);
 	}
 
-	public static final Identifier ICON_AUTO_ID = atlas("icon_auto");
-	public static final Identifier ICON_PAYTABLE_ID = atlas("icon_paytable");
-	public static final Identifier ICON_MINUS_ID = atlas("icon_minus");
-	public static final Identifier ICON_PLUS_ID = atlas("icon_plus");
-	public static final Identifier ICON_BONUS_ID = atlas("icon_bonus");
-	public static final Identifier TURBO_ON_ID = atlas("turbo_on");
-	public static final Identifier TURBO_OFF_ID = atlas("turbo_off");
+	public static final ResourceLocation ICON_AUTO_ID = atlas("icon_auto");
+	public static final ResourceLocation ICON_PAYTABLE_ID = atlas("icon_paytable");
+	public static final ResourceLocation ICON_MINUS_ID = atlas("icon_minus");
+	public static final ResourceLocation ICON_PLUS_ID = atlas("icon_plus");
+	public static final ResourceLocation ICON_BONUS_ID = atlas("icon_bonus");
+	public static final ResourceLocation TURBO_ON_ID = atlas("turbo_on");
+	public static final ResourceLocation TURBO_OFF_ID = atlas("turbo_off");
 	private static final String[] PLATES = {"mini", "minor", "major", "grand"};
 
 	public static Tex jackpotPlate(int tier) {
@@ -122,23 +122,23 @@ public final class SlotSprites {
 		return sprite("overworld/coin_pile_" + (size >= 2 ? "l" : size == 1 ? "m" : "s"), 40, 40);
 	}
 
-	public static Identifier backdrop(Machine m, boolean fs) {
+	public static ResourceLocation backdrop(Machine m, boolean fs) {
 		return texture(m.id + (fs ? "_backdrop_fs.png" : "_backdrop.png"));
 	}
 
-	public static Identifier parallax(Machine m) {
+	public static ResourceLocation parallax(Machine m) {
 		return texture(m.id + "_parallax.png");
 	}
 
 	/** 11 × (40 × 132): 8 shimmer + 3 grow keys. */
-	public static final Identifier EGG_TALL = texture("end_egg_tall.png");
+	public static final ResourceLocation EGG_TALL = texture("end_egg_tall.png");
 
 	private static boolean visible(int color) {
 		return (color >>> 24) >= 0x80;
 	}
 
 	/** Region (u, v, uw, vh in texels) of a texture of {@code tw × th} drawn into (x, y, w, h). */
-	private static void region(GuiGraphicsExtractor g, Identifier id, int tw, int th, int u, int v, int uw, int vh, int x, int y, int w, int h) {
+	private static void region(GuiGraphicsExtractor g, ResourceLocation id, int tw, int th, int u, int v, int uw, int vh, int x, int y, int w, int h) {
 		if (w <= 0 || h <= 0) return;
 		g.blit(id, x, y, x + w, y + h, u / (float) tw, (u + uw) / (float) tw, v / (float) th, (v + vh) / (float) th);
 	}
@@ -183,7 +183,7 @@ public final class SlotSprites {
 	}
 
 	/** A region of a plain texture sheet. */
-	public static void sheet(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int fw, int fh, int x, int y, int w, int h, int color) {
+	public static void sheet(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int fw, int fh, int x, int y, int w, int h, int color) {
 		if (!visible(color)) return;
 		region(g, tex, texW, texH, u, v, fw, fh, x, y, w, h);
 	}

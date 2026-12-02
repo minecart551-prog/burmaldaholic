@@ -45,7 +45,7 @@ public final class PvpAdminPage implements CasinoMenu.Page {
 	}
 
 	static boolean isOperator(ServerPlayer player) {
-		return Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+		return player.hasPermissions(2);
 	}
 
 	/** The §3.12 validation warning, or null. */

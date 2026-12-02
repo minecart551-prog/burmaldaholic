@@ -9,8 +9,8 @@ import dev.nezo.burmaldaholic.core.anim.dice.DieSample;
 import dev.nezo.burmaldaholic.core.anim.dice.Quat;
 import dev.nezo.burmaldaholic.core.anim.motion.HeightShadow;
 import dev.nezo.burmaldaholic.core.anim.motion.StageMap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Screen dice (PHASE2B §3.3, CS §4.2, DI §4.2): a {@link DieSample} drawn as its orientation-atlas frame (real pips,
@@ -37,8 +37,8 @@ public final class DiceDraw {
 	/** Rest shadow offset from the floor point, in half-edges: down-right, so it peeks out under the die (light top-left). */
 	public static final double SHADOW_DX = 0.3, SHADOW_DY = 0.45;
 	private static final HeightShadow.Out SHADOW = new HeightShadow.Out();
-	private static final Identifier[][] SHADOWS = new Identifier[DieAtlasTable.CELLS.length][3];
-	private static final Identifier[] GLINTS = new Identifier[DieAtlasTable.CELLS.length];
+	private static final ResourceLocation[][] SHADOWS = new ResourceLocation[DieAtlasTable.CELLS.length][3];
+	private static final ResourceLocation[] GLINTS = new ResourceLocation[DieAtlasTable.CELLS.length];
 
 	static {
 		for (int i = 0; i < DieAtlasTable.CELLS.length; i++) {
@@ -79,7 +79,7 @@ public final class DiceDraw {
 	}
 
 	/** Shadow sprite id (size 0 = 100 %, 1 = 80 %, 2 = 60 %). */
-	public static Identifier shadowSprite(int cell, int size) {
+	public static ResourceLocation shadowSprite(int cell, int size) {
 		return SHADOWS[DieAtlas.cellIndex(cell)][size];
 	}
 

@@ -32,12 +32,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import dev.nezo.burmaldaholic.client.anim.AnimClock;
 import net.minecraft.world.entity.player.Inventory;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
 
 /**
  * Wheel of Fortune, table UI v2 (REDESIGN.md §7.7 "Wheel: wheel left (cols 1–7), segment legend right with odds"; lane
@@ -90,14 +92,14 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		boolean busy = spinning() || serverBusy();
 		if (!chips()) {
 			long max = PAWN.max(s);
-			return ExtrasView.pawn(busy, null, PAWN.kind().equals(BetControl.ITEM) ? s.getLongOr("held_value", 0) : PAWN.amount(), max);
+			return ExtrasView.pawn(busy, null, PAWN.kind().equals(BetControl.ITEM) ? Tags.longOr(s, "held_value", 0) : PAWN.amount(), max);
 		}
 		long bal = shownBalance();
-		bet.clamp(s.getLongOr("max", 0), s.getLongOr("balance", 0));
+		bet.clamp(Tags.longOr(s, "max", 0), Tags.longOr(s, "balance", 0));
 		double top = 0;
-		CompoundTag mult = s.getCompoundOrEmpty("multipliers");
-		for (String k : mult.keySet()) top = Math.max(top, mult.getDoubleOr(k, 0));
-		return ExtrasView.chips(bet.view(s.getLongOr("min", 1), s.getLongOr("max", 0), bal, busy), busy, null, (long) Math.floor(bet.amount() * top));
+		CompoundTag mult = Tags.compoundOrEmpty(s, "multipliers");
+		for (String k : mult.getAllKeys()) top = Math.max(top, Tags.doubleOr(mult, k, 0));
+		return ExtrasView.chips(bet.view(Tags.longOr(s, "min", 1), Tags.longOr(s, "max", 0), bal, busy), busy, null, (long) Math.floor(bet.amount() * top));
 	}
 
 	@Override
@@ -121,7 +123,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		return new BetPort() {
 			@Override
 			public void add(long denom) {
-				bet.add(denom, state().getLongOr("max", 0), shownBalance());
+				bet.add(denom, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 			}
 
@@ -132,7 +134,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 
 			@Override
 			public boolean amount(long amount) { // the bet-entry control's OK (lane HR)
-				bet.set(amount, state().getLongOr("max", 0), shownBalance());
+				bet.set(amount, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 				return true;
 			}
@@ -145,7 +147,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 
 			@Override
 			public void tool(String id) {
-				long max = state().getLongOr("max", 0);
+				long max = Tags.longOr(state(), "max", 0);
 				long bal = shownBalance();
 				switch (id) {
 					case BetGates.UNDO -> bet.undo();
@@ -189,14 +191,14 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	// ---- state and the spin --------------------------------------------------------------------------------------------
 
 	private List<String> segments() {
-		ListTag list = state().getListOrEmpty("segments");
+		ListTag list = Tags.listOrEmpty(state(), "segments");
 		List<String> out = new ArrayList<>();
-		for (int i = 0; i < list.size(); i++) out.add(list.getStringOr(i, "B"));
+		for (int i = 0; i < list.size(); i++) out.add(Tags.stringOr(list, i, "B"));
 		return out.isEmpty() ? Wheel.DEFAULT_SEGMENTS : out;
 	}
 
 	private CompoundTag result() {
-		return state().getCompoundOrEmpty("result");
+		return Tags.compoundOrEmpty(state(), "result");
 	}
 
 	/**
@@ -222,14 +224,14 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	}
 
 	private void readServerBusy(CompoundTag s) {
-		long until = s.getLongOr("busy_until", -1);
+		long until = Tags.longOr(s, "busy_until", -1);
 		if (until < 0) {
 			serverBusyUntil = -1;
 			serverBusyEndMs = -1;
 			return;
 		}
-		double msPerTick = minecraft != null && minecraft.level != null ? minecraft.level.tickRateManager().millisecondsPerTick() : 50.0;
-		double end = AnimClock.localMs() + (until - s.getLongOr("game_time", until) + 1) * msPerTick;
+		double msPerTick = minecraft != null && minecraft.level != null ? 50.0 : 50.0;
+		double end = AnimClock.localMs() + (until - Tags.longOr(s, "game_time", until) + 1) * msPerTick;
 		serverBusyEndMs = until == serverBusyUntil ? Math.min(serverBusyEndMs, end) : end;
 		serverBusyUntil = until;
 	}
@@ -239,7 +241,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	}
 
 	private long shownBalance() {
-		return heldBalance >= 0 ? heldBalance : state().getLongOr("balance", 0);
+		return heldBalance >= 0 ? heldBalance : Tags.longOr(state(), "balance", 0);
 	}
 
 	@Override
@@ -249,16 +251,16 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 
 	@Override
 	protected void onStateChanged(CompoundTag newState) {
-		CompoundTag r = newState.getCompoundOrEmpty("result");
-		int seq = r.getIntOr("seq", -1);
-		int n = Math.max(2, newState.getListOrEmpty("segments").size());
+		CompoundTag r = Tags.compoundOrEmpty(newState, "result");
+		int seq = Tags.intOr(r, "seq", -1);
+		int n = Math.max(2, Tags.listOrEmpty(newState, "segments").size());
 		if (!seenState) {
 			if (!newState.isEmpty()) {
 				seenState = true;
-				if (bet.amount() <= 0) bet.add(Math.max(1, newState.getLongOr("min", 1)), newState.getLongOr("max", 0), newState.getLongOr("balance", 0));
+				if (bet.amount() <= 0) bet.add(Math.max(1, Tags.longOr(newState, "min", 1)), Tags.longOr(newState, "max", 0), Tags.longOr(newState, "balance", 0));
 				if (seq >= 0) {
 					shownSeq = seq;
-					angle = WheelAnim.restAngle(r.getIntOr("index", 0), n, SeedMix.mix(SeedMix.hash("wheel"), seq));
+					angle = WheelAnim.restAngle(Tags.intOr(r, "index", 0), n, SeedMix.mix(SeedMix.hash("wheel"), seq));
 				}
 			}
 		} else {
@@ -267,17 +269,17 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 				if (spinning()) finish(false);
 				shownSeq = seq;
 				bet.ack(); // the server played the amount: it becomes Rebet
-				int index = r.getIntOr("index", 0);
+				int index = Tags.intOr(r, "index", 0);
 				from = angle;
 				rest = WheelAnim.restAngle(index, n, SeedMix.mix(SeedMix.hash("wheel"), seq));
 				room = WheelAnim.settleRoom(rest, index, n);
 				spinStart = AnimClock.localMs();
-				spinMs = Kit.reduceMotion() ? WheelAnim.REDUCED_MS : newState.getIntOr("spin_ticks", 80) * 50.0 * 100 / Kit.speedPct();
+				spinMs = Kit.reduceMotion() ? WheelAnim.REDUCED_MS : Tags.intOr(newState, "spin_ticks", 80) * 50.0 * 100 / Kit.speedPct();
 				skipAt = -1;
 				stopAt = -1;
 				settledDone = false;
 				lastPeg = WheelAnim.pegCount(from, 360.0 / n);
-				if (!r.getBooleanOr("pawn", false)) heldBalance = newState.getLongOr("balance", 0) - r.getLongOr("net", 0);
+				if (!Tags.booleanOr(r, "pawn", false)) heldBalance = Tags.longOr(newState, "balance", 0) - Tags.longOr(r, "net", 0);
 				ClientCasinoState.holdBalanceDelta((int) spinMs + STOP_MS);
 			}
 		}
@@ -292,7 +294,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	/** Tests (NetLag lane): {the angle the next frame draws, settled 0/1, the server's segment index, ms into the spin}. */
 	public double[] poseProbe() {
 		double ms = spinStart < 0 || settledDone ? -1 : AnimClock.localMs() - spinStart;
-		return new double[] {currentAngle(), settledDone ? 1 : 0, result().getIntOr("index", -1), ms, spinMs};
+		return new double[] {currentAngle(), settledDone ? 1 : 0, Tags.intOr(result(), "index", -1), ms, spinMs};
 	}
 
 	/** Tests: the spin curve's angle at {@code ms} into the current spin (the model the frames sample). */
@@ -338,8 +340,8 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		stopAt = AnimClock.localMs();
 		heldBalance = -1;
 		CompoundTag r = result();
-		String code = r.getStringOr("code", "B");
-		long net = r.getLongOr("net", 0);
+		String code = Tags.stringOr(r, "code", "B");
+		long net = Tags.longOr(r, "net", 0);
 		if (Wheel.CREEPER.equals(code)) {
 			Kit.vanilla("entity.creeper.primed", 1f, 1f);
 		} else if (net > 0) {
@@ -350,7 +352,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		} else {
 			FxSounds.play("lose", 0.5f, 1f);
 		}
-		if (!r.getBooleanOr("pawn", false)) chrome.banner.show(net);
+		if (!Tags.booleanOr(r, "pawn", false)) chrome.banner.show(net);
 		local();
 	}
 
@@ -358,7 +360,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	protected void containerTick() {
 		super.containerTick();
 		serverBusyTick();
-		if (stopAt >= 0 && Wheel.CREEPER.equals(result().getStringOr("code", "")) && AnimClock.localMs() - stopAt > 1000 && minecraft != null) {
+		if (stopAt >= 0 && Wheel.CREEPER.equals(Tags.stringOr(result(), "code", "")) && AnimClock.localMs() - stopAt > 1000 && minecraft != null) {
 			stopAt = -1;
 			onClose(); // the chaos mob wave starts (server)
 		}
@@ -371,9 +373,10 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	}
 
 	@Override
-	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (event.isSelection() && spinning() && skip()) return true; // Space / Enter / keypad Enter, resolved by the running version
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	// ---- layout -------------------------------------------------------------------------------------------------------
@@ -403,7 +406,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		chrome.banner.regions(List.of(new Box(o.x() - 20, o.y() + o.h() / 2 + 20, o.w() + 40, 40), scene.side()), List.of());
 		hits.add(KeyMap.Ids.felt("wheel"), o, true);
 		if (PAWN.kinds(state()).size() > 1) hits.add(KeyMap.Ids.felt("stake"), stakeBox(), !v.busy());
-		if (dev.nezo.burmaldaholic.games.extras.client.pvp.wheel.WheelPartyClient.buttonLabel(state().getCompoundOrEmpty("party")) != null) {
+		if (dev.nezo.burmaldaholic.games.extras.client.pvp.wheel.WheelPartyClient.buttonLabel(Tags.compoundOrEmpty(state(), "party")) != null) {
 			hits.add(KeyMap.Ids.felt("party"), partyBox(), true);
 		}
 	}
@@ -431,10 +434,10 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	private List<Map.Entry<String, Integer>> legend() {
 		Map<String, Integer> counts = new TreeMap<>();
 		segments().forEach(c -> counts.merge(c, 1, Integer::sum));
-		CompoundTag mult = state().getCompoundOrEmpty("multipliers");
+		CompoundTag mult = Tags.compoundOrEmpty(state(), "multipliers");
 		List<Map.Entry<String, Integer>> entries = new ArrayList<>(counts.entrySet());
 		entries.sort((a, b) -> {
-			int c = Double.compare(mult.getDoubleOr(b.getKey(), 0), mult.getDoubleOr(a.getKey(), 0));
+			int c = Double.compare(Tags.doubleOr(mult, b.getKey(), 0), Tags.doubleOr(mult, a.getKey(), 0));
 			if (c != 0) return c;
 			return Integer.compare(WheelDraw.iconIndex(a.getKey()), WheelDraw.iconIndex(b.getKey()));
 		});
@@ -463,11 +466,11 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		WheelDraw.face(g, wx, wy, segs, theta);
 		double beat = stopAt >= 0 ? AnimClock.localMs() - stopAt : settledDone && spinStart >= 0 ? STOP_MS : -1;
 		CompoundTag r = result();
-		boolean shown = r.getIntOr("seq", -1) >= 0 && settledDone;
+		boolean shown = Tags.intOr(r, "seq", -1) >= 0 && settledDone;
 		if (shown) {
-			int index = r.getIntOr("index", 0);
-			boolean win = r.getLongOr("net", 0) > 0;
-			boolean creeper = Wheel.CREEPER.equals(r.getStringOr("code", ""));
+			int index = Tags.intOr(r, "index", 0);
+			boolean win = Tags.longOr(r, "net", 0) > 0;
+			boolean creeper = Wheel.CREEPER.equals(Tags.stringOr(r, "code", ""));
 			g.pose().pushMatrix();
 			g.pose().translate(wx + WheelDraw.C, wy + WheelDraw.C);
 			g.pose().rotate((float) Math.toRadians(theta));
@@ -498,22 +501,22 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		boolean still = Kit.reduceMotion();
 		WheelDraw.bulbs(g, wx, wy, i -> {
 			if (spinning() && !still) return (i + (int) Math.floor(theta / 15)) % 3 == 0 ? 1 : 0;
-			if (shown && beat >= 0 && beat < STOP_MS && r.getLongOr("net", 0) > 0) return ((int) (beat / 150) + i) % 2 == 0 ? 2 : 1;
+			if (shown && beat >= 0 && beat < STOP_MS && Tags.longOr(r, "net", 0) > 0) return ((int) (beat / 150) + i) % 2 == 0 ? 2 : 1;
 			if (still) return i % 2 == 0 ? 1 : 0;
 			return (i + now / 1500) % 2 == 0 ? 1 : 0;
 		});
 		WheelDraw.hub(g, wx, wy);
 		WheelDraw.flapper(g, wx, wy, spinning() && !still ? WheelAnim.flapper(theta, s) : 0);
-		if (shown && r.getLongOr("net", 0) > 0 && beat >= 0) {
-			popOut(g, wx, wy, r.getStringOr("code", "B"), beat);
-		} else if (shown && Wheel.CREEPER.equals(r.getStringOr("code", "")) && beat >= 0 && beat < 1200) {
+		if (shown && Tags.longOr(r, "net", 0) > 0 && beat >= 0) {
+			popOut(g, wx, wy, Tags.stringOr(r, "code", "B"), beat);
+		} else if (shown && Wheel.CREEPER.equals(Tags.stringOr(r, "code", "")) && beat >= 0 && beat < 1200) {
 			int size = still || beat < 300 ? 40 : 48;
 			if (size == 48) Kit.region(g, WheelDraw.ICONS_16, 128, 16, 16, 0, 16, 16, wx + WheelDraw.C - 24, wy + 16, 48, 48, 0xFFFFFFFF);
 			else Kit.region(g, WheelDraw.ICONS_40, 320, 40, 40, 0, 40, 40, wx + WheelDraw.C - 20, wy + 16);
 		}
 		g.pose().popMatrix();
 		g.disableScissor();
-		side(g, v, shown ? r.getStringOr("code", "") : "", mouseX, mouseY);
+		side(g, v, shown ? Tags.stringOr(r, "code", "") : "", mouseX, mouseY);
 	}
 
 	private void popOut(GuiGraphicsExtractor g, int wx, int wy, String code, double beat) {
@@ -544,7 +547,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 	private void side(GuiGraphicsExtractor g, ExtrasView v, String landed, int mx, int my) {
 		Box side = scene.side();
 		SceneKit.caption(g, font, Component.translatable(ExtrasKeys.SEGMENTS), side, side.y() + 2);
-		CompoundTag mult = state().getCompoundOrEmpty("multipliers");
+		CompoundTag mult = Tags.compoundOrEmpty(state(), "multipliers");
 		int total = segments().size();
 		int y = side.y() + 15;
 		int rowH = Math.max(11, Math.min(16, (stakeBox().y() - 4 - y) / Math.max(1, legend().size())));
@@ -554,7 +557,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 			boolean hit = code.equals(landed);
 			if (hit) V2Draw.fill(g, new Box(side.x() - 2, y - 2, side.w() + 4, rowH - 1), 0x40FFD640);
 			Kit.region(g, WheelDraw.ICONS_8, 64, 8, WheelDraw.iconIndex(code) * 8, 0, 8, 8, side.x(), y);
-			double m = mult.getDoubleOr(code, 0);
+			double m = Tags.doubleOr(mult, code, 0);
 			Component name = Component.translatable(Wheel.segmentNameKey(code));
 			Component odds = Component.translatable("gui.burmaldaholic.extras.wheel.count", Texts.number(e.getValue()), Texts.number(total));
 			Component times = Texts.raw("×" + Payouts.formatMultiplier(m)); // literal-ok: the multiplier sign
@@ -571,7 +574,7 @@ final class WheelScreen extends V2TableScreen<ExtrasView> implements dev.nezo.bu
 		if (PAWN.kinds(state()).size() > 1) {
 			SceneKit.toggle(g, font, stakeBox(), PAWN.kindLabel(), !chips(), !v.busy(), mx, my);
 		}
-		Component party = dev.nezo.burmaldaholic.games.extras.client.pvp.wheel.WheelPartyClient.buttonLabel(state().getCompoundOrEmpty("party"));
+		Component party = dev.nezo.burmaldaholic.games.extras.client.pvp.wheel.WheelPartyClient.buttonLabel(Tags.compoundOrEmpty(state(), "party"));
 		if (party != null) SceneKit.toggle(g, font, partyBox(), party, false, true, mx, my);
 	}
 }

@@ -238,7 +238,7 @@
           7.25
         ],
         "axis": "z",
-        "angle": 52.5
+        "angle": 45
       },
       "light_emission": 15,
       "faces": {
@@ -316,7 +316,7 @@
           7.25
         ],
         "axis": "z",
-        "angle": 37.5
+        "angle": 45
       },
       "light_emission": 15,
       "faces": {

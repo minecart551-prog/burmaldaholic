@@ -11,7 +11,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.present.SymbolStyle;
 import dev.nezo.burmaldaholic.games.slots.v2.present.WinShowPlan;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**

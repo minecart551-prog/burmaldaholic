@@ -2,16 +2,16 @@ package dev.nezo.burmaldaholic.core.network;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /** Server -> client: full (viewer-specific) state of the table at {@code pos}. */
-public record TableSyncPayload(BlockPos pos, CompoundTag state) implements CustomPacketPayload {
-	public static CustomPacketPayload.Type<TableSyncPayload> TYPE;
-	public static final StreamCodec<RegistryFriendlyByteBuf, TableSyncPayload> CODEC = StreamCodec.composite(
-		BlockPos.STREAM_CODEC, TableSyncPayload::pos,
+public record TableSyncPayload(BlockPos pos, CompoundTag state) implements Payload {
+	public static Payload.Type<TableSyncPayload> TYPE;
+	public static final StreamCodec<FriendlyByteBuf, TableSyncPayload> CODEC = StreamCodec.composite(
+		dev.nezo.burmaldaholic.core.net.compat.NetCodecs.BLOCK_POS, TableSyncPayload::pos,
 		ByteBufCodecs.COMPOUND_TAG, TableSyncPayload::state,
 		TableSyncPayload::new);
 

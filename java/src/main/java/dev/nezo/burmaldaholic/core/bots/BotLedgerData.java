@@ -9,7 +9,8 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * {@code <world>/data/burmaldaholic/bots.dat} (pvp-bots.md §5.4): per player {day, net} of winnings from
@@ -56,7 +57,7 @@ public final class BotLedgerData extends SavedData {
 	}
 
 	public static BotLedgerData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public long netToday(UUID player, long day) {
@@ -124,33 +125,33 @@ public final class BotLedgerData extends SavedData {
 
 	private static BotLedgerData load(CompoundTag tag) {
 		BotLedgerData d = new BotLedgerData();
-		CompoundTag n = tag.getCompoundOrEmpty("net");
-		for (String k : n.keySet()) {
+		CompoundTag n = Tags.compoundOrEmpty(tag, "net");
+		for (String k : n.getAllKeys()) {
 			try {
-				CompoundTag e = n.getCompoundOrEmpty(k);
-				d.net.put(UUID.fromString(k), new DayCount(e.getLongOr("day", 0), e.getLongOr("value", 0)));
+				CompoundTag e = Tags.compoundOrEmpty(n, k);
+				d.net.put(UUID.fromString(k), new DayCount(Tags.longOr(e, "day", 0), Tags.longOr(e, "value", 0)));
 			} catch (IllegalArgumentException ignored) {
 				// corrupt key
 			}
 		}
-		CompoundTag b = tag.getCompoundOrEmpty("buyIns");
-		for (String k : b.keySet()) {
-			CompoundTag e = b.getCompoundOrEmpty(k);
-			d.buyIns.put(k, new DayCount(e.getLongOr("day", 0), e.getLongOr("value", 0)));
+		CompoundTag b = Tags.compoundOrEmpty(tag, "buyIns");
+		for (String k : b.getAllKeys()) {
+			CompoundTag e = Tags.compoundOrEmpty(b, k);
+			d.buyIns.put(k, new DayCount(Tags.longOr(e, "day", 0), Tags.longOr(e, "value", 0)));
 		}
-		CompoundTag ad = tag.getCompoundOrEmpty("adaptive");
-		for (String k : ad.keySet()) {
+		CompoundTag ad = Tags.compoundOrEmpty(tag, "adaptive");
+		for (String k : ad.getAllKeys()) {
 			try {
-				CompoundTag e = ad.getCompoundOrEmpty(k);
-				d.adaptive.put(UUID.fromString(k), new double[] {e.getDoubleOr("hands", 0), e.getDoubleOr("net", 0)});
+				CompoundTag e = Tags.compoundOrEmpty(ad, k);
+				d.adaptive.put(UUID.fromString(k), new double[] {Tags.doubleOr(e, "hands", 0), Tags.doubleOr(e, "net", 0)});
 			} catch (IllegalArgumentException ignored) {
 				// corrupt key
 			}
 		}
-		CompoundTag es = tag.getCompoundOrEmpty("escrow");
-		for (String k : es.keySet()) {
-			CompoundTag e = es.getCompoundOrEmpty(k);
-			Escrow x = new Escrow(e.getStringOr("table", ""), e.getStringOr("bot", ""), e.getStringOr("bankroll", ""), e.getLongOr("amount", 0));
+		CompoundTag es = Tags.compoundOrEmpty(tag, "escrow");
+		for (String k : es.getAllKeys()) {
+			CompoundTag e = Tags.compoundOrEmpty(es, k);
+			Escrow x = new Escrow(Tags.stringOr(e, "table", ""), Tags.stringOr(e, "bot", ""), Tags.stringOr(e, "bankroll", ""), Tags.longOr(e, "amount", 0));
 			if (!x.bankrollId().isEmpty() && x.amount() > 0) {
 				d.escrow.put(x.id(), x);
 			}
@@ -193,5 +194,12 @@ public final class BotLedgerData extends SavedData {
 		e.putLong("day", d.day());
 		e.putLong("value", d.value());
 		return e;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

@@ -27,6 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Cashier (GAME_DESIGN.md §3.2, UI.md §3, EC-SPEC §1): deposit chip items, withdraw chips (greedy denominations,
@@ -111,9 +112,9 @@ public class CashierBlockEntity extends CasinoTableBlockEntity {
 		switch (action) {
 			case "deposit_all" -> depositAll(player);
 			case "deposit_held" -> depositHeld(player);
-			case "withdraw" -> withdraw(player, args.getLongOr("amount", 0), args.getIntOr("denom", 0));
-			case "exchange" -> exchange(player, args.getStringOr("row", ""), "out".equals(args.getStringOr("dir", "in")),
-				args.getLongOr("qty", 1), args.getBooleanOr("all", false));
+			case "withdraw" -> withdraw(player, Tags.longOr(args, "amount", 0), Tags.intOr(args, "denom", 0));
+			case "exchange" -> exchange(player, Tags.stringOr(args, "row", ""), "out".equals(Tags.stringOr(args, "dir", "in")),
+				Tags.longOr(args, "qty", 1), Tags.booleanOr(args, "all", false));
 			default -> {
 				return;
 			}
@@ -376,7 +377,7 @@ public class CashierBlockEntity extends CasinoTableBlockEntity {
 			long partial = 0;
 			for (int j = 0; j < ExchangeRows.MAIN_SLOTS; j++) {
 				ItemStack s = inv.getItem(j);
-				if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, proto)) partial += Math.max(0, s.getMaxStackSize() - s.getCount());
+				if (!s.isEmpty() && ItemStack.isSameItemSameTags(s, proto)) partial += Math.max(0, s.getMaxStackSize() - s.getCount());
 			}
 			long rest = Math.max(0, counts[i] - partial);
 			slotsNeeded += (rest + proto.getMaxStackSize() - 1) / proto.getMaxStackSize();

@@ -12,6 +12,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * The one way to report a settled wager (GAME_DESIGN.md §4.1 "every settled wager updates ...").
@@ -50,7 +52,7 @@ public final class PlayResults {
 		List<CompoundTag> queue = data.player(player).pendingResults;
 		queue.add(r.save());
 		while (queue.size() > MAX_PENDING) {
-			queue.removeFirst();
+			Lists.removeFirst(queue);
 		}
 		data.setDirty();
 	}

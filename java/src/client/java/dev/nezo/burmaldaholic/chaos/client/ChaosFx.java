@@ -18,14 +18,14 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -112,7 +112,7 @@ public final class ChaosFx {
 			}
 			case ChaosFxPayload.BUFF_RING, ChaosFxPayload.GOLD_RING -> {
 				boolean gold = ChaosFxPayload.GOLD_RING.equals(p.fx());
-				Vec3 c = p.points().getFirst();
+				Vec3 c = p.points().get(0);
 				int n = reduced ? 8 : 16;
 				for (int i = 0; i < n; i++) {
 					double[] o = ChaosFxMath.ring(i, n, 0.9, rng.nextDouble() * 0.3);
@@ -124,7 +124,7 @@ public final class ChaosFx {
 				}
 			}
 			case ChaosFxPayload.CURSE_SPIRAL -> {
-				Vec3 c = p.points().getFirst();
+				Vec3 c = p.points().get(0);
 				int n = 6;
 				int steps = reduced ? 3 : 12;
 				for (int s = 0; s < steps; s++) {
@@ -140,7 +140,7 @@ public final class ChaosFx {
 				}
 			}
 			case ChaosFxPayload.DIAMOND_COLUMN -> {
-				Vec3 at = p.points().getFirst();
+				Vec3 at = p.points().get(0);
 				int idx = p.arg();
 				for (int k = 0; k < ChaosFxMath.COLUMN_TICKS; k++) {
 					double h = ChaosFxMath.columnHeight(k * 50.0);
@@ -151,11 +151,11 @@ public final class ChaosFx {
 				}
 				later(ChaosFxMath.COLUMN_TICKS, () -> {
 					CasinoParticle.burst(level, CoreParticles.get("diamond_glint"), at.x, at.y + 0.2, at.z, reduced ? 3 : 6, 0.06, false, p.seed());
-					FxSounds.playRaw(Identifier.withDefaultNamespace("block.amethyst_block.chime"), SoundSource.PLAYERS, 0.8f, 1.0f + 0.08f * Math.min(12, idx), 0, at);
+					FxSounds.playRaw(new ResourceLocation("block.amethyst_block.chime"), SoundSource.PLAYERS, 0.8f, 1.0f + 0.08f * Math.min(12, idx), 0, at);
 				});
 			}
 			case ChaosFxPayload.XP_SPARKLE -> {
-				Vec3 c = p.points().getFirst();
+				Vec3 c = p.points().get(0);
 				CasinoParticle.burst(level, CoreParticles.get("sparkle"), c.x, c.y + 1.2, c.z, reduced ? 4 : 8, 0.07, false, p.seed());
 				add(level, ParticleTypes.HAPPY_VILLAGER, c.x, c.y + 1.4, c.z, 0, 0.05, 0);
 			}
@@ -169,7 +169,7 @@ public final class ChaosFx {
 				}
 			}
 			case ChaosFxPayload.TELEPORT_RING -> {
-				Vec3 c = p.points().getFirst();
+				Vec3 c = p.points().get(0);
 				int n = reduced ? 8 : 14;
 				for (int s = 0; s < (reduced ? 1 : 3); s++) {
 					double r = ChaosFxMath.teleportRingRadius(s * 100.0);
@@ -200,7 +200,7 @@ public final class ChaosFx {
 	}
 
 	private static void play(String vanilla, float volume, float pitch, int delayTicks) {
-		FxSounds.playRaw(Identifier.withDefaultNamespace(vanilla), SoundSource.PLAYERS, volume, pitch, delayTicks, null);
+		FxSounds.playRaw(new ResourceLocation(vanilla), SoundSource.PLAYERS, volume, pitch, delayTicks, null);
 	}
 
 	static void tick(Minecraft mc) {
@@ -264,7 +264,7 @@ public final class ChaosFx {
 		double shake = card.kind() == ChaosEvent.Kind.BAD ? ChaosFxMath.shakePx(ms, reduced) : 0;
 		int cx = w / 2 + (int) Math.round(shake);
 		int top = Math.max(4, h / 2 - 50 - size);
-		Identifier sprite = Burmaldaholic.id("chaos/card_" + card.id().toLowerCase(Locale.ROOT));
+		ResourceLocation sprite = Burmaldaholic.id("chaos/card_" + card.id().toLowerCase(Locale.ROOT));
 		g.pose().pushMatrix();
 		g.pose().translate(cx, top + size / 2f);
 		g.pose().scale((float) sx, 1f);

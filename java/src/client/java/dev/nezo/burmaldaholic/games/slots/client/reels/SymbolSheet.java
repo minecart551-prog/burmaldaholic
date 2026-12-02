@@ -8,8 +8,8 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,18 +28,18 @@ public final class SymbolSheet {
 	private static final int COLS = 16;
 	private static final int ROWS = 11;
 
-	private static final Map<Identifier, Boolean> PRESENT = new HashMap<>();
+	private static final Map<ResourceLocation, Boolean> PRESENT = new HashMap<>();
 	private static final Map<Machine, ItemStack[]> ITEMS = new EnumMap<>(Machine.class);
 
 	private SymbolSheet() {}
 
-	public static Identifier sheet(Machine m, boolean compact) {
-		return Identifier.fromNamespaceAndPath("burmaldaholic", "textures/gui/slots/" + m.id + (compact ? "_symbols_32.png" : "_symbols.png"));
+	public static ResourceLocation sheet(Machine m, boolean compact) {
+		return new ResourceLocation("burmaldaholic", "textures/gui/slots/" + m.id + (compact ? "_symbols_32.png" : "_symbols.png"));
 	}
 
 	/** Whether the generated sheet exists (checked once per resource reload). */
 	public static boolean hasSheet(Machine m, boolean compact) {
-		Identifier id = sheet(m, compact);
+		ResourceLocation id = sheet(m, compact);
 		return PRESENT.computeIfAbsent(id, k -> Minecraft.getInstance().getResourceManager().getResource(k).isPresent());
 	}
 

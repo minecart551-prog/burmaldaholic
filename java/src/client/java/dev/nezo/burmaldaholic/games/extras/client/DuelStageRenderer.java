@@ -18,12 +18,14 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.util.LightCoordsUtil;
+import dev.nezo.burmaldaholic.client.render.compat.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
@@ -90,8 +92,8 @@ public final class DuelStageRenderer {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(DuelStageSync.TYPE, (payload, context) -> accept(payload));
-		LevelRenderEvents.COLLECT_SUBMITS.register(DuelStageRenderer::render);
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(DuelStageSync.TYPE, (payload, context) -> accept(payload));
+		WorldRenderEvents.AFTER_ENTITIES.register(DuelStageRenderer::render);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> STAGES.clear());
 	}
 
@@ -126,7 +128,7 @@ public final class DuelStageRenderer {
 		STAGES.clear();
 	}
 
-	private static void render(LevelRenderContext ctx) {
+	private static void render(WorldRenderContext ctx) {
 		if (STAGES.isEmpty()) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) {
@@ -135,12 +137,13 @@ public final class DuelStageRenderer {
 		}
 		if (mc.level != dimLevel) {
 			dimLevel = mc.level;
-			dim = mc.level.dimension().identifier().toString();
+			dim = mc.level.dimension().location().toString();
 		}
-		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		float partial = ctx.tickDelta();
 		double levelMs = MotionClock.levelMs(partial);
-		Vec3 cam = ctx.levelState().cameraRenderState.pos;
-		PoseStack pose = ctx.poseStack();
+		Vec3 cam = ctx.camera().getPosition();
+		PoseStack pose = ctx.matrixStack();
+		SubmitNodeCollector out = new SubmitNodeCollector(ctx.consumers());
 		for (int i = STAGES.size() - 1; i >= 0; i--) {
 			Live l = STAGES.get(i);
 			double t = levelMs - l.sync.start() * 50.0;
@@ -161,12 +164,12 @@ public final class DuelStageRenderer {
 			int lod = dist <= LOD_FULL ? 0 : dist <= LOD_MOTION ? 1 : dist <= LOD_REST ? 2 : 3;
 			l.lod = lod;
 			if (lod == 3 || t < 0) continue;
-			draw(ctx, pose, cam, l, t, lod);
+			draw(pose, out, cam, l, t, lod);
 			sounds(mc, l, t, lod, dist);
 		}
 	}
 
-	private static void draw(LevelRenderContext ctx, PoseStack pose, Vec3 cam, Live l, double t, int lod) {
+	private static void draw(PoseStack pose, SubmitNodeCollector out, Vec3 cam, Live l, double t, int lod) {
 		Minecraft mc = Minecraft.getInstance();
 		float h = (float) DiceTray.WORLD_BLOCKS_PER_U;
 		for (int side = 0; side < 2; side++) {
@@ -187,7 +190,7 @@ public final class DuelStageRenderer {
 				pose.translate(l.plan.originX(side) - cam.x, l.plan.groundY() - cam.y, l.plan.originZ(side) - cam.z);
 				YAW.identity().rotateY((float) Math.toRadians(l.plan.yawDeg(side)));
 				pose.rotateAround(YAW, 0f, 0f, 0f); // 26.3 PoseStack has no mulPose(Quaternionf)
-				DiceWorldDraw.shadow(pose, ctx.submitNodeCollector(), smp, h, 0f, light);
+				DiceWorldDraw.shadow(pose, out, smp, h, 0f, light);
 				if (S.scale < 1) {
 					// a tied round's dice shrink into the thrower's hand (about the die centre)
 					float cx = (float) (smp.x * h);
@@ -197,7 +200,7 @@ public final class DuelStageRenderer {
 					pose.scale((float) S.scale, (float) S.scale, (float) S.scale);
 					pose.translate(-cx, -cy, -cz);
 				}
-				DiceWorldDraw.die(pose, ctx.submitNodeCollector(), smp, h, 0f, light);
+				DiceWorldDraw.die(pose, out, smp, h, 0f, light);
 				pose.popPose();
 			}
 		}

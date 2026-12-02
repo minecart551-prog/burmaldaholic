@@ -48,16 +48,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Blackjack, table UI v2 (REDESIGN.md §7.1, docs/architecture/ui-v2.md): the felt fills the screen, the dealer's fan
@@ -142,68 +143,68 @@ public class BlackjackScreen extends V2TableScreen<BlackjackView> {
 	private static Component decode(@Nullable Tag tag) {
 		if (tag == null) return Component.empty();
 		var level = Minecraft.getInstance().level;
-		var ops = level != null ? level.registryAccess().createSerializationContext(NbtOps.INSTANCE) : NbtOps.INSTANCE;
-		return ComponentSerialization.CODEC.parse(ops, tag).result().orElse(Component.empty());
+		var ops = level != null ? net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, level.registryAccess()) : NbtOps.INSTANCE;
+		return Components.CODEC.parse(ops, tag).result().orElse(Component.empty());
 	}
 
 	static Model parse(CompoundTag s) {
 		Model n = new Model();
-		n.phase = s.getStringOr("phase", "betting");
-		n.busy = s.getBooleanOr("busy", false);
-		n.roundSeq = s.getIntOr("round_seq", 0);
-		n.roundTick = s.getLongOr("round_tick", 0);
-		n.inRound = !s.getListOrEmpty("players").isEmpty();
-		n.dealer = s.getIntArray("dealer").orElse(new int[0]);
-		n.dealerAt = s.getIntArray("dealer_at").orElse(new int[n.dealer.length]);
-		n.currentSeat = s.getIntOr("current_seat", -1);
-		n.currentHand = s.getIntOr("current_hand", -1);
-		n.offer = s.getStringOr("offer", "");
-		n.insuranceMax = s.getLongOr("insurance_max", 0);
-		ListTag legal = s.getListOrEmpty("legal");
-		for (int i = 0; i < legal.size(); i++) n.legal.add(legal.getStringOr(i, ""));
-		n.betPlaced = s.getBooleanOr("bet_placed", false);
-		n.lastBet = s.getLongOr("last_bet", 0);
-		n.notice = s.getStringOr("notice", "");
-		n.seatCount = Math.max(1, s.getIntOr("seat_count", 5));
-		n.mySeat = s.getIntOr("seat", -1);
-		n.occupied = s.getListOrEmpty("seats").size();
-		CompoundTag sh = s.getCompoundOrEmpty("shoe");
-		n.shoe = new ShoeView(sh.getIntOr("size", 0), sh.getIntOr("dealt", 0), sh.getIntOr("cut", 0), sh.getIntOr("discard", 0));
-		ListTag players = s.getListOrEmpty("players");
+		n.phase = Tags.stringOr(s, "phase", "betting");
+		n.busy = Tags.booleanOr(s, "busy", false);
+		n.roundSeq = Tags.intOr(s, "round_seq", 0);
+		n.roundTick = Tags.longOr(s, "round_tick", 0);
+		n.inRound = !Tags.listOrEmpty(s, "players").isEmpty();
+		n.dealer = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(s, "dealer").orElse(new int[0]);
+		n.dealerAt = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(s, "dealer_at").orElse(new int[n.dealer.length]);
+		n.currentSeat = Tags.intOr(s, "current_seat", -1);
+		n.currentHand = Tags.intOr(s, "current_hand", -1);
+		n.offer = Tags.stringOr(s, "offer", "");
+		n.insuranceMax = Tags.longOr(s, "insurance_max", 0);
+		ListTag legal = Tags.listOrEmpty(s, "legal");
+		for (int i = 0; i < legal.size(); i++) n.legal.add(Tags.stringOr(legal, i, ""));
+		n.betPlaced = Tags.booleanOr(s, "bet_placed", false);
+		n.lastBet = Tags.longOr(s, "last_bet", 0);
+		n.notice = Tags.stringOr(s, "notice", "");
+		n.seatCount = Math.max(1, Tags.intOr(s, "seat_count", 5));
+		n.mySeat = Tags.intOr(s, "seat", -1);
+		n.occupied = Tags.listOrEmpty(s, "seats").size();
+		CompoundTag sh = Tags.compoundOrEmpty(s, "shoe");
+		n.shoe = new ShoeView(Tags.intOr(sh, "size", 0), Tags.intOr(sh, "dealt", 0), Tags.intOr(sh, "cut", 0), Tags.intOr(sh, "discard", 0));
+		ListTag players = Tags.listOrEmpty(s, "players");
 		for (int i = 0; i < players.size(); i++) {
-			CompoundTag p = players.getCompoundOrEmpty(i);
+			CompoundTag p = Tags.compoundOrEmpty(players, i);
 			List<Hand> hands = new ArrayList<>();
-			ListTag hs = p.getListOrEmpty("hands");
+			ListTag hs = Tags.listOrEmpty(p, "hands");
 			for (int h = 0; h < hs.size(); h++) {
-				CompoundTag ht = hs.getCompoundOrEmpty(h);
-				int[] codes = ht.getIntArray("cards").orElse(new int[0]);
-				hands.add(new Hand(codes, ht.getIntArray("cards_at").orElse(new int[codes.length]), ht.getLongOr("bet", 0), ht.getBooleanOr("doubled", false),
-					ht.getBooleanOr("split", false), ht.getBooleanOr("done", false), ht.getStringOr("outcome", ""), ht.getLongOr("ret", 0)));
+				CompoundTag ht = Tags.compoundOrEmpty(hs, h);
+				int[] codes = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(ht, "cards").orElse(new int[0]);
+				hands.add(new Hand(codes, dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(ht, "cards_at").orElse(new int[codes.length]), Tags.longOr(ht, "bet", 0), Tags.booleanOr(ht, "doubled", false),
+					Tags.booleanOr(ht, "split", false), Tags.booleanOr(ht, "done", false), Tags.stringOr(ht, "outcome", ""), Tags.longOr(ht, "ret", 0)));
 			}
-			boolean bot = p.getBooleanOr("bot", false);
-			n.seats.add(new Seat(p.getIntOr("seat", -1), p.getStringOr("name", ""), bot ? decode(p.get("name_c")) : null, bot, p.getBooleanOr("you", false),
-				p.getLongOr("bet", 0), p.getBooleanOr("settled", false), p.getLongOr("net", 0), p.getLongOr("ret", 0), p.getLongOr("staked", 0),
-				p.getStringOr("tier", ""), hands, p.getLongOr("insurance", 0)));
+			boolean bot = Tags.booleanOr(p, "bot", false);
+			n.seats.add(new Seat(Tags.intOr(p, "seat", -1), Tags.stringOr(p, "name", ""), bot ? decode(p.get("name_c")) : null, bot, Tags.booleanOr(p, "you", false),
+				Tags.longOr(p, "bet", 0), Tags.booleanOr(p, "settled", false), Tags.longOr(p, "net", 0), Tags.longOr(p, "ret", 0), Tags.longOr(p, "staked", 0),
+				Tags.stringOr(p, "tier", ""), hands, Tags.longOr(p, "insurance", 0)));
 		}
 		Map<Integer, Long> bets = new HashMap<>();
-		ListTag bl = s.getListOrEmpty("bets");
-		for (int i = 0; i < bl.size(); i++) bets.put(bl.getCompoundOrEmpty(i).getIntOr("seat", -1), bl.getCompoundOrEmpty(i).getLongOr("amount", 0));
+		ListTag bl = Tags.listOrEmpty(s, "bets");
+		for (int i = 0; i < bl.size(); i++) bets.put(Tags.intOr(Tags.compoundOrEmpty(bl, i), "seat", -1), Tags.longOr(Tags.compoundOrEmpty(bl, i), "amount", 0));
 		n.placedAmount = n.mySeat >= 0 ? bets.getOrDefault(n.mySeat, 0L) : 0;
 		if (!n.inRound) {
 			// the betting lobby: seated humans with their bets, bots with their virtual bets
-			ListTag seats = s.getListOrEmpty("seats");
+			ListTag seats = Tags.listOrEmpty(s, "seats");
 			for (int i = 0; i < seats.size(); i++) {
-				CompoundTag st = seats.getCompoundOrEmpty(i);
-				int idx = st.getIntOr("index", -1);
-				n.seats.add(new Seat(idx, st.getStringOr("name", ""), null, false, st.getBooleanOr("you", false), bets.getOrDefault(idx, 0L), false, 0, 0, 0, "",
+				CompoundTag st = Tags.compoundOrEmpty(seats, i);
+				int idx = Tags.intOr(st, "index", -1);
+				n.seats.add(new Seat(idx, Tags.stringOr(st, "name", ""), null, false, Tags.booleanOr(st, "you", false), bets.getOrDefault(idx, 0L), false, 0, 0, 0, "",
 					List.of(), 0));
 			}
-			ListTag bots = s.getListOrEmpty("bot_seats");
+			ListTag bots = Tags.listOrEmpty(s, "bot_seats");
 			for (int i = 0; i < bots.size(); i++) {
-				CompoundTag bt = bots.getCompoundOrEmpty(i);
-				int idx = bt.getIntOr("seat", -1);
+				CompoundTag bt = Tags.compoundOrEmpty(bots, i);
+				int idx = Tags.intOr(bt, "seat", -1);
 				if (n.seats.stream().anyMatch(x -> x.seat() == idx)) continue;
-				n.seats.add(new Seat(idx, "", decode(bt.get("name_c")), true, false, bt.getLongOr("amount", 0), false, 0, 0, 0, "", List.of(), 0));
+				n.seats.add(new Seat(idx, "", decode(bt.get("name_c")), true, false, Tags.longOr(bt, "amount", 0), false, 0, 0, 0, "", List.of(), 0));
 			}
 		}
 		if (n.betPlaced && n.placedAmount <= 0) n.placedAmount = Math.max(1, n.lastBet);

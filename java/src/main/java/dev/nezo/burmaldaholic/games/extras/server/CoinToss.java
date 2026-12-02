@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -20,9 +19,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -53,7 +51,7 @@ public final class CoinToss {
 		remove(player.getUUID());
 		Vec3 look = player.getLookAngle();
 		Vec3 at = player.getEyePosition().add(look.scale(0.6)).add(0, -0.25, 0);
-		Display.ItemDisplay d = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, level);
+		Display.ItemDisplay d = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
 		d.setPos(at.x, at.y, at.z);
 		d.setYRot(player.getYRot() + 180f);
 		d.addTag(TAG);
@@ -72,7 +70,8 @@ public final class CoinToss {
 	/** The coin item with the item model's variant ({@code spin}, {@code heads}, {@code tails}). */
 	static ItemStack coin(String variant) {
 		ItemStack s = new ItemStack(ExtrasModule.LUCKY_COIN);
-		s.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(variant), List.of()));
+		int cmd = "heads".equals(variant) ? 1 : "tails".equals(variant) ? 2 : 0;
+		s.getOrCreateTag().putInt("CustomModelData", cmd);
 		return s;
 	}
 
@@ -109,8 +108,6 @@ public final class CoinToss {
 				t.level().playSound(null, d.getX(), d.getY(), d.getZ(), land != null ? land : SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.6f, 1f);
 			}
 			a.burmaldaholic$extrasTransformation(transform(k.y(), k.rollDeg(), k.scale()));
-			a.burmaldaholic$extrasInterpolationDuration(k.interpolation());
-			a.burmaldaholic$extrasInterpolationDelay(0);
 		}
 	}
 
@@ -132,7 +129,7 @@ public final class CoinToss {
 
 	/** A toss display loaded from a save (its chunk was saved mid-toss) is not ours any more. */
 	public static void onEntityLoad(Entity entity) {
-		if (entity.entityTags().contains(TAG)) {
+		if (entity.getTags().contains(TAG)) {
 			for (Toss t : TOSSES.values()) {
 				if (t.entity().equals(entity.getUUID())) {
 					return;

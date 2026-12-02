@@ -10,10 +10,10 @@ import dev.nezo.burmaldaholic.core.table.CasinoTableMenu;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
 
@@ -86,7 +86,7 @@ public abstract class CardTableScreen extends CasinoTableScreen {
 
 	/** Shared clock (ms): level game time + partial tick. */
 	protected double nowMs() {
-		return AnimClock.levelMs(minecraft == null ? 0 : minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		return AnimClock.levelMs(minecraft == null ? 0 : AnimClock.partialTick());
 	}
 
 	@Override
@@ -233,7 +233,8 @@ public abstract class CardTableScreen extends CasinoTableScreen {
 	// ---- rendering ------------------------------------------------------------------------------------------------
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
 		g.fill(0, 0, width, height, CasinoPalette.BG_DARKEST);
 		double cmx = (mouseX - ox) / fk;
 		double cmy = (mouseY - oy) / fk;
@@ -377,25 +378,30 @@ public abstract class CardTableScreen extends CasinoTableScreen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		MouseButtonEvent c = toCanvas(event);
 		if (onCanvasClick(c.x(), c.y(), c.button())) return true;
-		return super.mouseClicked(c, doubleClick);
+		return super.mouseClicked(c.x(), c.y(), c.button());
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		return super.mouseReleased(toCanvas(event));
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
+		MouseButtonEvent c = toCanvas(event);
+		return super.mouseReleased(c.x(), c.y(), c.button());
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		return super.mouseDragged(toCanvas(event), dx / fk, dy / fk);
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
+		MouseButtonEvent c = toCanvas(event);
+		return super.mouseDragged(c.x(), c.y(), c.button(), dx / fk, dy / fk);
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double dx, double dy) {
-		return super.mouseScrolled((x - ox) / fk, (y - oy) / fk, dx, dy);
+	public boolean mouseScrolled(double x, double y, double dy) {
+		return super.mouseScrolled((x - ox) / fk, (y - oy) / fk, dy);
 	}
 
 	/**

@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * World interactions of the bots module:
@@ -42,7 +43,7 @@ final class BotInteractions {
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && CasinoMode.isEnabled(sp)) {
-				BotTables.at(sp.level(), dev.nezo.burmaldaholic.core.table.parts.TableParts.mainOf(sp.level(), hit.getBlockPos())).ifPresent(f -> askToJoin(sp, f));
+				BotTables.at(((ServerLevel) sp.level()), dev.nezo.burmaldaholic.core.table.parts.TableParts.mainOf(((ServerLevel) sp.level()), hit.getBlockPos())).ifPresent(f -> askToJoin(sp, f));
 			}
 			return InteractionResult.PASS;
 		});
@@ -59,7 +60,7 @@ final class BotInteractions {
 			return false;
 		}
 		SettingsRules.View v = SettingsRules.view(actor, f.facts(), false);
-		if (!v.mayEditAccess() || !v.privateAllowed() || BotsScreenPayload.TYPE == null || !ServerPlayNetworking.canSend(host, BotsScreenPayload.TYPE)) {
+		if (!v.mayEditAccess() || !v.privateAllowed() || BotsScreenPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(host, BotsScreenPayload.TYPE)) {
 			return false;
 		}
 		TableSettings.remember(target);
@@ -68,7 +69,7 @@ final class BotInteractions {
 		s.putString("title", f.blockEntity().getBlockState().getBlock().getDescriptionId());
 		s.putString("id", target.getUUID().toString());
 		s.putString("name", target.getName().getString());
-		ServerPlayNetworking.send(host, new BotsScreenPayload("invite_confirm", true, s));
+		dev.nezo.burmaldaholic.core.network.Net.send(host, new BotsScreenPayload("invite_confirm", true, s));
 		return true;
 	}
 

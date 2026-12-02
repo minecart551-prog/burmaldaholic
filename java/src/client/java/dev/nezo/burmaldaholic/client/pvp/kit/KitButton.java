@@ -10,10 +10,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.util.FormattedCharSequence;
 import dev.nezo.burmaldaholic.client.ui.UiSprites;
 import java.util.function.Consumer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -38,7 +38,7 @@ public class KitButton extends CasinoButton {
 	}
 
 	/** An icon left of the label: a region of a code-indexed sheet ({@code texW × texH}). */
-	public record Icon(Identifier tex, int texW, int texH, int u, int v, int w, int h) {
+	public record Icon(ResourceLocation tex, int texW, int texH, int u, int v, int w, int h) {
 		CasinoButton.Icon kit() {
 			return CasinoButton.Icon.sheet(new UiSprites.Sheet(tex, texW, texH), u, v, w, h);
 		}
@@ -90,7 +90,8 @@ public class KitButton extends CasinoButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	protected void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(graphics);
 		Box box = new Box(getX(), getY(), getWidth(), getHeight());
 		V2Sprites.ButtonStyle st = style() == CasinoButton.Style.DANGER ? V2Sprites.ButtonStyle.DANGER
 			: style() == CasinoButton.Style.PRIMARY || (selected() && active) ? V2Sprites.ButtonStyle.PRIMARY : V2Sprites.ButtonStyle.NORMAL;

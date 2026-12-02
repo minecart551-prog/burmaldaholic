@@ -16,7 +16,6 @@ import dev.nezo.burmaldaholic.core.store.StoreService;
 import dev.nezo.burmaldaholic.core.store.net.StoreActionPayload;
 import dev.nezo.burmaldaholic.core.table.CasinoTableMenu;
 import dev.nezo.burmaldaholic.core.table.TableNetworking;
-import dev.nezo.burmaldaholic.loan.LoanService;
 import dev.nezo.burmaldaholic.vip.VipData;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Map;
@@ -292,26 +291,6 @@ public class CounterEdgeGameTests {
 			buy(p, "strength", 1, false);
 			buy(p, "book_mending", 1, false);
 			helper.assertTrue(total(p, Items.POTION) == 1 && total(p, Items.ENCHANTED_BOOK) == 0, "Silver: Gold offers refused");
-		});
-		helper.succeed();
-	}
-
-	/**
-	 * Exchange "out" refuses a player in default (withdrawable = balance − debt). The store uses the raw balance: borrowed
-	 * chips become items. Asserted as the SAFE behaviour; a failure here is defect T-EC1 D1.
-	 */
-	@GameTest
-	public void storeRespectsDebtLikeExchangeOut(GameTestHelper helper) {
-		withPlayer(helper, 1000, p -> {
-			open(helper, p);
-			MinecraftServer server = helper.getLevel().getServer();
-			LoanService.adminSet(server, p.getUUID(), 5000);
-			LoanService.adminDefault(server, p.getUUID());
-			helper.assertTrue(CoreServices.debt().inDefault(server, p.getUUID()), "in default");
-			long b0 = bal(p);
-			buy(p, "ender_pearl", 16, false);
-			helper.assertTrue(total(p, Items.ENDER_PEARL) == 0 && bal(p) == b0,
-				"D1: a defaulted player turned " + (b0 - bal(p)) + " owed chips into " + total(p, Items.ENDER_PEARL) + " ender pearls");
 		});
 		helper.succeed();
 	}

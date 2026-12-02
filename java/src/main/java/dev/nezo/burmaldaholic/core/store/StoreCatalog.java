@@ -18,14 +18,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -109,20 +106,27 @@ public final class StoreCatalog {
 		if (item.isEmpty()) return Optional.empty();
 		ItemStack s;
 		if (!o.potion.isEmpty()) {
-			Identifier pid = Identifier.tryParse(o.potion);
-			Optional<Holder.Reference<Potion>> p = pid == null ? Optional.empty() : BuiltInRegistries.POTION.get(pid);
+			ResourceLocation pid = ResourceLocation.tryParse(o.potion);
+			Optional<Potion> p = pid == null ? Optional.empty() : Optional.ofNullable(BuiltInRegistries.POTION.get(pid));
 			if (p.isEmpty()) return Optional.empty();
-			s = PotionContents.createItemStack(item.get(), p.get());
+			s = net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(item.get()), p.get());
 		} else if (!o.enchant.isEmpty()) {
-			Identifier eid = Identifier.tryParse(o.enchant);
+			ResourceLocation eid = ResourceLocation.tryParse(o.enchant);
 			if (eid == null) return Optional.empty();
-			Optional<Holder.Reference<Enchantment>> e = registries.lookupOrThrow(Registries.ENCHANTMENT).get(ResourceKey.create(Registries.ENCHANTMENT, eid));
+			Optional<net.minecraft.core.Holder.Reference<Enchantment>> e = registries.lookupOrThrow(Registries.ENCHANTMENT).get(ResourceKey.create(Registries.ENCHANTMENT, eid));
 			if (e.isEmpty()) return Optional.empty();
-			s = EnchantmentHelper.createBook(new EnchantmentInstance(e.get(), Math.max(1, o.level)));
+			ItemStack book = new ItemStack(net.minecraft.world.item.Items.ENCHANTED_BOOK);
+			net.minecraft.world.item.EnchantedBookItem.addEnchantment(book,
+					new EnchantmentInstance(e.get().value(), Math.max(1, o.level)));
+			s = book;
 		} else {
 			s = new ItemStack(item.get());
 		}
-		if (o.flight > 0) s.set(DataComponents.FIREWORKS, new Fireworks(o.flight, List.of()));
+		if (o.flight > 0) {
+			net.minecraft.nbt.CompoundTag fw = new net.minecraft.nbt.CompoundTag();
+			fw.putByte("Flight", (byte) o.flight);
+			s.getOrCreateTag().put("Fireworks", fw);
+		}
 		s.setCount(Math.max(1, Math.min(o.count, s.getMaxStackSize())));
 		return Optional.of(s);
 	}

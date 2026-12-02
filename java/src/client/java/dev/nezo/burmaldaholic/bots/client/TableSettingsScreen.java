@@ -15,19 +15,20 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Table settings (BOTS.md §8.2): players policy, bot count, difficulty / style, keep-a-seat-free, chatter,
@@ -89,7 +90,7 @@ public final class TableSettingsScreen extends Screen {
 
 	/** New state from the server (after an action). */
 	public void accept(CompoundTag newState) {
-		boolean modeChanged = newState.getBooleanOr("defaults", false) != state.getBooleanOr("defaults", false);
+		boolean modeChanged = Tags.booleanOr(newState, "defaults", false) != Tags.booleanOr(state, "defaults", false);
 		this.state = newState;
 		readError();
 		if (error == null && closeOnOk) {
@@ -106,20 +107,20 @@ public final class TableSettingsScreen extends Screen {
 	}
 
 	BlockPos pos() {
-		return BlockPos.of(state.getLongOr("pos", 0));
+		return BlockPos.of(Tags.longOr(state, "pos", 0));
 	}
 
 	private void readEdits() {
-		policy = SeatPolicy.byId(state.getStringOr("policy", "humans_only"), SeatPolicy.HUMANS_ONLY);
-		count = state.getIntOr("count", 0);
-		difficulty = BotDifficulty.byId(state.getStringOr("difficulty", "normal"), BotDifficulty.NORMAL);
-		keepFree = state.getBooleanOr("keepFree", true);
-		chatter = state.getBooleanOr("chatter", true);
-		speed = speedOf(state.getStringOr("speed", "NORMAL"));
-		mode = modeOf(state.getStringOr("mode", "ALLOWED"));
-		hostMayChange = state.getBooleanOr("hostMayChange", true);
-		maxBots = state.getIntOr("maxBots", 0);
-		allowPrivate = state.getBooleanOr("allowPrivate", true);
+		policy = SeatPolicy.byId(Tags.stringOr(state, "policy", "humans_only"), SeatPolicy.HUMANS_ONLY);
+		count = Tags.intOr(state, "count", 0);
+		difficulty = BotDifficulty.byId(Tags.stringOr(state, "difficulty", "normal"), BotDifficulty.NORMAL);
+		keepFree = Tags.booleanOr(state, "keepFree", true);
+		chatter = Tags.booleanOr(state, "chatter", true);
+		speed = speedOf(Tags.stringOr(state, "speed", "NORMAL"));
+		mode = modeOf(Tags.stringOr(state, "mode", "ALLOWED"));
+		hostMayChange = Tags.booleanOr(state, "hostMayChange", true);
+		maxBots = Tags.intOr(state, "maxBots", 0);
+		allowPrivate = Tags.booleanOr(state, "allowPrivate", true);
 	}
 
 	private void readError() {
@@ -131,11 +132,11 @@ public final class TableSettingsScreen extends Screen {
 
 	/** The server's error line in a state, or null. */
 	static @Nullable Component decodeError(CompoundTag state) {
-		CompoundTag e = state.getCompoundOrEmpty("error");
+		CompoundTag e = Tags.compoundOrEmpty(state, "error");
 		if (e.isEmpty() || Minecraft.getInstance().level == null) {
 			return null;
 		}
-		return ComponentSerialization.CODEC.parse(Minecraft.getInstance().level.registryAccess().createSerializationContext(NbtOps.INSTANCE), e)
+		return Components.CODEC.parse(net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, Minecraft.getInstance().level.registryAccess()), e)
 			.result().orElse(null);
 	}
 
@@ -158,11 +159,11 @@ public final class TableSettingsScreen extends Screen {
 	}
 
 	private boolean flag(String key) {
-		return state.getBooleanOr(key, false);
+		return Tags.booleanOr(state, key, false);
 	}
 
 	private @Nullable Component reason(String key) {
-		String k = state.getStringOr(key, "");
+		String k = Tags.stringOr(state, key, "");
 		return k.isEmpty() ? null : Component.translatable(k);
 	}
 
@@ -170,11 +171,11 @@ public final class TableSettingsScreen extends Screen {
 		if (!args.contains("screenDefaults")) {
 			args.putBoolean("screenDefaults", flag("defaults"));
 		}
-		ClientPlayNetworking.send(new BotsActionPayload(pos(), action, args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new BotsActionPayload(pos(), action, args));
 	}
 
 	private Component tableName() {
-		return Component.translatable(state.getStringOr("title", "gui.burmaldaholic.bots.admin.title"));
+		return Component.translatable(Tags.stringOr(state, "title", "gui.burmaldaholic.bots.admin.title"));
 	}
 
 	@Override
@@ -310,9 +311,9 @@ public final class TableSettingsScreen extends Screen {
 	private void buildMain(FlowLayout f) {
 		boolean mayEdit = flag("mayEdit");
 		Component lock = reason("lock");
-		boolean style = "STYLE".equals(state.getStringOr("diffMode", "LEVEL"));
+		boolean style = "STYLE".equals(Tags.stringOr(state, "diffMode", "LEVEL"));
 		boolean defaults = flag("defaults");
-		String host = state.getStringOr("host", "");
+		String host = Tags.stringOr(state, "host", "");
 		BotSettings shown = new BotSettings(policy, count, difficulty, keepFree, chatter, speed);
 		f.line(BotTexts.summary(shown, flag("private"), 0, host, style), GOLD);
 		if (flag("pending")) {
@@ -362,17 +363,17 @@ public final class TableSettingsScreen extends Screen {
 		if (!defaults) {
 			f.gap(4);
 			f.line(Component.translatable("gui.burmaldaholic.bots.settings.seated"), TEXT);
-			ListTag bots = state.getListOrEmpty("bots");
+			ListTag bots = Tags.listOrEmpty(state, "bots");
 			if (bots.isEmpty()) {
 				f.line(Component.translatable("gui.burmaldaholic.bots.settings.none_seated"), MUTED);
 			}
 			for (int i = 0; i < bots.size(); i++) {
-				CompoundTag b = bots.getCompoundOrEmpty(i);
-				BotDifficulty level = BotDifficulty.byId(b.getStringOr("level", "normal"), BotDifficulty.NORMAL);
-				Personality p = Personality.byId(b.getStringOr("personality", "tag"));
-				Component last = b.getBooleanOr("money", false) ? Texts.chips(b.getLongOr("stack", 0)) : Component.translatable(p.translationKey());
-				f.line(Component.translatable("gui.burmaldaholic.bots.seat_line", Texts.number(b.getIntOr("seat", i + 1)),
-					BotTexts.display(b.getStringOr("name", "")), BotTexts.level(level, style), last), TEXT);
+				CompoundTag b = Tags.compoundOrEmpty(bots, i);
+				BotDifficulty level = BotDifficulty.byId(Tags.stringOr(b, "level", "normal"), BotDifficulty.NORMAL);
+				Personality p = Personality.byId(Tags.stringOr(b, "personality", "tag"));
+				Component last = Tags.booleanOr(b, "money", false) ? Texts.chips(Tags.longOr(b, "stack", 0)) : Component.translatable(p.translationKey());
+				f.line(Component.translatable("gui.burmaldaholic.bots.seat_line", Texts.number(Tags.intOr(b, "seat", i + 1)),
+					BotTexts.display(Tags.stringOr(b, "name", "")), BotTexts.level(level, style), last), TEXT);
 				f.line(BotTexts.personality(p), MUTED);
 			}
 		}
@@ -399,7 +400,7 @@ public final class TableSettingsScreen extends Screen {
 	}
 
 	private void buildBotControls(FlowLayout f, boolean mayEdit, @Nullable Component lock, boolean style) {
-		int max = state.getIntOr("maxCount", 0);
+		int max = Tags.intOr(state, "maxCount", 0);
 		f.line(Component.translatable("gui.burmaldaholic.bots.settings.players"), TEXT);
 		boolean botsOnly = flag("botsOnly");
 		for (SeatPolicy p : new SeatPolicy[] {SeatPolicy.HUMANS_ONLY, SeatPolicy.MIXED, SeatPolicy.BOTS_ONLY}) {
@@ -427,12 +428,12 @@ public final class TableSettingsScreen extends Screen {
 		});
 		plus.active = mayEdit && withBots && count < max;
 		f.inline(Component.translatable("gui.burmaldaholic.bots.settings.count_max", Texts.number(max)), MUTED);
-		String diffMode = state.getStringOr("diffMode", "LEVEL");
+		String diffMode = Tags.stringOr(state, "diffMode", "LEVEL");
 		if ("HIDDEN".equals(diffMode)) {
 			f.line(Component.translatable("gui.burmaldaholic.bots.luck_only"), MUTED);
 		} else {
 			f.line(Component.translatable(style ? "gui.burmaldaholic.bots.settings.style" : "gui.burmaldaholic.bots.settings.difficulty"), TEXT);
-			java.util.List<String> hiddenLevels = java.util.List.of(state.getStringOr("hiddenLevels", "").split(","));
+			java.util.List<String> hiddenLevels = java.util.List.of(Tags.stringOr(state, "hiddenLevels", "").split(","));
 			for (BotDifficulty d : BotDifficulty.values()) {
 				if (hiddenLevels.contains(d.id())) {
 					continue; // stake gate (poker Easy)
@@ -462,29 +463,29 @@ public final class TableSettingsScreen extends Screen {
 	}
 
 	private Component invitedNames() {
-		ListTag invited = state.getListOrEmpty("invited");
+		ListTag invited = Tags.listOrEmpty(state, "invited");
 		if (invited.isEmpty()) {
 			return Component.translatable("gui.burmaldaholic.bots.private.none_invited");
 		}
 		List<String> names = new ArrayList<>();
 		for (int i = 0; i < invited.size(); i++) {
-			names.add(invited.getCompoundOrEmpty(i).getStringOr("name", ""));
+			names.add(Tags.stringOr(Tags.compoundOrEmpty(invited, i), "name", ""));
 		}
 		return Texts.raw(String.join(", ", names)); // literal-ok: player names
 	}
 
 	private void buildInvite(FlowLayout f) {
 		f.line(Component.translatable("gui.burmaldaholic.bots.private.invite"), TEXT);
-		ListTag nearby = state.getListOrEmpty("nearby");
+		ListTag nearby = Tags.listOrEmpty(state, "nearby");
 		if (nearby.isEmpty()) {
 			f.line(Component.translatable("gui.burmaldaholic.bots.private.none_nearby"), MUTED);
 		}
 		for (int i = 0; i < nearby.size(); i++) {
-			CompoundTag p = nearby.getCompoundOrEmpty(i);
-			f.inline(Texts.raw(p.getStringOr("name", "")), TEXT);
+			CompoundTag p = Tags.compoundOrEmpty(nearby, i);
+			f.inline(Texts.raw(Tags.stringOr(p, "name", "")), TEXT);
 			f.button(Component.translatable("gui.burmaldaholic.bots.private.invite_submit"), 40, b -> {
 				CompoundTag a = new CompoundTag();
-				a.putString("id", p.getStringOr("id", ""));
+				a.putString("id", Tags.stringOr(p, "id", ""));
 				send("invite", a);
 			});
 			f.newRow();
@@ -493,16 +494,16 @@ public final class TableSettingsScreen extends Screen {
 
 	private void buildManage(FlowLayout f) {
 		f.line(Component.translatable("gui.burmaldaholic.bots.private.manage"), TEXT);
-		ListTag invited = state.getListOrEmpty("invited");
+		ListTag invited = Tags.listOrEmpty(state, "invited");
 		if (invited.isEmpty()) {
 			f.line(Component.translatable("gui.burmaldaholic.bots.private.none_invited"), MUTED);
 		}
 		for (int i = 0; i < invited.size(); i++) {
-			CompoundTag p = invited.getCompoundOrEmpty(i);
-			f.inline(Texts.raw(p.getStringOr("name", "")), TEXT);
+			CompoundTag p = Tags.compoundOrEmpty(invited, i);
+			f.inline(Texts.raw(Tags.stringOr(p, "name", "")), TEXT);
 			Button b = f.button(Component.translatable("gui.burmaldaholic.bots.private.uninvite_submit"), 40, x -> {
 				CompoundTag a = new CompoundTag();
-				a.putString("id", p.getStringOr("id", ""));
+				a.putString("id", Tags.stringOr(p, "id", ""));
 				send("uninvite", a);
 			});
 			b.active = flag("mayAccess");
@@ -512,7 +513,7 @@ public final class TableSettingsScreen extends Screen {
 
 	private void buildLimits(FlowLayout f) {
 		boolean mayMode = flag("mayMode");
-		int seats = state.getIntOr("seats", 1);
+		int seats = Tags.intOr(state, "seats", 1);
 		if (flag("owned")) {
 			f.line(Component.translatable("gui.burmaldaholic.bots.charter.bots"), TEXT);
 			for (BotsMode m : BotsMode.values()) {
@@ -564,7 +565,7 @@ public final class TableSettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
 		int max = Math.max(0, contentHeight - (bodyBottom - bodyTop));
 		int next = Math.max(0, Math.min(max, scroll - (int) Math.round(scrollY * 12)));
 		if (next != scroll) {
@@ -572,21 +573,26 @@ public final class TableSettingsScreen extends Screen {
 			refresh();
 			return true;
 		}
-		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+		return super.mouseScrolled(mouseX, mouseY, scrollY);
 	}
 
 	// ---- rendering ----------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractBackground(g, mouseX, mouseY, a);
+	public void renderBackground(net.minecraft.client.gui.GuiGraphics gg) {
+		int mouseX = 0, mouseY = 0;
+		float a = dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick();
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.renderBackground(gg);
 		g.fill(left - 1, top - 1, left + panelW + 1, top + panelH + 1, BORDER);
 		g.fill(left, top, left + panelW, top + panelH, BG);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractRenderState(g, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		renderBackground(gg);
+		super.render(gg, mouseX, mouseY, a);
 		int y = top + 6;
 		for (var line : font.split(getTitle(), panelW - 2 * PAD)) {
 			g.text(font, line, left + PAD, y, TEXT, true);
@@ -608,7 +614,7 @@ public final class TableSettingsScreen extends Screen {
 		if (error != null) {
 			var lines = font.split(error, panelW - 2 * PAD);
 			if (!lines.isEmpty()) {
-				g.text(font, lines.getFirst(), left + PAD, errorY, ERROR, true);
+				g.text(font, lines.get(0), left + PAD, errorY, ERROR, true);
 			}
 		}
 	}

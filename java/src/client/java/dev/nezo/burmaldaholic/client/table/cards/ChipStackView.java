@@ -5,9 +5,9 @@ import dev.nezo.burmaldaholic.core.anim.cards.CardLayout;
 import dev.nezo.burmaldaholic.core.anim.cards.CardMotion;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Chip stacks on bet spots, pots and racks (docs/design/visual/cards.md §5, animation/cards.md §0.4): at most five 13 × 8
@@ -20,11 +20,11 @@ public final class ChipStackView {
 	/** Seat tints (tables.md §0.4 seat colours). */
 	public static final int[] SEAT_TINTS = {0xFFFFB74D, 0xFFBA68C8, 0xFF4FC3F7, 0xFF81C784, 0xFFF06292, 0xFFFFF176, 0xFF90A4AE};
 	private static final int[] DENOMS = dev.nezo.burmaldaholic.core.anim.dice.ChipStacks.DENOMS;
-	private static final Identifier[] DISC = new Identifier[DENOMS.length];
-	private static final Identifier[] BIG = new Identifier[DENOMS.length];
-	private static final Identifier DISC_TINT = FxSprites.sprite("cards/chip/disc_tint");
-	private static final Identifier DISC_HATCH = FxSprites.sprite("cards/chip/disc_hatch");
-	private static final Identifier SELECT = FxSprites.sprite("cards/chip/select");
+	private static final ResourceLocation[] DISC = new ResourceLocation[DENOMS.length];
+	private static final ResourceLocation[] BIG = new ResourceLocation[DENOMS.length];
+	private static final ResourceLocation DISC_TINT = FxSprites.sprite("cards/chip/disc_tint");
+	private static final ResourceLocation DISC_HATCH = FxSprites.sprite("cards/chip/disc_hatch");
+	private static final ResourceLocation SELECT = FxSprites.sprite("cards/chip/select");
 	private static final int[] FALLBACK = java.util.Arrays.stream(DENOMS).map(d -> dev.nezo.burmaldaholic.client.ui.v2.ChipStack.color(d)).toArray();
 
 	static {

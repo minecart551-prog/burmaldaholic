@@ -30,14 +30,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
 
 /**
  * Coin Flip, table UI v2 (REDESIGN.md §7.7 "Coin Flip: coin centred, Heads / Tails as two big toggle buttons"; lane E):
@@ -51,11 +53,11 @@ import net.minecraft.util.Util;
  * {@code felt.soul}, plus the kit's ids.
  */
 final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.nezo.burmaldaholic.client.fx.ClientFx.CelebrationGate {
-	private static final Identifier SPIN = Kit.sheet("extras/coin_spin");
-	private static final Identifier GLINT = Kit.sheet("extras/coin_glint");
-	private static final Identifier HEAT = Kit.sheet("extras/coin_heat");
-	private static final Identifier PIPS = Kit.sheet("extras/chain_pips");
-	private static final Identifier MINI = Kit.sheet("extras/coin_mini");
+	private static final ResourceLocation SPIN = Kit.sheet("extras/coin_spin");
+	private static final ResourceLocation GLINT = Kit.sheet("extras/coin_glint");
+	private static final ResourceLocation HEAT = Kit.sheet("extras/coin_heat");
+	private static final ResourceLocation PIPS = Kit.sheet("extras/chain_pips");
+	private static final ResourceLocation MINI = Kit.sheet("extras/coin_mini");
 	/** This machine's bet in the client session (per position, R-CDE m5). */
 	private final LocalBet bet;
 	private static final BetControl PAWN = new BetControl(true, 1);
@@ -83,8 +85,8 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 	CoinFlipScreen(CompoundTag state) {
 		super("coin", Component.translatable("gui.burmaldaholic.extras.coin.title"), state);
 		this.bet = LocalBets.of("coin", LocalBets.HAND);
-		shownSeq = state.getCompoundOrEmpty("result").getIntOr("seq", -1);
-		if (bet.amount() <= 0) bet.add(Math.max(1, state.getLongOr("min", 1)), state.getLongOr("max", 0), state.getLongOr("balance", 0));
+		shownSeq = Tags.intOr(Tags.compoundOrEmpty(state, "result"), "seq", -1);
+		if (bet.amount() <= 0) bet.add(Math.max(1, Tags.longOr(state, "min", 1)), Tags.longOr(state, "max", 0), Tags.longOr(state, "balance", 0));
 		chrome.keys(KeyMap.standard().bind(KeyMap.H, KeyMap.Ids.felt("heads")).bind(KeyMap.T, KeyMap.Ids.felt("tails")));
 	}
 
@@ -100,12 +102,12 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 		boolean busy = flipping();
 		String block = mode != Mode.NORMAL ? ExtrasKeys.REASON_SOUL : null;
 		if (!chips()) {
-			return ExtrasView.pawn(busy, block, PAWN.kind().equals(BetControl.ITEM) ? s.getLongOr("held_value", 0) : PAWN.amount(), PAWN.max(s));
+			return ExtrasView.pawn(busy, block, PAWN.kind().equals(BetControl.ITEM) ? Tags.longOr(s, "held_value", 0) : PAWN.amount(), PAWN.max(s));
 		}
-		bet.clamp(s.getLongOr("max", 0), s.getLongOr("balance", 0));
-		double payout = s.getDoubleOr("payout", CoinFlip.DEFAULT_PAYOUT);
+		bet.clamp(Tags.longOr(s, "max", 0), Tags.longOr(s, "balance", 0));
+		double payout = Tags.doubleOr(s, "payout", CoinFlip.DEFAULT_PAYOUT);
 		long upTo = bet.amount() + Payouts.floorPay(bet.amount(), payout);
-		return ExtrasView.chips(bet.view(s.getLongOr("min", 1), s.getLongOr("max", 0), shownBalance(), busy), busy, block, upTo);
+		return ExtrasView.chips(bet.view(Tags.longOr(s, "min", 1), Tags.longOr(s, "max", 0), shownBalance(), busy), busy, block, upTo);
 	}
 
 	@Override
@@ -124,7 +126,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 		return new BetPort() {
 			@Override
 			public void add(long denom) {
-				bet.add(denom, state().getLongOr("max", 0), shownBalance());
+				bet.add(denom, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 			}
 
@@ -135,7 +137,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 
 			@Override
 			public boolean amount(long amount) { // the bet-entry control's OK (lane HR)
-				bet.set(amount, state().getLongOr("max", 0), shownBalance());
+				bet.set(amount, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 				return true;
 			}
@@ -148,7 +150,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 
 			@Override
 			public void tool(String id) {
-				long max = state().getLongOr("max", 0);
+				long max = Tags.longOr(state(), "max", 0);
 				long bal = shownBalance();
 				switch (id) {
 					case BetGates.UNDO -> bet.undo();
@@ -194,8 +196,8 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 
 	@Override
 	protected void onStateChanged(CompoundTag oldState, CompoundTag newState) {
-		CompoundTag r = newState.getCompoundOrEmpty("result");
-		int seq = r.getIntOr("seq", -1);
+		CompoundTag r = Tags.compoundOrEmpty(newState, "result");
+		int seq = Tags.intOr(r, "seq", -1);
 		if (seq != shownSeq && seq >= 0) {
 			shownSeq = seq;
 			bet.ack(); // the server played the amount: it becomes Rebet
@@ -204,21 +206,21 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 			landedDone = false;
 			landSounds = 0;
 			whooshed = false;
-			holdBalance(oldState.getLongOr("balance", newState.getLongOr("balance", 0)));
+			holdBalance(Tags.longOr(oldState, "balance", Tags.longOr(newState, "balance", 0)));
 			ClientCasinoState.holdBalanceDelta((int) (durationMs() + 200));
 		}
 	}
 
 	private boolean heads() {
-		return "heads".equals(state().getCompoundOrEmpty("result").getStringOr("landed", "heads"));
+		return "heads".equals(Tags.stringOr(Tags.compoundOrEmpty(state(), "result"), "landed", "heads"));
 	}
 
 	private boolean won() {
-		return state().getCompoundOrEmpty("result").getBooleanOr("win", false);
+		return Tags.booleanOr(Tags.compoundOrEmpty(state(), "result"), "win", false);
 	}
 
 	private boolean soulResult() {
-		return state().getCompoundOrEmpty("result").getBooleanOr("soul", false);
+		return Tags.booleanOr(Tags.compoundOrEmpty(state(), "result"), "soul", false);
 	}
 
 	private double durationMs() {
@@ -250,14 +252,14 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 		landedDone = true;
 		releaseBalance();
 		HISTORY.add(new int[] {heads() ? 1 : 0, won() ? 1 : 0});
-		while (HISTORY.size() > 10) HISTORY.removeFirst();
+		while (HISTORY.size() > 10) HISTORY.remove(0);
 		dev.nezo.burmaldaholic.client.fx.ClientFx.releaseCelebration();
 		if (!won()) FxSounds.play("lose", 0.6f, 1f);
-		CompoundTag r = state().getCompoundOrEmpty("result");
+		CompoundTag r = Tags.compoundOrEmpty(state(), "result");
 		Component side = Component.translatable("gui.burmaldaholic.extras.coin." + (heads() ? "heads" : "tails"));
-		chrome.status.hint(won() ? Component.translatable("gui.burmaldaholic.extras.coin.result_win", side, Texts.chips(r.getLongOr("net", 0)))
+		chrome.status.hint(won() ? Component.translatable("gui.burmaldaholic.extras.coin.result_win", side, Texts.chips(Tags.longOr(r, "net", 0)))
 			: Component.translatable("gui.burmaldaholic.extras.coin.result_lose", side));
-		if (!r.getBooleanOr("pawn", false) && !soulResult()) chrome.banner.show(r.getLongOr("net", 0));
+		if (!Tags.booleanOr(r, "pawn", false) && !soulResult()) chrome.banner.show(Tags.longOr(r, "net", 0));
 		local();
 	}
 
@@ -288,10 +290,11 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 	}
 
 	@Override
-	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (event.isSelection() && flipping() && skip()) return true; // Space / Enter / keypad Enter, resolved by the running version
-		if (mode == Mode.TYPE && word != null && word.isFocused() && !event.isEscape()) return word.keyPressed(event);
-		return super.keyPressed(event);
+		if (mode == Mode.TYPE && word != null && word.isFocused() && !event.isEscape()) return word.keyPressed(event.key(), event.scancode(), event.modifiers());
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	// ---- layout ---------------------------------------------------------------------------------------------------------
@@ -337,7 +340,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 		hits.add(KeyMap.Ids.felt("heads"), sideBox(0), !v.busy());
 		hits.add(KeyMap.Ids.felt("tails"), sideBox(1), !v.busy());
 		if (PAWN.kinds(state()).size() > 1) hits.add(KeyMap.Ids.felt("stake"), stakeBox(), !v.busy());
-		if (state().getBooleanOr("soul", false)) hits.add(KeyMap.Ids.felt("soul"), soulBox(), !v.busy());
+		if (Tags.booleanOr(state(), "soul", false)) hits.add(KeyMap.Ids.felt("soul"), soulBox(), !v.busy());
 	}
 
 	@Override
@@ -440,23 +443,25 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (mode == Mode.HOLD && Inputs.isLeft(event.button()) && holdBar().contains(event.x(), event.y())) {
 			holding = true;
 			holdStartMs = Util.getMillis();
 			sendRaw("soul_arm", new CompoundTag());
 			return true;
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (holding) {
 			holding = false;
 			return true;
 		}
-		return super.mouseReleased(event);
+		return super.mouseReleased(event.x(), event.y(), event.button());
 	}
 
 	private int lastHeartbeat = -1;
@@ -506,8 +511,8 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 				Kit.sprite(g, Kit.core("fx/sparkle"), cx + pts[i][0] - 3, cy + pts[i][1] - 3, 7, 7, Kit.fade(0.5 + 0.5 * Math.sin(t + i)));
 			}
 		}
-		CompoundTag r = state().getCompoundOrEmpty("result");
-		if (r.getIntOr("seq", -1) >= 0 && pose.landed()) {
+		CompoundTag r = Tags.compoundOrEmpty(state(), "result");
+		if (Tags.intOr(r, "seq", -1) >= 0 && pose.landed()) {
 			Component side = Component.translatable("gui.burmaldaholic.extras.coin." + (heads() ? "heads" : "tails"));
 			double pop = landedDone ? 1 : pose.name();
 			if (pop >= 0) {
@@ -520,7 +525,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 	}
 
 	private CoinAnim.Pose pose() {
-		if (animStart < 0) return state().getCompoundOrEmpty("result").getIntOr("seq", -1) >= 0 ? CoinAnim.terminal(heads()) : CoinAnim.IDLE;
+		if (animStart < 0) return Tags.intOr(Tags.compoundOrEmpty(state(), "result"), "seq", -1) >= 0 ? CoinAnim.terminal(heads()) : CoinAnim.IDLE;
 		if (landedDone) return CoinAnim.terminal(heads());
 		return CoinAnim.toss(heads(), won(), tossMs(), Kit.reduceMotion());
 	}
@@ -556,7 +561,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 		SceneKit.caption(g, font, Component.translatable(ExtrasKeys.LAST_FLIPS), side, y);
 		List<int[]> hist = new ArrayList<>(HISTORY);
 		if (flipping()) {
-			if (hist.size() >= 10) hist.removeFirst();
+			if (hist.size() >= 10) hist.remove(0);
 			hist.add(null);
 		}
 		int heads = 0;
@@ -578,12 +583,12 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 		y += 12 + 36 + 2;
 		V2Draw.left(g, font, Component.translatable("gui.burmaldaholic.extras.coin.tally", Texts.number(heads), Texts.number(tails)),
 			new Box(side.x(), y, side.w(), 10), 0, 1, CasinoPalette.V2_TEXT, true);
-		double payout = s.getDoubleOr("payout", CoinFlip.DEFAULT_PAYOUT);
-		if (y + 24 <= soulBox().y() || !s.getBooleanOr("soul", false)) {
+		double payout = Tags.doubleOr(s, "payout", CoinFlip.DEFAULT_PAYOUT);
+		if (y + 24 <= soulBox().y() || !Tags.booleanOr(s, "soul", false)) {
 			V2Draw.left(g, font, Component.translatable("gui.burmaldaholic.extras.coin.pays", Texts.decimal(Payouts.formatMultiplier(1 + payout))),
 				new Box(side.x(), y + 12, side.w(), 10), 0, 1, CasinoPalette.V2_MUTED, true);
 		}
-		if (s.getBooleanOr("soul", false)) {
+		if (Tags.booleanOr(s, "soul", false)) {
 			dev.nezo.burmaldaholic.client.ui.v2.V2Button.draw(g, font, soulBox(),
 				Component.translatable("gui.burmaldaholic.extras.soul.button").withStyle(ChatFormatting.BOLD), null,
 				dev.nezo.burmaldaholic.client.ui.v2.V2Sprites.ButtonStyle.DANGER, !v.busy(), soulBox().contains(mx, my), false, false);
@@ -600,7 +605,7 @@ final class CoinFlipScreen extends ExtrasSceneScreen<ExtrasView> implements dev.
 			case WARN -> {
 				Kit.big(g, font, Component.translatable("gui.burmaldaholic.extras.soul.warning_title").withStyle(ChatFormatting.BOLD), cx, c.y() + 12, 2,
 					Kit.RED_LIGHT, Kit.INK);
-				Kit.wrapCentered(g, font, Component.translatable("gui.burmaldaholic.extras.soul.warning", Texts.chips(state().getLongOr("soul_value", 0))),
+				Kit.wrapCentered(g, font, Component.translatable("gui.burmaldaholic.extras.soul.warning", Texts.chips(Tags.longOr(state(), "soul_value", 0))),
 					cx, c.y() + 40, c.w() - 20, 6, Kit.BONE, true);
 			}
 			case TYPE -> Kit.wrapCentered(g, font, Component.translatable("gui.burmaldaholic.extras.soul.confirm_prompt",

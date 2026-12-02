@@ -1,6 +1,6 @@
 package dev.nezo.burmaldaholic.client.board;
 
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.joml.Quaternionf;

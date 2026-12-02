@@ -10,6 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Central wager gate: every NEW stake of any game passes {@link #check} (called by
@@ -35,7 +36,7 @@ public final class Wagers {
 			return Component.translatable("gui.burmaldaholic.error.casino_off");
 		}
 		if (ctx.table() != null) {
-			Optional<OwnedTable> owned = CoreServices.tableOwnership().owner(player.level(), ctx.table());
+			Optional<OwnedTable> owned = CoreServices.tableOwnership().owner(((ServerLevel) player.level()), ctx.table());
 			if (owned.isPresent()) {
 				if (owned.get().owner().equals(player.getUUID())) {
 					return Component.translatable("gui.burmaldaholic.error.owner_cannot_play");

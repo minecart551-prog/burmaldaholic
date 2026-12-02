@@ -38,17 +38,17 @@ public final class CoreClientModule implements CasinoClientModule {
 	public void registerClient(ClientModuleContext ctx) {
 		dev.nezo.burmaldaholic.client.table.CashierSignRenderer.register(); // MT-3: the word on the cashier booth sign
 		CasinoMode.setClientLookup(CoreClientModule::casinoEnabled);
-		ClientPlayNetworking.registerGlobalReceiver(CasinoModeSyncPayload.TYPE, (payload, context) -> casinoEnabled = payload.enabled());
-		ClientPlayNetworking.registerGlobalReceiver(PlayerStatusPayload.TYPE, (payload, context) -> ClientCasinoState.accept(payload));
-		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncPayload.TYPE, (payload, context) -> {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(CasinoModeSyncPayload.TYPE, (payload, context) -> casinoEnabled = payload.enabled());
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(PlayerStatusPayload.TYPE, (payload, context) -> ClientCasinoState.accept(payload));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(ConfigSyncPayload.TYPE, (payload, context) -> {
 			// In single player the integrated server already set the same ConfigManager.
 			if (!Minecraft.getInstance().hasSingleplayerServer()) {
 				JsonObject json = JsonParser.parseString(payload.json()).getAsJsonObject();
 				ConfigManager.get().applySynced(json);
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(TableErrorPayload.TYPE, (payload, context) -> {
-			if (Minecraft.getInstance().gui.screen() instanceof CasinoTableScreen screen && screen.getMenu().pos().equals(payload.pos())) {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(TableErrorPayload.TYPE, (payload, context) -> {
+			if (Minecraft.getInstance().screen instanceof CasinoTableScreen screen && screen.getMenu().pos().equals(payload.pos())) {
 				screen.showError(payload.message());
 			}
 		});

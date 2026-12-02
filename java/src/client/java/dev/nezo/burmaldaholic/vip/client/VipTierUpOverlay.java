@@ -18,13 +18,13 @@ import dev.nezo.burmaldaholic.core.service.VipTiers;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.vip.logic.TierUpPlan;
 import dev.nezo.burmaldaholic.vip.logic.VipRules;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -94,10 +94,10 @@ final class VipTierUpOverlay {
 			double a = i * Math.PI * 2 / n + rng.nextDouble() * 0.2;
 			level.addParticle(CoreParticles.get(type), pos.x + Math.cos(a) * 0.9, pos.y + 0.2 + (i % 3) * 0.3, pos.z + Math.sin(a) * 0.9, 0, 0.08, 0);
 		}
-		FxSounds.playRaw(Identifier.withDefaultNamespace("ui.toast.challenge_complete"), SoundSource.PLAYERS, 0.4f, 1.1f, 0, pos);
+		FxSounds.playRaw(new ResourceLocation("ui.toast.challenge_complete"), SoundSource.PLAYERS, 0.4f, 1.1f, 0, pos);
 	}
 
-	private static Identifier badge(int tier) {
+	private static ResourceLocation badge(int tier) {
 		return Burmaldaholic.id("vip/badge_large_" + VipTiers.IDS[VipTiers.clamp(tier)]);
 	}
 
@@ -189,7 +189,7 @@ final class VipTierUpOverlay {
 		int due = plan.arpeggioNotes(ms);
 		while (notesPlayed < due) {
 			float pitch = TierUpPlan.ARPEGGIO[notesPlayed];
-			FxSounds.playRaw(Identifier.withDefaultNamespace("block.note_block.bell"), SoundSource.PLAYERS, 0.7f, pitch, 0, null);
+			FxSounds.playRaw(new ResourceLocation("block.note_block.bell"), SoundSource.PLAYERS, 0.7f, pitch, 0, null);
 			notesPlayed++;
 		}
 	}

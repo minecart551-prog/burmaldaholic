@@ -3,15 +3,14 @@ package dev.nezo.burmaldaholic.games.extras.pvp.wheel;
 import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.core.mode.CasinoMode;
 import java.util.function.BiConsumer;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -21,12 +20,12 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class WheelPartyNet {
 	/** Server → client: {@code open} = open the panel if not showing; {@code message} = error / info line. */
-	public record Panel(boolean open, CompoundTag state, Component message) implements CustomPacketPayload {
-		public static CustomPacketPayload.Type<Panel> TYPE;
-		public static final StreamCodec<RegistryFriendlyByteBuf, Panel> CODEC = StreamCodec.composite(
+	public record Panel(boolean open, CompoundTag state, Component message) implements Payload {
+		public static Payload.Type<Panel> TYPE;
+		public static final StreamCodec<FriendlyByteBuf, Panel> CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, Panel::open,
 			ByteBufCodecs.COMPOUND_TAG, Panel::state,
-			ComponentSerialization.TRUSTED_STREAM_CODEC, Panel::message,
+			Components.TRUSTED_STREAM_CODEC, Panel::message,
 			Panel::new);
 
 		@Override
@@ -40,9 +39,9 @@ public final class WheelPartyNet {
 	 * {@code join {stake}}, {@code top_up {extra}}, {@code spin}, {@code leave}, {@code taunt {line}},
 	 * {@code rematch {id}}.
 	 */
-	public record Action(String action, CompoundTag args) implements CustomPacketPayload {
-		public static CustomPacketPayload.Type<Action> TYPE;
-		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
+	public record Action(String action, CompoundTag args) implements Payload {
+		public static Payload.Type<Action> TYPE;
+		public static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(32), Action::action,
 			ByteBufCodecs.COMPOUND_TAG, Action::args,
 			Action::new);
@@ -56,11 +55,11 @@ public final class WheelPartyNet {
 	private WheelPartyNet() {}
 
 	static void register(BiConsumer<ServerPlayer, Action> handler) {
-		Panel.TYPE = new CustomPacketPayload.Type<>(Burmaldaholic.id("pvp_wheel_panel"));
-		Action.TYPE = new CustomPacketPayload.Type<>(Burmaldaholic.id("pvp_wheel_action"));
-		PayloadTypeRegistry.clientboundPlay().register(Panel.TYPE, Panel.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, (payload, context) -> {
+		Panel.TYPE = new Payload.Type<>(Burmaldaholic.id("pvp_wheel_panel"));
+		Action.TYPE = new Payload.Type<>(Burmaldaholic.id("pvp_wheel_action"));
+		dev.nezo.burmaldaholic.core.network.Net.register(Panel.TYPE, Panel.CODEC);
+		dev.nezo.burmaldaholic.core.network.Net.register(Action.TYPE, Action.CODEC);
+		dev.nezo.burmaldaholic.core.network.Net.receive(Action.TYPE, (payload, context) -> {
 			if (CasinoMode.isEnabled(context.server())) {
 				handler.accept(context.player(), payload);
 			}
@@ -68,8 +67,8 @@ public final class WheelPartyNet {
 	}
 
 	static void send(ServerPlayer player, boolean open, CompoundTag state, Component message) {
-		if (Panel.TYPE != null && ServerPlayNetworking.canSend(player, Panel.TYPE)) {
-			ServerPlayNetworking.send(player, new Panel(open, state, message));
+		if (Panel.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(player, Panel.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new Panel(open, state, message));
 		}
 	}
 }

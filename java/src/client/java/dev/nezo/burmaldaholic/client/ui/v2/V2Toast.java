@@ -6,9 +6,9 @@ import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * Errors and server notices ON the felt (top-right of the PlayArea), not vanilla toasts over the TopBar

@@ -8,6 +8,8 @@ import dev.nezo.burmaldaholic.games.slots.v2.logic.Machine;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * What a slot cabinet publishes to spectators once per spin ("SpinSync", slots.md §5.2, SLOTS.md §10.5,
@@ -80,7 +82,7 @@ public record CabinetSync(Machine machine, int seq, long startTick, int seed, in
 
 		/** The window after every tumble (what this spin paid on last). */
 		public int[] finalWindow() {
-			return tumbles.isEmpty() ? window.clone() : tumbles.getLast().window();
+			return tumbles.isEmpty() ? window.clone() : Lists.last(tumbles).window();
 		}
 
 		/** Newly stuck reels this spin. */
@@ -273,12 +275,12 @@ public record CabinetSync(Machine machine, int seq, long startTick, int seed, in
 
 	/** The window the player finally sees on the reels (last spin, after its tumbles), or the rest window. */
 	public int[] finalWindow() {
-		return spins.isEmpty() ? restWindow() : spins.getLast().finalWindow();
+		return spins.isEmpty() ? restWindow() : Lists.last(spins).finalWindow();
 	}
 
 	/** Stops the reels rest on after this sync (the next spin starts from here). */
 	public int[] finalStops() {
-		return spins.isEmpty() ? prevStops.clone() : spins.getLast().stops().clone();
+		return spins.isEmpty() ? prevStops.clone() : Lists.last(spins).stops().clone();
 	}
 
 	/**

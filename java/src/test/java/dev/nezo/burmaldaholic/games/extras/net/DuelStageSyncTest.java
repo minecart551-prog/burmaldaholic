@@ -11,8 +11,7 @@ import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
 /** R-DCb: the wire caps hold on both sides (no desync), and the dimension id round-trips and filters. */
@@ -20,8 +19,8 @@ class DuelStageSyncTest {
 	private static final DuelStagePlan.Point A = new DuelStagePlan.Point(1.5, 65.1, -3.5);
 	private static final DuelStagePlan.Point B = new DuelStagePlan.Point(4.5, 65.1, -3.5);
 
-	private static RegistryFriendlyByteBuf buf() {
-		return new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+	private static FriendlyByteBuf buf() {
+		return new FriendlyByteBuf(Unpooled.buffer());
 	}
 
 	private static DuelStageSync sync(int rounds, int duellists, String dim) {
@@ -33,7 +32,7 @@ class DuelStageSyncTest {
 	}
 
 	private static DuelStageSync roundTrip(DuelStageSync s) {
-		RegistryFriendlyByteBuf b = buf();
+		FriendlyByteBuf b = buf();
 		DuelStageSync.CODEC.encode(b, s);
 		DuelStageSync back = DuelStageSync.CODEC.decode(b);
 		assertEquals(0, b.readableBytes(), "decoder consumed exactly what the encoder wrote");
@@ -72,7 +71,7 @@ class DuelStageSyncTest {
 
 	@Test
 	void readRejectsOverCapCounts() {
-		RegistryFriendlyByteBuf b = buf();
+		FriendlyByteBuf b = buf();
 		b.writeVarInt(1);
 		b.writeInt(2);
 		b.writeVarLong(3);

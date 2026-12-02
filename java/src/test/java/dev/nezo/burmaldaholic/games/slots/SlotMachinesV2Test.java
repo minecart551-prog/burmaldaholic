@@ -18,7 +18,7 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
-/** Config → engine definitions (SLOTS.md §12), exact buy RTP, tumble bound, LegacySlots (review items of lane B-L8). */
+/** Config → engine definitions (SLOTS.md §12), exact buy RTP, tumble bound (review items of lane B-L8). */
 class SlotMachinesV2Test {
 	private static SlotsV2Config.Machine config(Machine m) {
 		return switch (m) {
@@ -97,21 +97,4 @@ class SlotMachinesV2Test {
 		assertTrue(c.steps().getLast().payFifths() > 0, "the last evaluation still pays");
 	}
 
-	/** SLOTS.md §15 test 13 (v1 part): a v1 record fixture settles at its stored payout with the kept v1 evaluator. */
-	@Test
-	void legacyRecordSettlesWithTheV1Evaluator() {
-		SlotTable table = SlotTable.of(Map.of("berries", 24, "apple", 20, "diamond", 8), Map.of("berries", 10.0, "apple", 10.0, "diamond", 60.0),
-			new double[] {2, 3}, 1, false);
-		CompoundTag rec = new CompoundTag();
-		int d = Symbol.DIAMOND.ordinal();
-		int a = Symbol.APPLE.ordinal();
-		rec.putIntArray("grid", new int[] {a, a, a, d, d, d, a, a, a});
-		rec.putLong("line_bet", 2);
-		rec.putString("tier", "copper");
-		Long payout = LegacySlots.payout(rec, table);
-		assertEquals(120L, payout); // middle row: three diamonds × 60 × 2
-		assertEquals(dev.nezo.burmaldaholic.games.slots.logic.Tier.COPPER, LegacySlots.tier(rec));
-		rec.putIntArray("grid", new int[] {1, 2});
-		assertEquals(null, LegacySlots.payout(rec, table));
-	}
 }

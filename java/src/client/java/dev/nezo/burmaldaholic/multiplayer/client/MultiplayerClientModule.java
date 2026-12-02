@@ -21,15 +21,15 @@ public final class MultiplayerClientModule implements CasinoClientModule {
 
 	@Override
 	public void registerClient(ClientModuleContext ctx) {
-		ClientPlayNetworking.registerGlobalReceiver(CharterStatePayload.TYPE, (payload, context) -> {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(CharterStatePayload.TYPE, (payload, context) -> {
 			Minecraft mc = context.client();
-			if (mc.gui.screen() instanceof CharterScreen screen) {
+			if (mc.screen instanceof CharterScreen screen) {
 				screen.accept(payload);
 			} else if (payload.open()) {
-				mc.gui.setScreen(new CharterScreen(payload));
+				mc.setScreen(new CharterScreen(payload));
 			}
 		});
-		ItemTooltipCallback.EVENT.register((stack, tooltipContext, flag, lines) -> {
+		ItemTooltipCallback.EVENT.register((stack, tooltipContext, lines) -> {
 			if (MultiplayerModule.CHARTER_ITEM != null && stack.is(MultiplayerModule.CHARTER_ITEM)) {
 				lines.add(Component.translatable("tooltip.burmaldaholic.casino_charter", Texts.chips(CasinoConfig.ownership().licenseFee))
 					.withStyle(ChatFormatting.GRAY));

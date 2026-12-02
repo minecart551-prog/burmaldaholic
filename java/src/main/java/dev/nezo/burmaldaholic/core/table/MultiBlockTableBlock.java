@@ -28,7 +28,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
@@ -192,12 +192,12 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return shapes[state.getValue(FACING).get2DDataValue()][state.getValue(partProperty()).ordinal()];
 	}
 
 	@Override
-	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return getShape(state, level, pos, context);
 	}
 
@@ -209,7 +209,7 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 		int blocked = TableParts.blockedCells(context, context.getClickedPos(), main);
 		if (blocked > 0) {
 			if (!context.getLevel().isClientSide() && context.getPlayer() instanceof ServerPlayer sp) {
-				sp.sendOverlayMessage(TableParts.noRoomMessage(blocked));
+				sp.displayClientMessage(TableParts.noRoomMessage(blocked), true);
 			}
 			return null;
 		}
@@ -227,8 +227,8 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 	// ---- integrity -----------------------------------------------------------------------------
 
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction dir,
-			BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+	public BlockState updateShape(BlockState state, Direction dir, BlockState neighborState, LevelAccessor level, BlockPos pos,
+			BlockPos neighborPos) {
 		TablePart part = state.getValue(partProperty());
 		// worldgen regions (no neighbour updates there anyway) and unloaded neighbours: never cascade
 		if (part == TablePart.SINGLE || !(level instanceof Level) || TableParts.placing() || !level.hasChunkAt(neighborPos)) {
@@ -263,13 +263,13 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 	// ---- breaking ------------------------------------------------------------------------------
 
 	@Override
-	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+	public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		TablePart part = state.getValue(partProperty());
 		if (!level.isClientSide() && part.isMultiBlock() && part != TablePart.MAIN) {
 			// breaking any part breaks the table from its main block: one item (none in creative), stakes settled
 			TableParts.breakFromPart(level, pos, state, player);
 		}
-		return super.playerWillDestroy(level, pos, state, player);
+		super.playerWillDestroy(level, pos, state, player);
 	}
 
 	/**
@@ -279,7 +279,7 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 	 * check depends on the loot predicate format, which 26.3 changed.
 	 */
 	@Override
-	protected List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+	public List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
 		if (!state.getValue(partProperty()).isController()) {
 			return List.of();
 		}
@@ -291,28 +291,24 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 		return super.getDrops(state, params);
 	}
 
+	/**
+	 * 1.20.1 has no {@code onExplosionHit(drops)} hook: explosion drops go through {@link #getDrops}, which
+	 * already refuses house tables (CB-G) and non-controller parts, so only the part cascade is left to break.
+	 */
 	@Override
-	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> drops) {
-		TablePart part = state.getValue(partProperty());
-		if (!TableProtection.get().dropsAllowed(level, TableParts.mainPos(pos, state))) {
-			drops = (stack, at) -> {}; // house game (CB-G): no item
-		}
+	public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
+		BlockState state = level.getBlockState(pos);
+		TablePart part = state.is(this) ? state.getValue(partProperty()) : TablePart.SINGLE;
 		if (part.isMultiBlock() && part != TablePart.MAIN) {
-			BlockPos main = TableParts.mainPos(pos, state);
-			BlockState mainState = level.getBlockState(main);
-			if (mainState.is(this) && mainState.getValue(partProperty()) == TablePart.MAIN) {
-				// idempotent: once the main is gone, later hits on parts find nothing to drop
-				mainState.onExplosionHit(level, main, explosion, drops);
-				return;
-			}
+			TableParts.breakFromPart(level, pos, state, null);
 		}
-		super.onExplosionHit(state, level, pos, explosion, drops);
+		super.wasExploded(level, pos, explosion);
 	}
 
 	// ---- rotation ------------------------------------------------------------------------------
 
 	@Override
-	protected BlockState mirror(BlockState state, Mirror mirror) {
+	public BlockState mirror(BlockState state, Mirror mirror) {
 		BlockState s = super.mirror(state, mirror);
 		return mirror == Mirror.NONE ? s : s.setValue(partProperty(), s.getValue(partProperty()).mirrored());
 	}
@@ -332,7 +328,7 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 	// ---- use -----------------------------------------------------------------------------------
 
 	@Override
-	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
 		TablePart part = state.getValue(partProperty());
 		if (part == TablePart.SINGLE) {
 			if (player.isSecondaryUseActive()) {
@@ -353,11 +349,11 @@ public class MultiBlockTableBlock extends CasinoTableBlock {
 	private static void unfold(ServerLevel level, BlockPos pos, ServerPlayer player) {
 		MigrationDecision.Outcome o = TableParts.tryUnfold(level, pos);
 		if (o == MigrationDecision.Outcome.GROW) {
-			player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.table.unfolded"));
+			player.displayClientMessage(Component.translatable("msg.burmaldaholic.table.unfolded"), true);
 		} else if (o == MigrationDecision.Outcome.RETRY) {
-			player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.table.unfold_busy"));
+			player.displayClientMessage(Component.translatable("msg.burmaldaholic.table.unfold_busy"), true);
 		} else {
-			player.sendOverlayMessage(TableParts.noRoomMessage(Math.max(1, TableParts.blockedForUnfold(level, pos))));
+			player.displayClientMessage(TableParts.noRoomMessage(Math.max(1, TableParts.blockedForUnfold(level, pos))), true);
 		}
 	}
 }

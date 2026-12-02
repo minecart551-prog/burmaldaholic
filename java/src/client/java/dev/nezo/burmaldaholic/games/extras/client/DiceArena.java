@@ -35,9 +35,9 @@ import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import dev.nezo.burmaldaholic.games.extras.present.DiceStage;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Everything that moves in the Dice Duel arena (DI §3–§5, §9; PHASE2B §4 DCb), drawn in ART px inside the
@@ -69,10 +69,10 @@ final class DiceArena {
 	static final int LANE_X0 = 40, LANE_X1 = 163, LANE_Y0 = 58, LANE_Y1 = 114;
 	static final int PLAQUE_W = 32, PLAQUE_H = 24, PLAQUE_Y = 113;
 	static final int POT_X = 180, POT_Y = 126;
-	private static final Identifier CUP_TEX = TableGfx.spriteFile("extras/dice_duel_cup");
-	private static final Identifier GLINT = TableGfx.sprite("core/dice/rest_glint_32");
-	private static final Identifier DUST = TableGfx.spriteFile("core/dice/dust");
-	private static final Identifier SPARK = TableGfx.spriteFile("core/dice/spark");
+	private static final ResourceLocation CUP_TEX = TableGfx.spriteFile("extras/dice_duel_cup");
+	private static final ResourceLocation GLINT = TableGfx.sprite("core/dice/rest_glint_32");
+	private static final ResourceLocation DUST = TableGfx.spriteFile("core/dice/dust");
+	private static final ResourceLocation SPARK = TableGfx.spriteFile("core/dice/spark");
 	/** The atlas's oblique projection: screen v = y − κ·z (DCa; a resting top face is drawn 1:1, unsquashed). */
 	private static final double KAPPA = DieAtlasTable.KAPPA;
 	private static final int GOLD = 0xFFFFC83C, GOLD_HI = 0xFFFFF0A0, GOLD_RIM = 0xFFC88A1C;
@@ -266,7 +266,7 @@ final class DiceArena {
 	// ---- statics -----------------------------------------------------------------------------------------------------
 
 	private void arena(GuiGraphicsExtractor g, String theme, double half, int n) {
-		Identifier tex = TableGfx.sheet("extras/dice_duel_arena_" + theme);
+		ResourceLocation tex = TableGfx.sheet("extras/dice_duel_arena_" + theme);
 		if (half == 0) {
 			TableGfx.region(g, tex, DiceStage.W, DiceStage.H, 0, 0, DiceStage.W, DiceStage.H, 0, 0, 0xFFFFFFFF);
 			return;

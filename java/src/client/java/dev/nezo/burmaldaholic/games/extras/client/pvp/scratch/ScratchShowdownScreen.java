@@ -22,10 +22,10 @@ import dev.nezo.burmaldaholic.games.extras.pvp.scratch.ShowdownCard.Sym;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  * with its medal); the winner's card gets the gold border. 4–6 players: two rows of cropped cards, the controls stay.
  */
 public final class ScratchShowdownScreen extends PvpModeScreen {
-	private static final Identifier CARD = Kit.sheet("extras/scratch_card_showdown");
+	private static final ResourceLocation CARD = Kit.sheet("extras/scratch_card_showdown");
 	private static final int CELL = 24;
 	private static final int PITCH = 26;
 	private static final int RIPPLE_MS = 60;

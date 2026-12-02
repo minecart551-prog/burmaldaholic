@@ -19,8 +19,6 @@ import dev.nezo.burmaldaholic.gametest.ClientTestWorlds;
 import dev.nezo.burmaldaholic.lastchance.client.LastChanceClientModule;
 import dev.nezo.burmaldaholic.lastchance.logic.CoinFlipTimeline;
 import dev.nezo.burmaldaholic.lastchance.net.CoinFlipPayload;
-import dev.nezo.burmaldaholic.loan.client.LoanClientModule;
-import dev.nezo.burmaldaholic.loan.net.LoanFxPayload;
 import dev.nezo.burmaldaholic.vip.client.VipClientModule;
 import dev.nezo.burmaldaholic.worldgen.client.WorldgenClientModule;
 import dev.nezo.burmaldaholic.worldgen.logic.CasinoKind;
@@ -124,17 +122,6 @@ public class WorldFxClientGameTests implements FabricClientGameTest {
 			if (shown != 5) throw new AssertionError("the tier-up must show the server's tier, got " + shown);
 			context.takeScreenshot("jtest_jl3_vip_tier_up");
 			context.waitFor(mc -> VipClientModule.tierUpShown() < 0, 120);
-
-			// ---- Debt Collectors' arrival ----------------------------------------------------------------------------
-			world.getServer().runOnServer(server -> {
-				ServerPlayer p = player(server);
-				Vec3 at = p.position();
-				ServerPlayNetworking.send(p, new LoanFxPayload(p.getUUID(), at, List.of(at.add(3, 0, -2), at.add(4, 0, 0), at.add(3, 0, 2))));
-			});
-			context.waitFor(mc -> LoanClientModule.arrivalActive(), 60);
-			context.waitTicks(10);
-			context.takeScreenshot("jtest_jl3_collectors");
-			context.waitTicks(60);
 
 			// ---- casino scene: bot nameplates, attract fronts, roofline marquee ---------------------------------------
 			java.util.Set<java.util.UUID> plateIds = java.util.concurrent.ConcurrentHashMap.newKeySet();

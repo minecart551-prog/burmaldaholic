@@ -2,14 +2,13 @@ package dev.nezo.burmaldaholic.client.pvp.kit;
 
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 
 /**
- * Faces on plates, legend rows and the podium (visual/extras.md §7): players through {@link PlayerFaceExtractor}
+ * Faces on plates, legend rows and the podium (visual/extras.md §7): players through the 1.20.1 skin face
  * (the connection's skin, else the default skin of the UUID); bots by name theme: the generated bot heads
  * ({@code core/cards/bot/*}), a drawn creeper face for creeper-themed names.
  */
@@ -26,13 +25,13 @@ public final class Faces {
 			bot(g, nameKey, x, y, size);
 			return;
 		}
-		PlayerSkin skin;
+		ResourceLocation skin;
 		UUID id = parse(key);
 		PlayerInfo info = id == null || Minecraft.getInstance().getConnection() == null ? null
 			: Minecraft.getInstance().getConnection().getPlayerInfo(id);
-		if (info != null) skin = info.getSkin();
-		else skin = id == null ? DefaultPlayerSkin.getDefaultSkin() : DefaultPlayerSkin.get(id);
-		PlayerFaceExtractor.extractRenderState(g, skin, x, y, size);
+		if (info != null) skin = info.getSkinLocation();
+		else skin = id == null ? DefaultPlayerSkin.getDefaultSkin() : DefaultPlayerSkin.getDefaultSkin(id);
+		g.playerFace(skin, x, y, size);
 	}
 
 	private static UUID parse(String key) {

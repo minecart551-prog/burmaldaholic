@@ -37,6 +37,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Dice Duel (GAME_DESIGN.md §11.5): vs the house (dice used on air; chips or pawn stake, always honest) and
@@ -75,7 +76,7 @@ public final class DiceGame {
 		}
 		if (target != null && target != player) {
 			if (!cfg().pvpEnabled) {
-				player.sendOverlayMessage(ExtrasGames.error("disabled"));
+				player.displayClientMessage(ExtrasGames.error("disabled"), true);
 				return;
 			}
 		}
@@ -149,8 +150,8 @@ public final class DiceGame {
 		switch (action) {
 			case "roll" -> rollHouse(player, args);
 			case "challenge" -> challenge(player, args);
-			case "accept" -> answer(player, args.getIntOr("id", -1), true);
-			case "decline" -> answer(player, args.getIntOr("id", -1), false);
+			case "accept" -> answer(player, Tags.intOr(args, "id", -1), true);
+			case "decline" -> answer(player, Tags.intOr(args, "id", -1), false);
 			case "refresh" -> ExtrasGames.send(player, SCREEN, false, state(player, null));
 			default -> {
 			}
@@ -223,13 +224,13 @@ public final class DiceGame {
 
 	private static void challenge(ServerPlayer player, CompoundTag args) {
 		MinecraftServer server = player.level().getServer();
-		ServerPlayer target = byUuid(server, args.getStringOr("target", ""));
+		ServerPlayer target = byUuid(server, Tags.stringOr(args, "target", ""));
 		Component problem = pvpProblem(player, target);
 		if (problem != null) {
 			ExtrasGames.sendError(player, problem);
 			return;
 		}
-		long stake = args.getLongOr("amount", 0);
+		long stake = Tags.longOr(args, "amount", 0);
 		Component err = BetLimits.validate(player, stake, 1, 0, PVP);
 		if (err != null) {
 			ExtrasGames.sendError(player, err);

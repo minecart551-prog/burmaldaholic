@@ -1,9 +1,9 @@
 package dev.nezo.burmaldaholic.pvp.net;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /**
  * Server → client: public state of the player's PvP match (the "PvpMatchSyncPayload" of pvp-bots.md §3.6).
@@ -14,10 +14,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * otherwise it only updates an open PvP screen and the HUD ticker. {@code json}: see {@code PvpMatchView} — only
  * revealed steps, never the tape.
  */
-public record PvpSyncPayload(String kind, boolean open, String json) implements CustomPacketPayload {
+public record PvpSyncPayload(String kind, boolean open, String json) implements Payload {
 	public static final int MAX_JSON = 1 << 18;
-	public static CustomPacketPayload.Type<PvpSyncPayload> TYPE;
-	public static final StreamCodec<RegistryFriendlyByteBuf, PvpSyncPayload> CODEC = StreamCodec.composite(
+	public static Payload.Type<PvpSyncPayload> TYPE;
+	public static final StreamCodec<FriendlyByteBuf, PvpSyncPayload> CODEC = StreamCodec.composite(
 		ByteBufCodecs.stringUtf8(16), PvpSyncPayload::kind,
 		ByteBufCodecs.BOOL, PvpSyncPayload::open,
 		ByteBufCodecs.stringUtf8(MAX_JSON), PvpSyncPayload::json,

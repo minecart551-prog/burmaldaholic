@@ -15,12 +15,13 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Cross-module events. This is how modules talk to each other WITHOUT importing each other's
@@ -206,7 +207,7 @@ public final class CasinoEvents {
 			tags.forEach(s -> list.add(StringTag.valueOf(s)));
 			t.put("tags", list);
 			if (table != null) {
-				t.putString("dim", table.dimension().identifier().toString());
+				t.putString("dim", table.dimension().location().toString());
 				t.putLong("pos", table.pos().asLong());
 			}
 			t.putString("bankroll", bankroll);
@@ -217,19 +218,19 @@ public final class CasinoEvents {
 		public static PlayResult load(CompoundTag t) {
 			Stake.Kind kind;
 			try {
-				kind = Stake.Kind.valueOf(t.getStringOr("kind", "CHIPS"));
+				kind = Stake.Kind.valueOf(Tags.stringOr(t, "kind", "CHIPS"));
 			} catch (IllegalArgumentException e) {
 				kind = Stake.Kind.CHIPS;
 			}
 			List<String> tags = new ArrayList<>();
-			t.getListOrEmpty("tags").forEach(tag -> tag.asString().ifPresent(tags::add));
+			Tags.listOrEmpty(t, "tags").forEach(tag -> tags.add(tag.getAsString()));
 			GlobalPos table = null;
-			Identifier dim = Identifier.tryParse(t.getStringOr("dim", ""));
+			ResourceLocation dim = ResourceLocation.tryParse(Tags.stringOr(t, "dim", ""));
 			if (dim != null && t.contains("pos")) {
-				table = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(t.getLongOr("pos", 0)));
+				table = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(Tags.longOr(t, "pos", 0)));
 			}
-			return new PlayResult(t.getStringOr("game", ""), t.getLongOr("bet", 0), t.getLongOr("payout", 0), t.getBooleanOr("house", true),
-				kind, t.getDoubleOr("edge", 0), tags, table, t.getStringOr("bankroll", ""), false, t.getBooleanOr("golden_hour", false));
+			return new PlayResult(Tags.stringOr(t, "game", ""), Tags.longOr(t, "bet", 0), Tags.longOr(t, "payout", 0), Tags.booleanOr(t, "house", true),
+				kind, Tags.doubleOr(t, "edge", 0), tags, table, Tags.stringOr(t, "bankroll", ""), false, Tags.booleanOr(t, "golden_hour", false));
 		}
 	}
 }

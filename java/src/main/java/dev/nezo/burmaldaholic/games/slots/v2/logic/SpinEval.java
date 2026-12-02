@@ -1,6 +1,8 @@
 package dev.nezo.burmaldaholic.games.slots.v2.logic;
 
 import java.util.List;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * Evaluation of one reel spin (a base spin or one free spin) from its 5 stops: the tumble chain (Nether), End's
@@ -62,7 +64,7 @@ public record SpinEval(int[] stops, Window landed, Tumble.Chain chain, Window fi
 		} else {
 			chain = Tumble.run(def, stops, free ? def.ladderFree() : def.ladder());
 		}
-		Tumble.Step last = chain.steps().getLast();
+		Tumble.Step last = Lists.last(chain.steps());
 		int scatters = last.result().scatters();
 		long scat = Ways.scatterPay(def, scatters);
 		int coin = def.coin();

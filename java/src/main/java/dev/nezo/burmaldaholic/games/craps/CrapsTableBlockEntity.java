@@ -64,9 +64,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Server side of a craps table (GAME_DESIGN §10). Rules and the point state machine live in the
@@ -246,8 +247,8 @@ public class CrapsTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	public void onAction(ServerPlayer player, String action, CompoundTag args) {
 		table.setRules(rules());
 		switch (action) {
-			case "bet" -> placeFlat(player, BetKind.byId(args.getStringOr("kind", "")), args.getLongOr("amount", 0));
-			case "odds" -> placeOdds(player, args.getIntOr("bet", -1), args.getLongOr("amount", 0));
+			case "bet" -> placeFlat(player, BetKind.byId(Tags.stringOr(args, "kind", "")), Tags.longOr(args, "amount", 0));
+			case "odds" -> placeOdds(player, Tags.intOr(args, "bet", -1), Tags.longOr(args, "amount", 0));
 			case "roll" -> shooterRolls(player);
 			case "undo" -> undo(player, false);
 			case "clear" -> undo(player, true);
@@ -300,7 +301,7 @@ public class CrapsTableBlockEntity extends CasinoTableBlockEntity implements Bot
 			return null;
 		}
 		List<VirtualBot> seated = bots.bots();
-		return seated.isEmpty() ? null : seated.getFirst().key;
+		return seated.isEmpty() ? null : seated.get(0).key;
 	}
 
 	/** Seats &amp; Bots of this table (tests, bots UI). */
@@ -843,7 +844,7 @@ public class CrapsTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		t.putIntArray(SYNC_KEY, sync().encode());
 		t.putIntArray(PUB_KEY, pub().encode());
@@ -972,8 +973,8 @@ public class CrapsTableBlockEntity extends CasinoTableBlockEntity implements Bot
 
 	/** The table is broken: its bets were played out by core; now every bot leaves (BOTS.md §3.5). */
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-		super.preRemoveSideEffects(pos, state);
+	public void setRemoved() {
+		super.setRemoved();
 		if (level instanceof ServerLevel sl) {
 			bots.endSession(sl);
 		}
@@ -981,22 +982,24 @@ public class CrapsTableBlockEntity extends CasinoTableBlockEntity implements Bot
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		bots.save(output);
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
-		input.getIntArray(SYNC_KEY).ifPresent(a -> {
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
+		input.optIntArray(SYNC_KEY).ifPresent(a -> {
 			try {
 				clientSync = CrapsSync.decode(a);
 			} catch (IllegalArgumentException e) {
 				clientSync = null;
 			}
 		});
-		input.getIntArray(PUB_KEY).ifPresent(a -> {
+		input.optIntArray(PUB_KEY).ifPresent(a -> {
 			try {
 				clientPub = CrapsPub.decode(a);
 			} catch (IllegalArgumentException e) {

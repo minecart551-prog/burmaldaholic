@@ -5,6 +5,7 @@ import dev.nezo.burmaldaholic.core.util.Result;
 import dev.nezo.burmaldaholic.games.extras.server.ExtrasGames;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * In-match buttons of the extras PvP mode screens (Plinko Battle, Scratch Showdown): {@code extras_action}
@@ -21,7 +22,7 @@ public final class ExtrasPvpActions {
 		switch (action) {
 			case "press" -> Pvp.service().press(player);
 			case "taunt" -> {
-				int line = args.getIntOr("line", -1);
+				int line = Tags.intOr(args, "line", -1);
 				if (line < 0 || line > 7) {
 					return;
 				}

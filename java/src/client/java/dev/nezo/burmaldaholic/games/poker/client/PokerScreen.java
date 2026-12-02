@@ -45,17 +45,18 @@ import dev.nezo.burmaldaholic.games.poker.present.PokerView;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Texas Hold'em, table UI v2 (REDESIGN.md §7.3, mockups {@code v2_poker_turn_480/640.png}; docs/architecture/ui-v2.md):
@@ -197,24 +198,24 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	}
 
 	private @Nullable CompoundTag legal() {
-		CompoundTag t = s().getCompoundOrEmpty("legal");
+		CompoundTag t = Tags.compoundOrEmpty(s(), "legal");
 		return t.isEmpty() ? null : t;
 	}
 
 	private Component decode(@Nullable Tag tag) {
 		if (tag == null) return Component.empty();
 		var level = Minecraft.getInstance().level;
-		var ops = level != null ? level.registryAccess().createSerializationContext(NbtOps.INSTANCE) : NbtOps.INSTANCE;
-		return ComponentSerialization.CODEC.parse(ops, tag).result().orElse(Component.empty());
+		var ops = level != null ? net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, level.registryAccess()) : NbtOps.INSTANCE;
+		return Components.CODEC.parse(ops, tag).result().orElse(Component.empty());
 	}
 
 	private long ticksLeft(String id) {
-		long t = s().getCompoundOrEmpty("timers").getLongOr(id, -1);
+		long t = Tags.longOr(Tags.compoundOrEmpty(s(), "timers"), id, -1);
 		return t < 0 ? -1 : Math.max(0, t - (clientTicks - stateTick));
 	}
 
 	private double nowMs() {
-		return AnimClock.levelMs(minecraft == null ? 0 : minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		return AnimClock.levelMs(minecraft == null ? 0 : AnimClock.partialTick());
 	}
 
 	@Override
@@ -224,37 +225,37 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 			parse(st); // a new state from the server (local re-builds keep the timers' baseline)
 		}
 		List<PokerView.Level> levels = new ArrayList<>();
-		ListTag lt = st.getListOrEmpty("levels");
-		int vip = st.getIntOr("vip", 0);
+		ListTag lt = Tags.listOrEmpty(st, "levels");
+		int vip = Tags.intOr(st, "vip", 0);
 		for (int i = 0; i < lt.size(); i++) {
-			CompoundTag l = lt.getCompoundOrEmpty(i);
-			int minTier = l.getIntOr("min_tier", 0);
-			levels.add(new PokerView.Level(l.getStringOr("id", ""), l.getLongOr("sb", 1), l.getLongOr("bb", 2), l.getLongOr("buy_min", 0),
-				l.getLongOr("buy_max", 0), minTier, vip >= minTier));
+			CompoundTag l = Tags.compoundOrEmpty(lt, i);
+			int minTier = Tags.intOr(l, "min_tier", 0);
+			levels.add(new PokerView.Level(Tags.stringOr(l, "id", ""), Tags.longOr(l, "sb", 1), Tags.longOr(l, "bb", 2), Tags.longOr(l, "buy_min", 0),
+				Tags.longOr(l, "buy_max", 0), minTier, vip >= minTier));
 		}
-		String fixed = st.getStringOr("stake", "");
+		String fixed = Tags.stringOr(st, "stake", "");
 		String chosen = fixed.isEmpty() ? pickedLevel : fixed;
 		PokerView.Level level = null;
 		for (PokerView.Level l : levels) if (l.id().equals(chosen)) level = l;
 		if (level == null && levels.size() == 1) level = levels.get(0);
 		if (level != null && (buyIn < level.buyMin() || buyIn > level.buyMax())) buyIn = level.buyMax();
-		PokerView.Seat seat = st.getBooleanOr("seated", false) ? PokerView.Seat.SEATED
-			: st.getBooleanOr("waiting_seat", false) ? PokerView.Seat.QUEUED : PokerView.Seat.NONE;
-		long topMax = st.getLongOr("top_max", 0);
+		PokerView.Seat seat = Tags.booleanOr(st, "seated", false) ? PokerView.Seat.SEATED
+			: Tags.booleanOr(st, "waiting_seat", false) ? PokerView.Seat.QUEUED : PokerView.Seat.NONE;
+		long topMax = Tags.longOr(st, "top_max", 0);
 		if (topUp < 1 || topUp > topMax) topUp = topMax;
 		PokerView.Turn turn = null;
 		CompoundTag l = legal();
 		if (l != null) {
-			int seq = l.getIntOr("seq", 0);
-			long minTo = l.getLongOr("min_to", 0);
-			long maxTo = l.getLongOr("max_to", 0);
+			int seq = Tags.intOr(l, "seq", 0);
+			long minTo = Tags.longOr(l, "min_to", 0);
+			long maxTo = Tags.longOr(l, "max_to", 0);
 			if (raiseSeq != seq || raiseTo < minTo || raiseTo > maxTo) {
 				raiseSeq = seq;
 				raiseTo = minTo;
 			}
-			turn = new PokerView.Turn(seq, l.getLongOr("to_call", 0), l.getBooleanOr("can_check", false), l.getBooleanOr("can_raise", false), minTo, maxTo,
-				l.getBooleanOr("is_bet", false), l.getLongOr("my_stack", 0), l.getLongOr("my_bet", 0), l.getLongOr("current_bet", 0), potTotal,
-				Math.max(1, st.getLongOr("bb", 2)), raiseTo);
+			turn = new PokerView.Turn(seq, Tags.longOr(l, "to_call", 0), Tags.booleanOr(l, "can_check", false), Tags.booleanOr(l, "can_raise", false), minTo, maxTo,
+				Tags.booleanOr(l, "is_bet", false), Tags.longOr(l, "my_stack", 0), Tags.longOr(l, "my_bet", 0), Tags.longOr(l, "current_bet", 0), potTotal,
+				Math.max(1, Tags.longOr(st, "bb", 2)), raiseTo);
 		}
 		if (seat != PokerView.Seat.SEATED) topUpForm = false;
 		String waiting = "";
@@ -262,8 +263,8 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 		if (live && acting != null && !acting.you) waiting = acting.name.getString();
 		long next = ticksLeft("next_hand");
 		long action = ticksLeft("action");
-		return new PokerView(st.getBooleanOr("enabled", true), seat, !fixed.isEmpty(), levels, level, buyIn, balance(),
-			st.getBooleanOr("sitting_out", false), st.getBooleanOr("leaving", false), st.getBooleanOr("can_top_up", false), topMax, topUpForm, topUp,
+		return new PokerView(Tags.booleanOr(st, "enabled", true), seat, !fixed.isEmpty(), levels, level, buyIn, balance(),
+			Tags.booleanOr(st, "sitting_out", false), Tags.booleanOr(st, "leaving", false), Tags.booleanOr(st, "can_top_up", false), topMax, topUpForm, topUp,
 			turn, seats.size(), live, presenting, waiting, (int) ((action >= 0 ? action : next) + 19) / 20, next < 0 ? -1 : (int) ((next + 19) / 20));
 	}
 
@@ -275,77 +276,77 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 
 	private void parse(CompoundTag st) {
 		stateTick = clientTicks;
-		CompoundTag fxTag = st.getCompoundOrEmpty("fx");
-		int seq = fxTag.getIntOr("seq", -1);
+		CompoundTag fxTag = Tags.compoundOrEmpty(st, "fx");
+		int seq = Tags.intOr(fxTag, "seq", -1);
 		if (seq != fxSeq) {
-			String kind = fxTag.getStringOr("kind", "");
+			String kind = Tags.stringOr(fxTag, "kind", "");
 			gatherBets = kind.equals("street") || kind.equals("finish") ? lastBets.clone() : new long[0];
 			fxSeq = seq;
 			fxKind = kind;
-			fxStart = fxTag.getLongOr("start", 0);
-			fxArgs = fxTag.getIntArray("args").orElse(NO_CARDS);
-			fx = PokerBeats.segment(fxKind, fxArgs, fxTag.getIntOr("seed", 0));
+			fxStart = Tags.longOr(fxTag, "start", 0);
+			fxArgs = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(fxTag, "args").orElse(NO_CARDS);
+			fx = PokerBeats.segment(fxKind, fxArgs, Tags.intOr(fxTag, "seed", 0));
 		}
-		fxDone = fxTag.getBooleanOr("done", true);
-		size = Math.max(2, st.getIntOr("table_size", 6));
-		handNo = st.getIntOr("hand_no", 0);
-		live = st.getBooleanOr("live", false);
-		presenting = st.getBooleanOr("presenting", false);
-		toAct = st.getIntOr("to_act", -1);
-		button = st.getIntOr("button", -1);
-		board = st.getIntArray("board").orElse(NO_CARDS);
-		pots = st.getLongArray("pots").orElse(new long[0]);
-		potTotal = st.getLongOr("pot_total", 0);
+		fxDone = Tags.booleanOr(fxTag, "done", true);
+		size = Math.max(2, Tags.intOr(st, "table_size", 6));
+		handNo = Tags.intOr(st, "hand_no", 0);
+		live = Tags.booleanOr(st, "live", false);
+		presenting = Tags.booleanOr(st, "presenting", false);
+		toAct = Tags.intOr(st, "to_act", -1);
+		button = Tags.intOr(st, "button", -1);
+		board = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(st, "board").orElse(NO_CARDS);
+		pots = Tags.optLongArray(st, "pots").orElse(new long[0]);
+		potTotal = Tags.longOr(st, "pot_total", 0);
 		seats.clear();
 		me = -1;
-		ListTag table = st.getListOrEmpty("table");
+		ListTag table = Tags.listOrEmpty(st, "table");
 		long[] bets = new long[Math.max(size, 16)];
 		for (int i = 0; i < table.size(); i++) {
-			CompoundTag t = table.getCompoundOrEmpty(i);
+			CompoundTag t = Tags.compoundOrEmpty(table, i);
 			SeatView v = new SeatView();
-			v.index = t.getIntOr("index", 0);
-			v.you = t.getBooleanOr("you", false);
-			v.bot = t.getBooleanOr("bot", false);
-			String botName = t.contains("bot_name") ? t.getStringOr("bot_name", "") : null;
+			v.index = Tags.intOr(t, "index", 0);
+			v.you = Tags.booleanOr(t, "you", false);
+			v.bot = Tags.booleanOr(t, "bot", false);
+			String botName = t.contains("bot_name") ? Tags.stringOr(t, "bot_name", "") : null;
 			v.name = v.bot && botName != null ? Component.translatable(BotRoster.nameKey(botName)) : decode(t.get("name"));
-			v.folded = t.getBooleanOr("folded", false);
-			v.allIn = t.getBooleanOr("all_in", false);
-			v.out = t.getBooleanOr("out", false);
-			v.mucked = t.getBooleanOr("mucked", false);
-			v.handIndex = t.getIntOr("hand_index", -1);
+			v.folded = Tags.booleanOr(t, "folded", false);
+			v.allIn = Tags.booleanOr(t, "all_in", false);
+			v.out = Tags.booleanOr(t, "out", false);
+			v.mucked = Tags.booleanOr(t, "mucked", false);
+			v.handIndex = Tags.intOr(t, "hand_index", -1);
 			v.dealt = v.handIndex >= 0;
-			v.stack = t.getLongOr("stack", 0);
-			v.bet = t.getLongOr("bet", 0);
-			v.won = t.getLongOr("won", 0);
-			v.net = t.getLongOr("net", 0);
-			v.tier = t.contains("tier") ? t.getStringOr("tier", "") : null;
-			v.cards = t.getIntArray("cards").orElse(NO_CARDS);
-			v.hidden = t.getIntOr("hidden", 0);
+			v.stack = Tags.longOr(t, "stack", 0);
+			v.bet = Tags.longOr(t, "bet", 0);
+			v.won = Tags.longOr(t, "won", 0);
+			v.net = Tags.longOr(t, "net", 0);
+			v.tier = t.contains("tier") ? Tags.stringOr(t, "tier", "") : null;
+			v.cards = dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(t, "cards").orElse(NO_CARDS);
+			v.hidden = Tags.intOr(t, "hidden", 0);
 			v.hand = t.contains("hand") ? decode(t.get("hand")) : null;
 			v.act = t.contains("act") ? decode(t.get("act")) : null;
-			v.best = t.getIntOr("best", -1);
+			v.best = Tags.intOr(t, "best", -1);
 			if (v.you) me = v.index;
 			if (v.index >= 0 && v.index < bets.length) bets[v.index] = v.bet;
 			seats.add(v);
 		}
 		lastBets = bets;
 		awards.clear();
-		ListTag aw = st.getListOrEmpty("awards");
+		ListTag aw = Tags.listOrEmpty(st, "awards");
 		for (int i = 0; i < aw.size(); i++) {
-			CompoundTag a = aw.getCompoundOrEmpty(i);
-			awards.add(new Award(a.getIntOr("pot", 0), a.getLongOr("amount", 0), a.getIntArray("seats").orElse(NO_CARDS),
-				a.getLongArray("shares").orElse(new long[0])));
+			CompoundTag a = Tags.compoundOrEmpty(aw, i);
+			awards.add(new Award(Tags.intOr(a, "pot", 0), Tags.longOr(a, "amount", 0), dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(a, "seats").orElse(NO_CARDS),
+				Tags.optLongArray(a, "shares").orElse(new long[0])));
 		}
 		List<Component> res = new ArrayList<>();
-		ListTag rt = st.getListOrEmpty("result");
+		ListTag rt = Tags.listOrEmpty(st, "result");
 		for (int i = 0; i < rt.size(); i++) res.add(decode(rt.get(i)));
 		results = res;
-		CompoundTag la = st.getCompoundOrEmpty("last_action");
-		int n = la.getIntOr("n", -1);
-		if (!la.isEmpty() && (n != lastActionN || la.getIntOr("seat", -1) != lastActionSeat) && live) {
+		CompoundTag la = Tags.compoundOrEmpty(st, "last_action");
+		int n = Tags.intOr(la, "n", -1);
+		if (!la.isEmpty() && (n != lastActionN || Tags.intOr(la, "seat", -1) != lastActionSeat) && live) {
 			boolean first = lastActionN == -1;
 			lastActionN = n;
-			lastActionSeat = la.getIntOr("seat", -1);
+			lastActionSeat = Tags.intOr(la, "seat", -1);
 			lastActionAt = nowMs();
 			lastActionText = actionTag(la);
 			if (!first) actionSound(la);
@@ -354,8 +355,8 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	}
 
 	private static Component actionTag(CompoundTag la) {
-		long amount = la.getLongOr("amount", 0);
-		return switch (la.getStringOr("type", "")) {
+		long amount = Tags.longOr(la, "amount", 0);
+		return switch (Tags.stringOr(la, "type", "")) {
 			case "fold" -> PokerText.gui("tag.fold");
 			case "check" -> PokerText.gui("tag.check");
 			case "call" -> PokerText.gui("tag.call", Texts.number(amount));
@@ -368,8 +369,8 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	}
 
 	private static void actionSound(CompoundTag la) {
-		String type = la.getStringOr("type", "");
-		if (la.getBooleanOr("all_in", false) && !type.equals("fold") && !type.equals("check")) {
+		String type = Tags.stringOr(la, "type", "");
+		if (Tags.booleanOr(la, "all_in", false) && !type.equals("fold") && !type.equals("check")) {
 			FxSounds.play("chip_push", 0.8f, 1f);
 			return;
 		}
@@ -449,8 +450,8 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	@Override
 	protected Component tableTitle() {
 		if (!s().contains("bb")) return title;
-		return Component.empty().append(title).append(Texts.raw("  ")).append(Texts.number(s().getLongOr("sb", 1))).append(Texts.raw("/"))
-			.append(Texts.number(s().getLongOr("bb", 2)));
+		return Component.empty().append(title).append(Texts.raw("  ")).append(Texts.number(Tags.longOr(s(), "sb", 1))).append(Texts.raw("/"))
+			.append(Texts.number(Tags.longOr(s(), "bb", 2)));
 	}
 
 	@Override
@@ -498,7 +499,7 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	@Override
 	public void layoutOverlay(DockLayout.Dock dock, HitMap hits) {
 		if (chrome.stepper.visible()) hits.box(Stepper.VALUE).ifPresent(b -> hits.add(PRESET, b, true));
-		guard.layout(hits.targets(), this::identity, net.minecraft.util.Util.getMillis());
+		guard.layout(hits.targets(), this::identity, net.minecraft.Util.getMillis());
 	}
 
 	/** Clicks act only on what the player saw under the cursor (R3, the Check → Bet ×4 report; same Dock as UTH). */
@@ -506,13 +507,13 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 
 	/** Whether the layout has been on screen long enough to take a click ({@link ClickGuard#SETTLE_MS}; tests wait for it). */
 	public boolean clickSettled() {
-		return guard.settled(net.minecraft.util.Util.getMillis());
+		return guard.settled(net.minecraft.Util.getMillis());
 	}
 
 	/** What a target does now: the primary by its action, turn actions also by the hand's action counter. */
 	private String identity(String id) {
 		CompoundTag l = legal();
-		int seq = l == null ? -1 : l.getIntOr("seq", -1);
+		int seq = l == null ? -1 : Tags.intOr(l, "seq", -1);
 		if (id.equals(KeyMap.Ids.PRIMARY)) return id + "|" + chrome.primary.gate().action() + "|" + seq;
 		if (id.startsWith("action.")) return id + "|" + seq;
 		return id;
@@ -523,8 +524,9 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractRenderState(g, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.render(gg, mouseX, mouseY, a);
 		guard.rendered();
 	}
 
@@ -669,7 +671,8 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (rulesOpen && (event.isEscape() || event.isConfirmation())) {
 			rulesOpen = false;
 			return true;
@@ -677,7 +680,7 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 		String keyName = dev.nezo.burmaldaholic.client.ui.v2.V2Input.keyName(event.key());
 		Optional<String> keyTarget = event.key() == Inputs.KEY_SPACE && chrome.keys().idFor(KeyMap.SPACE).isEmpty() ? Optional.of(KeyMap.Ids.PRIMARY)
 			: keyName == null ? Optional.empty() : chrome.keys().idFor(keyName);
-		if (keyTarget.isPresent() && !guard.allowsKey(keyTarget.get(), net.minecraft.util.Util.getMillis())) {
+		if (keyTarget.isPresent() && !guard.allowsKey(keyTarget.get(), net.minecraft.Util.getMillis())) {
 			moved();
 			return true;
 		}
@@ -689,7 +692,7 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 		if (event.isUp() || event.isDown()) {
 			if (chrome.stepper.visible()) return chrome.press(event.isUp() ? STEP_PLUS : STEP_MINUS, true, Press.LEFT);
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	@Override
@@ -998,16 +1001,17 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 	}
 
 	@Override
-	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent event = new dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (rulesOpen) {
 			rulesOpen = false;
 			return true;
 		}
-		if (!guard.allowsClick(event.x(), event.y(), net.minecraft.util.Util.getMillis())) {
+		if (!guard.allowsClick(event.x(), event.y(), net.minecraft.Util.getMillis())) {
 			moved();
 			return true;
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	/** The {@code ?} overlay: the hand history of this table and the rake (the old console's History tooltip). */
@@ -1018,23 +1022,23 @@ public class PokerScreen extends V2TableScreen<PokerView> {
 		V2Draw.fill(g, play, 0xB0080410);
 		int w = Math.min(play.w() - 2 * grid.m(), 360);
 		List<Component> lines = new ArrayList<>();
-		ListTag lt = s().getListOrEmpty("log");
+		ListTag lt = Tags.listOrEmpty(s(), "log");
 		for (int i = 0; i < lt.size(); i++) lines.add(decode(lt.get(i)));
 		int max = Math.max(1, (play.h() - 40) / 11);
 		if (lines.size() > max) lines = lines.subList(lines.size() - max, lines.size());
 		Box panel = Box.centredAt(play.cx(), play.cy(), w, 30 + 11 * Math.max(1, lines.size()));
 		V2Draw.pill(g, panel, CasinoPalette.V2_PANEL, CasinoPalette.V2_GOLD_SHADE);
 		V2Draw.text(g, font, Component.translatable("gui.burmaldaholic.common.history"), panel.x() + 8, panel.y() + 6, 1, CasinoPalette.V2_GOLD, true);
-		long permille = s().getLongOr("rake_permille", 50);
+		long permille = Tags.longOr(s(), "rake_permille", 50);
 		String pct = permille % 10 == 0 ? Long.toString(permille / 10) : (permille / 10) + "." + (permille % 10);
 		CompoundTag lv = null;
-		ListTag levels = s().getListOrEmpty("levels");
+		ListTag levels = Tags.listOrEmpty(s(), "levels");
 		for (int i = 0; i < levels.size(); i++) {
-			CompoundTag c = levels.getCompoundOrEmpty(i);
-			if (v.level() != null && c.getStringOr("id", "").equals(v.level().id())) lv = c;
+			CompoundTag c = Tags.compoundOrEmpty(levels, i);
+			if (v.level() != null && Tags.stringOr(c, "id", "").equals(v.level().id())) lv = c;
 		}
 		if (lv != null) {
-			Component rake = PokerText.gui("rake_info", Texts.raw(pct), Texts.number(lv.getLongOr("rake_cap", 0)));
+			Component rake = PokerText.gui("rake_info", Texts.raw(pct), Texts.number(Tags.longOr(lv, "rake_cap", 0)));
 			int rw = Math.min(font.width(rake), w / 2);
 			V2Draw.left(g, font, rake, new Box(panel.right() - 8 - rw, panel.y() + 6, rw, 11), 0, 1, CasinoPalette.V2_MUTED, true);
 		}

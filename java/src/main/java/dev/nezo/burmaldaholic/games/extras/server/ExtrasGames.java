@@ -23,6 +23,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /** Shared server helpers of the extras games: limits, pawn stakes, screen sync, result lines. */
 public final class ExtrasGames {
@@ -43,11 +44,11 @@ public final class ExtrasGames {
 	/** Casino mode + per-game switch; sends the reason to the player when it fails. */
 	public static boolean guard(ServerPlayer player, boolean gameEnabled) {
 		if (!CasinoMode.isEnabled(player)) {
-			player.sendOverlayMessage(error("casino_off"));
+			player.displayClientMessage(error("casino_off"), true);
 			return false;
 		}
 		if (!gameEnabled) {
-			player.sendOverlayMessage(error("disabled"));
+			player.displayClientMessage(error("disabled"), true);
 			return false;
 		}
 		return true;
@@ -98,8 +99,8 @@ public final class ExtrasGames {
 
 	/** Same, with a minimum stake value {@code minValue} (chips, and the appraised value of a pawn). */
 	public static Result<Stake> takeStake(ServerPlayer player, String game, CompoundTag args, long minValue, long maxValue, boolean pawnAllowed) {
-		String kind = args.getStringOr("stake", "chips");
-		long amount = args.getLongOr("amount", 0);
+		String kind = Tags.stringOr(args, "stake", "chips");
+		long amount = Tags.longOr(args, "amount", 0);
 		// EC-2 (EC-SPEC §4.3): a free-bet token held in the main hand replaces the chip stake ("stake":"token" or chips)
 		if (kind.equals("token") || (kind.equals("chips") && dev.nezo.burmaldaholic.core.wager.FreeBetTokens.peek(player, game) != null)) {
 			return Stakes.token(player, game, null);
@@ -154,8 +155,8 @@ public final class ExtrasGames {
 		if (open) {
 			OPENED.put(player.getUUID(), screen); // review m7: the server opened this screen (item use / Casino Menu)
 		}
-		if (ServerPlayNetworking.canSend(player, ExtrasScreenPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new ExtrasScreenPayload(screen, open, state));
+		if (dev.nezo.burmaldaholic.core.network.Net.canSend(player, ExtrasScreenPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new ExtrasScreenPayload(screen, open, state));
 		}
 	}
 
@@ -185,10 +186,10 @@ public final class ExtrasGames {
 
 	/** Error line on the open extras screen and in the action bar. */
 	public static void sendError(ServerPlayer player, Component message) {
-		if (ServerPlayNetworking.canSend(player, ExtrasErrorPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new ExtrasErrorPayload(message));
+		if (dev.nezo.burmaldaholic.core.network.Net.canSend(player, ExtrasErrorPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new ExtrasErrorPayload(message));
 		}
-		player.sendOverlayMessage(message);
+		player.displayClientMessage(message, true);
 	}
 
 	public static void playSound(ServerPlayer player, SoundEvent sound, float pitch) {

@@ -44,7 +44,7 @@ public final class BotTagVisibility {
 		long now = level.getGameTime();
 		long[] c = CACHE.get(entity);
 		if (c != null && now - c[0] < CACHE_TICKS && now >= c[0]) return c[1] != 0;
-		boolean hide = isBotPlate(entity.getText()) && nearBoard(level, entity.blockPosition());
+		boolean hide = entity.textRenderState() != null && isBotPlate(entity.textRenderState().text()) && nearBoard(level, entity.blockPosition());
 		if (c == null) CACHE.put(entity, new long[] {now, hide ? 1 : 0});
 		else {
 			c[0] = now;

@@ -8,7 +8,8 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Chaos world data ({@code <world>/data/burmaldaholic/chaos.dat}): Golden Hour state, per-player
@@ -23,7 +24,7 @@ public final class ChaosData extends SavedData {
 	long lastSunsetDay = -1;
 
 	public static ChaosData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public GoldenHourState goldenHour() {
@@ -33,22 +34,22 @@ public final class ChaosData extends SavedData {
 	private static ChaosData load(CompoundTag tag) {
 		ChaosData d = new ChaosData();
 		GoldenHourState gh = d.goldenHour;
-		CompoundTag g = tag.getCompoundOrEmpty("golden_hour");
-		gh.id = g.getIntOr("id", 0);
-		gh.start = g.getLongOr("start", -1);
-		gh.end = g.getLongOr("end", -1);
-		gh.nextAllowed = g.getLongOr("next_allowed", 0);
-		gh.warned = g.getBooleanOr("warned", false);
-		gh.ended = g.getBooleanOr("ended", true);
-		CompoundTag paid = g.getCompoundOrEmpty("paid");
-		for (String k : paid.keySet()) {
-			parse(k, id -> gh.paid.put(id, paid.getLongOr(k, 0)));
+		CompoundTag g = Tags.compoundOrEmpty(tag, "golden_hour");
+		gh.id = Tags.intOr(g, "id", 0);
+		gh.start = Tags.longOr(g, "start", -1);
+		gh.end = Tags.longOr(g, "end", -1);
+		gh.nextAllowed = Tags.longOr(g, "next_allowed", 0);
+		gh.warned = Tags.booleanOr(g, "warned", false);
+		gh.ended = Tags.booleanOr(g, "ended", true);
+		CompoundTag paid = Tags.compoundOrEmpty(g, "paid");
+		for (String k : paid.getAllKeys()) {
+			parse(k, id -> gh.paid.put(id, Tags.longOr(paid, k, 0)));
 		}
-		CompoundTag last = tag.getCompoundOrEmpty("last_event");
-		for (String k : last.keySet()) {
-			parse(k, id -> d.lastEvent.put(id, last.getLongOr(k, 0)));
+		CompoundTag last = Tags.compoundOrEmpty(tag, "last_event");
+		for (String k : last.getAllKeys()) {
+			parse(k, id -> d.lastEvent.put(id, Tags.longOr(last, k, 0)));
 		}
-		d.lastSunsetDay = tag.getLongOr("last_sunset_day", -1);
+		d.lastSunsetDay = Tags.longOr(tag, "last_sunset_day", -1);
 		return d;
 	}
 
@@ -78,6 +79,13 @@ public final class ChaosData extends SavedData {
 		lastEvent.forEach((id, t) -> last.putLong(id.toString(), t));
 		tag.put("last_event", last);
 		tag.putLong("last_sunset_day", lastSunsetDay);
+		return tag;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
 		return tag;
 	}
 }

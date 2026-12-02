@@ -11,8 +11,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.InteractionResultHolder;
 
 /** Lucky Coin (GAME_DESIGN.md §11.1): usable anywhere, not consumed; opens the Coin Flip screen. */
 public class LuckyCoinItem extends Item {
@@ -21,16 +21,18 @@ public class LuckyCoinItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp) {
 			CoinFlipGame.open(sp);
 		}
-		return InteractionResult.SUCCESS;
+		return InteractionResultHolder.success(stack);
 	}
 
 	@Override
 	@SuppressWarnings("deprecation")
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+		java.util.function.Consumer<Component> builder = tooltip::add;
 		builder.accept(Component.translatable("tooltip.burmaldaholic.lucky_coin").withStyle(ChatFormatting.GRAY));
 	}
 }

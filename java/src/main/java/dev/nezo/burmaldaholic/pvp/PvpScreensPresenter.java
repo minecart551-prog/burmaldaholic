@@ -112,7 +112,7 @@ public final class PvpScreensPresenter implements PvpPresenter {
 		}
 		ServerPlayer at = who == null ? null : online(match, who.index);
 		if (at != null) {
-			ServerLevel level = at.level();
+			ServerLevel level = (ServerLevel) at.level();
 			PvpUi.particles(level, winnerCall ? "minecraft:totem_of_undying" : "minecraft:angry_villager", at.getX(), at.getY() + 1, at.getZ(),
 				winnerCall ? 30 : 6);
 		}
@@ -163,7 +163,7 @@ public final class PvpScreensPresenter implements PvpPresenter {
 		String id = particleId.contains(":") ? particleId : "minecraft:" + particleId;
 		ServerPlayer at = who >= 0 ? online(match, who) : null;
 		if (at != null) {
-			PvpUi.particles(at.level(), id, at.getX(), at.getY() + 1, at.getZ(), 12);
+			PvpUi.particles(((ServerLevel) at.level()), id, at.getX(), at.getY() + 1, at.getZ(), 12);
 			return;
 		}
 		GlobalPos anchor = match.anchor;

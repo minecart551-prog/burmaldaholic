@@ -10,7 +10,8 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * {@code <world>/data/burmaldaholic/bots_ui.dat}: per-player UI preferences of the bots module — who muted
@@ -23,7 +24,7 @@ public final class BotsData extends SavedData {
 	private final Set<UUID> muted = new LinkedHashSet<>();
 
 	public static BotsData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public boolean muted(UUID player) {
@@ -38,9 +39,9 @@ public final class BotsData extends SavedData {
 
 	private static BotsData load(CompoundTag tag) {
 		BotsData d = new BotsData();
-		ListTag list = tag.getListOrEmpty("muted");
+		ListTag list = Tags.listOrEmpty(tag, "muted");
 		for (Tag t : list) {
-			t.asString().ifPresent(s -> {
+			java.util.Optional.of(t.getAsString()).ifPresent(s -> {
 				try {
 					d.muted.add(UUID.fromString(s));
 				} catch (IllegalArgumentException ignored) {
@@ -57,6 +58,13 @@ public final class BotsData extends SavedData {
 		muted.forEach(id -> list.add(StringTag.valueOf(id.toString())));
 		tag.put("muted", list);
 		tag.putInt("format", 1);
+		return tag;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
 		return tag;
 	}
 }

@@ -15,13 +15,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Exchange tab of the cashier (EC-SPEC §1, §3): deposit / withdraw on the left, the exchange rows on the right (icon,
@@ -99,21 +100,21 @@ public final class ExchangeTab implements CounterTab {
 	@Override
 	public void layout(Box body, HitMap hits) {
 		rows.clear();
-		ListTag list = s().getListOrEmpty("rows");
-		for (int i = 0; i < list.size(); i++) rows.add(list.getCompoundOrEmpty(i));
+		ListTag list = Tags.listOrEmpty(s(), "rows");
+		for (int i = 0; i < list.size(); i++) rows.add(Tags.compoundOrEmpty(list, i));
 		selRow = Math.max(0, Math.min(selRow, rows.size() - 1));
 		denoms = Arrays.stream(ChipMath.DENOMINATIONS).sorted().toArray();
 		rateW = CounterLayout.RATE_W;
 		for (CompoundTag r : rows) {
-			rateW = Math.max(rateW, shell.font().width(rateText(true, r.getIntOr("to", 0))));
-			if (r.getIntOr("from", 0) > 0) rateW = Math.max(rateW, shell.font().width(rateText(false, r.getIntOr("from", 0))));
+			rateW = Math.max(rateW, shell.font().width(rateText(true, Tags.intOr(r, "to", 0))));
+			if (Tags.intOr(r, "from", 0) > 0) rateW = Math.max(rateW, shell.font().width(rateText(false, Tags.intOr(r, "from", 0))));
 		}
 		layout = CounterLayout.exchange(body, rows.size());
 		money = CounterLayout.money(layout.money(), denoms.length);
-		boolean inDefault = s().getBooleanOr("in_default", false);
+		boolean inDefault = Tags.booleanOr(s(), "in_default", false);
 		hits.add("exchange.tray", layout.tray(), true);
-		hits.add("exchange.deposit_all", money.depositAll(), s().getLongOr("carried_chips", 0) > 0);
-		hits.add("exchange.deposit_held", money.depositHeld(), s().getLongOr("held_chips", 0) > 0);
+		hits.add("exchange.deposit_all", money.depositAll(), Tags.longOr(s(), "carried_chips", 0) > 0);
+		hits.add("exchange.deposit_held", money.depositHeld(), Tags.longOr(s(), "held_chips", 0) > 0);
 		for (int i = 0; i < denoms.length; i++) hits.add("exchange.chip." + denoms[i], money.chips().get(i), !inDefault);
 		hits.add("exchange.max", money.max(), !inDefault);
 		hits.add("exchange.clear", money.clear(), amount > 0);
@@ -122,13 +123,13 @@ public final class ExchangeTab implements CounterTab {
 		for (int i = 0; i < rows.size() && i < visible; i++) {
 			CompoundTag r = rows.get(i);
 			CounterLayout.RowBoxes b = rowBoxes(rowBox(i));
-			String p = "exchange.row." + r.getStringOr("id", "") + ".";
-			boolean canIn = r.getIntOr("to", 0) > 0 && r.getLongOr("max_in", 0) > 0;
-			boolean canOut = r.getIntOr("from", 0) > 0 && r.getLongOr("max_out", 0) > 0 && tier() >= r.getIntOr("gate", 0) && !inDefault;
+			String p = "exchange.row." + Tags.stringOr(r, "id", "") + ".";
+			boolean canIn = Tags.intOr(r, "to", 0) > 0 && Tags.longOr(r, "max_in", 0) > 0;
+			boolean canOut = Tags.intOr(r, "from", 0) > 0 && Tags.longOr(r, "max_out", 0) > 0 && tier() >= Tags.intOr(r, "gate", 0) && !inDefault;
 			hits.add(p + "in.1", b.in1(), canIn);
 			hits.add(p + "in.64", b.in64(), canIn);
 			hits.add(p + "in.all", b.inAll(), canIn);
-			if (r.getIntOr("from", 0) > 0) {
+			if (Tags.intOr(r, "from", 0) > 0) {
 				hits.add(p + "out.1", b.out1(), canOut);
 				hits.add(p + "out.64", b.out64(), canOut);
 				hits.add(p + "out.max", b.outMax(), canOut);
@@ -162,7 +163,7 @@ public final class ExchangeTab implements CounterTab {
 	}
 
 	private int tier() {
-		return s().getIntOr("vip", 0);
+		return Tags.intOr(s(), "vip", 0);
 	}
 
 	private Box rowBox(int i) {
@@ -183,7 +184,7 @@ public final class ExchangeTab implements CounterTab {
 			}
 			case "exchange.deposit_all" -> shell.host().sendTable("deposit_all", new CompoundTag());
 			case "exchange.deposit_held" -> shell.host().sendTable("deposit_held", new CompoundTag());
-			case "exchange.max" -> amount = s().getLongOr("withdraw_fit", 0);
+			case "exchange.max" -> amount = Tags.longOr(s(), "withdraw_fit", 0);
 			case "exchange.clear" -> amount = 0;
 			case "exchange.withdraw" -> withdraw();
 			default -> {
@@ -199,7 +200,7 @@ public final class ExchangeTab implements CounterTab {
 						qty = 64; // EC-SPEC §1: Shift+click on any quantity button sends ×64
 						all = false;
 					}
-					for (int i = 0; i < rows.size(); i++) if (rows.get(i).getStringOr("id", "").equals(parts[0])) selRow = i;
+					for (int i = 0; i < rows.size(); i++) if (Tags.stringOr(rows.get(i), "id", "").equals(parts[0])) selRow = i;
 					selOut = out;
 					send(parts[0], out, qty, all);
 				} else {
@@ -241,7 +242,7 @@ public final class ExchangeTab implements CounterTab {
 		}
 		if (keyCode == Inputs.KEY_RETURN || keyCode == Inputs.KEY_NUMPADENTER) {
 			if (rows.isEmpty()) return true;
-			String row = rows.get(selRow).getStringOr("id", "");
+			String row = Tags.stringOr(rows.get(selRow), "id", "");
 			boolean all = Inputs.ctrl(mods);
 			int qty = all ? 0 : Inputs.shift(mods) ? 64 : 1;
 			shell.pressed("exchange.row." + row + "." + (selOut ? "out" : "in") + "." + (all ? (selOut ? "max" : "all") : Integer.toString(qty)));
@@ -263,7 +264,7 @@ public final class ExchangeTab implements CounterTab {
 		if (layout == null || money == null) return;
 		Font font = shell.font();
 		CompoundTag s = s();
-		boolean inDefault = s.getBooleanOr("in_default", false);
+		boolean inDefault = Tags.booleanOr(s, "in_default", false);
 		CounterDraw.panel(g, layout.money().inset(-3));
 		tray.render(g, font, layout.tray(), shell.layout().readout(), shell.layout().panel().bottom());
 		btn(g, font, money.depositAll(), Component.translatable("gui.burmaldaholic.cashier.deposit_all"), "exchange.deposit_all", true, mouseX, mouseY);
@@ -276,8 +277,8 @@ public final class ExchangeTab implements CounterTab {
 		btn(g, font, money.max(), Component.translatable("gui.burmaldaholic.common.max"), "exchange.max", false, mouseX, mouseY);
 		btn(g, font, money.clear(), Component.translatable("gui.burmaldaholic.cashier.clear"), "exchange.clear", false, mouseX, mouseY);
 		btn(g, font, money.withdraw(), Component.translatable("gui.burmaldaholic.cashier.withdraw"), "exchange.withdraw", true, mouseX, mouseY);
-		long withdrawable = s.getLongOr("withdrawable", 0);
-		long debt = s.getLongOr("debt", 0);
+		long withdrawable = Tags.longOr(s, "withdrawable", 0);
+		long debt = Tags.longOr(s, "debt", 0);
 		Component info = inDefault ? Component.translatable("gui.burmaldaholic.cashier.withdraw_blocked")
 			: debt > 0 ? Component.translatable("gui.burmaldaholic.cashier.withdrawable_loan", Texts.number(withdrawable), Texts.number(debt))
 			: Component.translatable("gui.burmaldaholic.cashier.withdrawable", Texts.number(withdrawable));
@@ -294,19 +295,19 @@ public final class ExchangeTab implements CounterTab {
 			if (i % 2 == 0) V2Draw.fill(g, rb, 0x30FFFFFF);
 			if (i == selRow) V2Draw.outline(g, rb, CasinoPalette.V2_GOLD);
 			CounterLayout.RowBoxes b = rowBoxes(rb);
-			ItemStack stack = stack(r.getStringOr("item", ""));
+			ItemStack stack = stack(Tags.stringOr(r, "item", ""));
 			g.fakeItem(stack, b.icon().x(), b.icon().y());
-			long have = r.getLongOr("have", 0);
+			long have = Tags.longOr(r, "have", 0);
 			Component full = Component.translatable("gui.burmaldaholic.cashier.exchange.have", Texts.number(have));
 			Component haveText = haveText(font, full, have, b.have().w());
 			V2Draw.left(g, font, haveText, b.have(), 0, 1, have > 0 ? CasinoPalette.V2_TEXT : CasinoPalette.V2_MUTED, false);
-			String p = "exchange.row." + r.getStringOr("id", "") + ".";
-			V2Draw.centred(g, font, rateText(true, r.getIntOr("to", 0)), b.inRate(), 1,
+			String p = "exchange.row." + Tags.stringOr(r, "id", "") + ".";
+			V2Draw.centred(g, font, rateText(true, Tags.intOr(r, "to", 0)), b.inRate(), 1,
 				CasinoPalette.V2_WIN, false);
 			btn(g, font, b.in1(), Component.translatable("gui.burmaldaholic.cashier.qty.x1"), p + "in.1", false, mouseX, mouseY, i == selRow && !selOut);
 			btn(g, font, b.in64(), Component.translatable("gui.burmaldaholic.cashier.qty.x64"), p + "in.64", false, mouseX, mouseY);
 			btn(g, font, b.inAll(), Component.translatable("gui.burmaldaholic.cashier.exchange.all"), p + "in.all", false, mouseX, mouseY);
-			int from = r.getIntOr("from", 0);
+			int from = Tags.intOr(r, "from", 0);
 			if (from > 0) {
 				V2Draw.centred(g, font, rateText(false, from), b.outRate(), 1,
 					CasinoPalette.V2_GOLD, false);
@@ -318,7 +319,7 @@ public final class ExchangeTab implements CounterTab {
 				List<Component> tip = new ArrayList<>();
 				tip.add(stack.getHoverName());
 				tip.add(full);
-				int gate = r.getIntOr("gate", 0);
+				int gate = Tags.intOr(r, "gate", 0);
 				if (gate > tier()) tip.add(Component.translatable("gui.burmaldaholic.common.requires_vip", VipTiers.name(gate)));
 				g.setTooltipForNextFrame(font, tip.stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);
 			}
@@ -338,7 +339,7 @@ public final class ExchangeTab implements CounterTab {
 	}
 
 	private static ItemStack stack(String id) {
-		Identifier key = Identifier.tryParse(id);
-		return key == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.getValue(key));
+		ResourceLocation key = ResourceLocation.tryParse(id);
+		return key == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(key));
 	}
 }

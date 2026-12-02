@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import dev.nezo.burmaldaholic.client.fx.CasinoPalette;
 import dev.nezo.burmaldaholic.client.ui.CasinoButton;
 import dev.nezo.burmaldaholic.client.ui.CasinoTheme;
@@ -22,6 +22,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Casino Charter owner screen (UI.md §11, Java 320 × 220): tabs Overview · Tables · Bankroll · Stats.
@@ -89,7 +90,7 @@ public class CharterScreen extends Screen {
 
 	/** New state from the server (after an action or a refresh). */
 	public void accept(CharterStatePayload payload) {
-		if (!payload.state().getStringOr("id", "").equals(casinoId())) {
+		if (!Tags.stringOr(payload.state(), "id", "").equals(casinoId())) {
 			drafts.clear();
 		}
 		this.state = payload.state();
@@ -110,15 +111,15 @@ public class CharterScreen extends Screen {
 	}
 
 	private String casinoId() {
-		return state.getStringOr("id", "");
+		return Tags.stringOr(state, "id", "");
 	}
 
 	private boolean isOwner() {
-		return state.getBooleanOr("is_owner", false);
+		return Tags.booleanOr(state, "is_owner", false);
 	}
 
 	private void send(String action, CompoundTag args) {
-		ClientPlayNetworking.send(new CharterActionPayload(casinoId(), action, args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new CharterActionPayload(casinoId(), action, args));
 	}
 
 	@Override
@@ -233,7 +234,7 @@ public class CharterScreen extends Screen {
 	}
 
 	private ListTag tables() {
-		return state.getListOrEmpty("tables");
+		return Tags.listOrEmpty(state, "tables");
 	}
 
 	private int pages() {
@@ -241,14 +242,14 @@ public class CharterScreen extends Screen {
 	}
 
 	private Draft draft(CompoundTag row) {
-		return drafts.computeIfAbsent(row.getStringOr("key", ""), k -> {
+		return drafts.computeIfAbsent(Tags.stringOr(row, "key", ""), k -> {
 			Draft d = new Draft();
-			d.open = row.getBooleanOr("open", true);
-			d.bots = row.getBooleanOr("bots", true);
-			d.slotsBuy = row.getBooleanOr("slots_buy", true);
-			d.slotsAutoplay = row.getBooleanOr("slots_autoplay", true);
-			long min = row.getLongOr("min", 0);
-			long max = row.getLongOr("max", 0);
+			d.open = Tags.booleanOr(row, "open", true);
+			d.bots = Tags.booleanOr(row, "bots", true);
+			d.slotsBuy = Tags.booleanOr(row, "slots_buy", true);
+			d.slotsAutoplay = Tags.booleanOr(row, "slots_autoplay", true);
+			long min = Tags.longOr(row, "min", 0);
+			long max = Tags.longOr(row, "max", 0);
 			d.min = min > 0 ? Long.toString(min) : "";
 			d.max = max > 0 ? Long.toString(max) : "";
 			return d;
@@ -261,8 +262,8 @@ public class CharterScreen extends Screen {
 		// hint text height (drawn in extractRenderState)
 		flowY = contentY + wrappedHeight(limitHint(), W - 2 * PAD) + 4;
 		for (int i = page * TABLES_PER_PAGE; i < Math.min(list.size(), (page + 1) * TABLES_PER_PAGE); i++) {
-			CompoundTag row = list.getCompoundOrEmpty(i);
-			String key = row.getStringOr("key", "");
+			CompoundTag row = Tags.compoundOrEmpty(list, i);
+			String key = Tags.stringOr(row, "key", "");
 			Draft d = draft(row);
 			flowX = PAD;
 			rowLabelY.put(key, flowY);
@@ -271,13 +272,13 @@ public class CharterScreen extends Screen {
 				d.open = !d.open;
 				rebuild();
 			});
-			if (row.getBooleanOr("poker", false)) {
+			if (Tags.booleanOr(row, "poker", false)) {
 				flow(toggleLabel("gui.burmaldaholic.charter.table_bots", d.bots), 40, b -> {
 					d.bots = !d.bots;
 					rebuild();
 				});
 			}
-			if (row.getBooleanOr("slots", false)) {
+			if (Tags.booleanOr(row, "slots", false)) {
 				flow(toggleLabel("gui.burmaldaholic.charter.table_slots_buy", d.slotsBuy), 40, b -> {
 					d.slotsBuy = !d.slotsBuy;
 					rebuild();
@@ -313,7 +314,7 @@ public class CharterScreen extends Screen {
 	}
 
 	private Component limitHint() {
-		return Component.translatable("gui.burmaldaholic.multiplayer.limit_hint", Texts.chips(state.getLongOr("global_max", 0)));
+		return Component.translatable("gui.burmaldaholic.multiplayer.limit_hint", Texts.chips(Tags.longOr(state, "global_max", 0)));
 	}
 
 	private void saveRow(String key, Draft d, EditBox minBox, EditBox maxBox) {
@@ -343,7 +344,7 @@ public class CharterScreen extends Screen {
 		amount = flowBox(80, Component.translatable("gui.burmaldaholic.common.amount"), amountText);
 		flow(Component.translatable("gui.burmaldaholic.common.max"), 30, b -> {
 			if (amount != null) {
-				amount.setValue(Long.toString(state.getLongOr("available", 0)));
+				amount.setValue(Long.toString(Tags.longOr(state, "available", 0)));
 			}
 		});
 		newRow();
@@ -369,8 +370,11 @@ public class CharterScreen extends Screen {
 	// ---- rendering -------------------------------------------------------------------------------
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractBackground(g, mouseX, mouseY, a);
+	public void renderBackground(net.minecraft.client.gui.GuiGraphics gg) {
+		int mouseX = 0, mouseY = 0;
+		float a = dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick();
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.renderBackground(gg);
 		// J-L2 kit: the casino's themed backdrop in a gold frame, a dark well for the ledger text
 		UiLayout.Rect r = new UiLayout.Rect(left, top, W, H);
 		CasinoTheme theme = CasinoTheme.current();
@@ -381,8 +385,10 @@ public class CharterScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractRenderState(g, mouseX, mouseY, a);
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		renderBackground(gg);
+		super.render(gg, mouseX, mouseY, a);
 		int x = left + PAD;
 		int y = top + contentY + 2;
 		int wrap = W - 2 * PAD;
@@ -416,19 +422,19 @@ public class CharterScreen extends Screen {
 
 	private void drawOverview(GuiGraphicsExtractor g, int x, int y, int wrap) {
 		if (!isOwner()) {
-			y = line(g, Component.translatable("gui.burmaldaholic.multiplayer.owner", Texts.raw(state.getStringOr("owner_name", ""))), x, y, wrap, DIM);
+			y = line(g, Component.translatable("gui.burmaldaholic.multiplayer.owner", Texts.raw(Tags.stringOr(state, "owner_name", ""))), x, y, wrap, DIM);
 		}
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.bankroll_value", Texts.chips(state.getLongOr("bankroll", 0))), x, y, wrap, GOLD);
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.reserved", Texts.chips(state.getLongOr("reserved", 0))), x, y, wrap, TEXT);
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.available", Texts.chips(state.getLongOr("available", 0))), x, y, wrap, TEXT);
-		boolean broke = state.getBooleanOr("broke", false);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.bankroll_value", Texts.chips(Tags.longOr(state, "bankroll", 0))), x, y, wrap, GOLD);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.reserved", Texts.chips(Tags.longOr(state, "reserved", 0))), x, y, wrap, TEXT);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.available", Texts.chips(Tags.longOr(state, "available", 0))), x, y, wrap, TEXT);
+		boolean broke = Tags.booleanOr(state, "broke", false);
 		y = line(g, Component.translatable(broke ? "gui.burmaldaholic.charter.status_broke" : "gui.burmaldaholic.charter.status_open"), x, y, wrap, broke ? BAD : GOOD);
-		y = line(g, Component.translatable("gui.burmaldaholic.multiplayer.claim", Texts.plural("unit.burmaldaholic.block", state.getIntOr("radius", 0)),
-			Texts.raw(state.getIntOr("x", 0) + ", " + state.getIntOr("y", 0) + ", " + state.getIntOr("z", 0))), x, y, wrap, DIM);
+		y = line(g, Component.translatable("gui.burmaldaholic.multiplayer.claim", Texts.plural("unit.burmaldaholic.block", Tags.intOr(state, "radius", 0)),
+			Texts.raw(Tags.intOr(state, "x", 0) + ", " + Tags.intOr(state, "y", 0) + ", " + Tags.intOr(state, "z", 0))), x, y, wrap, DIM);
 		int count = tables().size();
 		y = line(g, count == 0 ? Component.translatable("gui.burmaldaholic.charter.no_tables")
 			: Component.translatable("gui.burmaldaholic.multiplayer.tables_count", Texts.number(count)), x, y, wrap, TEXT);
-		line(g, tally("gui.burmaldaholic.charter.today", state.getCompoundOrEmpty("today")), x, y, wrap, TEXT);
+		line(g, tally("gui.burmaldaholic.charter.today", Tags.compoundOrEmpty(state, "today")), x, y, wrap, TEXT);
 	}
 
 	private void drawTables(GuiGraphicsExtractor g, int x, int y, int wrap) {
@@ -439,16 +445,16 @@ public class CharterScreen extends Screen {
 			return;
 		}
 		for (int i = page * TABLES_PER_PAGE; i < Math.min(list.size(), (page + 1) * TABLES_PER_PAGE); i++) {
-			CompoundTag row = list.getCompoundOrEmpty(i);
-			Integer labelY = rowLabelY.get(row.getStringOr("key", ""));
+			CompoundTag row = Tags.compoundOrEmpty(list, i);
+			Integer labelY = rowLabelY.get(Tags.stringOr(row, "key", ""));
 			if (labelY == null) {
 				continue;
 			}
-			String desc = row.getStringOr("desc", "");
+			String desc = Tags.stringOr(row, "desc", "");
 			Component name = desc.isEmpty() ? Component.translatable("gui.burmaldaholic.charter.tables") : Component.translatable(desc);
 			Component label = Component.translatable("gui.burmaldaholic.charter.table_row", name,
-				Texts.raw(row.getIntOr("x", 0) + ", " + row.getIntOr("y", 0) + ", " + row.getIntOr("z", 0)));
-			g.text(font, font.split(label, wrap).getFirst(), x, top + labelY + 1, GOLD, true);
+				Texts.raw(Tags.intOr(row, "x", 0) + ", " + Tags.intOr(row, "y", 0) + ", " + Tags.intOr(row, "z", 0)));
+			g.text(font, font.split(label, wrap).get(0), x, top + labelY + 1, GOLD, true);
 		}
 		if (pages() > 1) {
 			Component p = Component.translatable("gui.burmaldaholic.multiplayer.page", Texts.number(page + 1), Texts.number(pages()));
@@ -457,25 +463,25 @@ public class CharterScreen extends Screen {
 	}
 
 	private void drawBankroll(GuiGraphicsExtractor g, int x, int y, int wrap) {
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.bankroll_value", Texts.chips(state.getLongOr("bankroll", 0))), x, y, wrap, GOLD);
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.reserved", Texts.chips(state.getLongOr("reserved", 0))), x, y, wrap, TEXT);
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.available", Texts.chips(state.getLongOr("available", 0))), x, y, wrap, TEXT);
-		line(g, Component.translatable("gui.burmaldaholic.common.balance", Texts.chips(state.getLongOr("balance", 0))), x, y, wrap, DIM);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.bankroll_value", Texts.chips(Tags.longOr(state, "bankroll", 0))), x, y, wrap, GOLD);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.reserved", Texts.chips(Tags.longOr(state, "reserved", 0))), x, y, wrap, TEXT);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.available", Texts.chips(Tags.longOr(state, "available", 0))), x, y, wrap, TEXT);
+		line(g, Component.translatable("gui.burmaldaholic.common.balance", Texts.chips(Tags.longOr(state, "balance", 0))), x, y, wrap, DIM);
 	}
 
 	private void drawStats(GuiGraphicsExtractor g, int x, int y, int wrap) {
-		CompoundTag today = state.getCompoundOrEmpty("today");
-		CompoundTag total = state.getCompoundOrEmpty("total");
+		CompoundTag today = Tags.compoundOrEmpty(state, "today");
+		CompoundTag total = Tags.compoundOrEmpty(state, "total");
 		y = line(g, tally("gui.burmaldaholic.charter.today", today), x, y, wrap, TEXT);
 		y = line(g, tally("gui.burmaldaholic.charter.total", total), x, y, wrap, TEXT);
-		y = line(g, Component.translatable("gui.burmaldaholic.charter.rake", Texts.chips(total.getLongOr("rake", 0))), x, y, wrap, TEXT);
-		line(g, Component.translatable("gui.burmaldaholic.multiplayer.rounds", Texts.number(today.getLongOr("rounds", 0)),
-			Texts.number(total.getLongOr("rounds", 0))), x, y, wrap, DIM);
+		y = line(g, Component.translatable("gui.burmaldaholic.charter.rake", Texts.chips(Tags.longOr(total, "rake", 0))), x, y, wrap, TEXT);
+		line(g, Component.translatable("gui.burmaldaholic.multiplayer.rounds", Texts.number(Tags.longOr(today, "rounds", 0)),
+			Texts.number(Tags.longOr(total, "rounds", 0))), x, y, wrap, DIM);
 	}
 
 	private static Component tally(String key, CompoundTag t) {
-		long profit = t.getLongOr("profit", 0);
+		long profit = Tags.longOr(t, "profit", 0);
 		Component p = profit < 0 ? Component.translatable("gui.burmaldaholic.multiplayer.negative", Texts.chips(-profit)) : Texts.chips(profit);
-		return Component.translatable(key, Texts.chips(t.getLongOr("handle", 0)), Texts.chips(t.getLongOr("paid", 0)), p);
+		return Component.translatable(key, Texts.chips(Tags.longOr(t, "handle", 0)), Texts.chips(Tags.longOr(t, "paid", 0)), p);
 	}
 }

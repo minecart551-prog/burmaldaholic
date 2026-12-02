@@ -32,11 +32,12 @@ import dev.nezo.burmaldaholic.games.extras.present.LocalBet;
 import dev.nezo.burmaldaholic.games.extras.present.LocalBets;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Dice Duel, table UI v2 (REDESIGN.md §7.7; DI §3–§9, PHASE2B §4 DCb): the kit's TopBar and Dock (BetBar or −/+ for
@@ -82,10 +83,10 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 	DiceScreen(CompoundTag state) {
 		super("dice", Component.translatable("gui.burmaldaholic.extras.dice.title"), state);
 		this.bet = LocalBets.of("dice", LocalBets.HAND);
-		this.target = state.getStringOr("target", "");
-		CompoundTag r = state.getCompoundOrEmpty("result");
-		this.shownSeq = r.getIntOr("seq", -1);
-		this.theme = TableKit.theme(dev.nezo.burmaldaholic.client.ui.CasinoTheme.byId(state.getStringOr("theme", "village")));
+		this.target = Tags.stringOr(state, "target", "");
+		CompoundTag r = Tags.compoundOrEmpty(state, "result");
+		this.shownSeq = Tags.intOr(r, "seq", -1);
+		this.theme = TableKit.theme(dev.nezo.burmaldaholic.client.ui.CasinoTheme.byId(Tags.stringOr(state, "theme", "village")));
 		if (shownSeq >= 0) {
 			show = build(r);
 			bannerShown = true;
@@ -93,7 +94,7 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 			settled = !show.pvp || duelMs(0) >= DuelTimeline.endMs(show.roundCount());
 			if (!show.pvp) show.offset = DuelTimeline.SHAKE_LEAD;
 		}
-		if (bet.amount() <= 0) bet.add(Math.max(1, state.getLongOr("min", 1)), state.getLongOr("max", 0), state.getLongOr("balance", 0));
+		if (bet.amount() <= 0) bet.add(Math.max(1, Tags.longOr(state, "min", 1)), Tags.longOr(state, "max", 0), Tags.longOr(state, "balance", 0));
 		chrome.keys(KeyMap.standard().bind(KeyMap.Y, KeyMap.Ids.felt("accept")).bind(KeyMap.N, KeyMap.Ids.felt("decline")));
 	}
 
@@ -108,10 +109,10 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 		PAWN.validate(s);
 		boolean busy = rolling();
 		if (!chips()) {
-			return ExtrasView.pawn(busy, null, PAWN.kind().equals(BetControl.ITEM) ? s.getLongOr("held_value", 0) : PAWN.amount(), PAWN.max(s));
+			return ExtrasView.pawn(busy, null, PAWN.kind().equals(BetControl.ITEM) ? Tags.longOr(s, "held_value", 0) : PAWN.amount(), PAWN.max(s));
 		}
-		bet.clamp(s.getLongOr("max", 0), s.getLongOr("balance", 0));
-		return ExtrasView.chips(bet.view(s.getLongOr("min", 1), s.getLongOr("max", 0), shownBalance(), busy), busy, null, 2 * bet.amount());
+		bet.clamp(Tags.longOr(s, "max", 0), Tags.longOr(s, "balance", 0));
+		return ExtrasView.chips(bet.view(Tags.longOr(s, "min", 1), Tags.longOr(s, "max", 0), shownBalance(), busy), busy, null, 2 * bet.amount());
 	}
 
 	@Override
@@ -130,7 +131,7 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 		return new BetPort() {
 			@Override
 			public void add(long denom) {
-				bet.add(denom, state().getLongOr("max", 0), shownBalance());
+				bet.add(denom, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 			}
 
@@ -141,7 +142,7 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 
 			@Override
 			public boolean amount(long amount) { // the bet-entry control's OK (lane HR)
-				bet.set(amount, state().getLongOr("max", 0), shownBalance());
+				bet.set(amount, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 				return true;
 			}
@@ -154,7 +155,7 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 
 			@Override
 			public void tool(String id) {
-				long max = state().getLongOr("max", 0);
+				long max = Tags.longOr(state(), "max", 0);
 				long bal = shownBalance();
 				switch (id) {
 					case BetGates.UNDO -> bet.undo();
@@ -226,26 +227,26 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 
 	private DiceArena.Show build(CompoundTag r) {
 		List<int[][]> rounds = new ArrayList<>();
-		ListTag list = r.getListOrEmpty("rounds");
+		ListTag list = Tags.listOrEmpty(r, "rounds");
 		for (int i = 0; i < list.size(); i++) {
-			CompoundTag rt = list.getCompoundOrEmpty(i);
-			rounds.add(new int[][] {rt.getIntArray("you").orElse(new int[] {1, 1}), rt.getIntArray("them").orElse(new int[] {1, 1})});
+			CompoundTag rt = Tags.compoundOrEmpty(list, i);
+			rounds.add(new int[][] {dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(rt, "you").orElse(new int[] {1, 1}), dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(rt, "them").orElse(new int[] {1, 1})});
 		}
-		if (rounds.isEmpty()) rounds.add(new int[][] {r.getIntArray("you").orElse(new int[] {1, 1}), r.getIntArray("them").orElse(new int[] {1, 1})});
-		boolean pvp = "pvp".equals(r.getStringOr("mode", "house"));
-		int me = "b".equals(r.getStringOr("side", "a")) ? 1 : 0;
-		return new DiceArena.Show(r.getIntOr("seq", 0), r.getIntOr("seed", r.getIntOr("seq", 0)), pvp, r.getLongOr("start", 0), me, rounds,
-			r.getStringOr("outcome", ""), r.getLongOr("net", 0), r.getBooleanOr("pawn", false), arena.cache());
+		if (rounds.isEmpty()) rounds.add(new int[][] {dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(r, "you").orElse(new int[] {1, 1}), dev.nezo.burmaldaholic.core.nbt.Tags.optIntArray(r, "them").orElse(new int[] {1, 1})});
+		boolean pvp = "pvp".equals(Tags.stringOr(r, "mode", "house"));
+		int me = "b".equals(Tags.stringOr(r, "side", "a")) ? 1 : 0;
+		return new DiceArena.Show(Tags.intOr(r, "seq", 0), Tags.intOr(r, "seed", Tags.intOr(r, "seq", 0)), pvp, Tags.longOr(r, "start", 0), me, rounds,
+			Tags.stringOr(r, "outcome", ""), Tags.longOr(r, "net", 0), Tags.booleanOr(r, "pawn", false), arena.cache());
 	}
 
 	@Override
 	protected void onStateChanged(CompoundTag oldState, CompoundTag newState) {
-		theme = TableKit.theme(dev.nezo.burmaldaholic.client.ui.CasinoTheme.byId(newState.getStringOr("theme", "village")));
-		CompoundTag r = newState.getCompoundOrEmpty("result");
-		int seq = r.getIntOr("seq", -1);
+		theme = TableKit.theme(dev.nezo.burmaldaholic.client.ui.CasinoTheme.byId(Tags.stringOr(newState, "theme", "village")));
+		CompoundTag r = Tags.compoundOrEmpty(newState, "result");
+		int seq = Tags.intOr(r, "seq", -1);
 		if (seq >= 0 && seq != shownSeq) {
 			shownSeq = seq;
-			if ("house".equals(r.getStringOr("mode", ""))) bet.ack(); // the server played the amount: it becomes Rebet
+			if ("house".equals(Tags.stringOr(r, "mode", ""))) bet.ack(); // the server played the amount: it becomes Rebet
 			DiceArena.Show next = build(r);
 			long now = MotionClock.localMs();
 			if (show != null && show != next) {
@@ -267,9 +268,9 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 			skipped = false;
 			settled = false;
 			bannerShown = false;
-			holdBalance(oldState.getLongOr("balance", newState.getLongOr("balance", 0)));
+			holdBalance(Tags.longOr(oldState, "balance", Tags.longOr(newState, "balance", 0)));
 		}
-		String t = newState.getStringOr("target", "");
+		String t = Tags.stringOr(newState, "target", "");
 		if (!t.isEmpty()) target = t;
 	}
 
@@ -309,7 +310,7 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 	public void tick() {
 		super.tick();
 		ticks++;
-		if (ticks % 20 == 0 && !state().getListOrEmpty("incoming").isEmpty()) sendRaw("refresh", new CompoundTag());
+		if (ticks % 20 == 0 && !Tags.listOrEmpty(state(), "incoming").isEmpty()) sendRaw("refresh", new CompoundTag());
 		// the end of a result: release the balance, the banner, the next roll
 		if (show != null && !bannerShown && t() >= DuelTimeline.endMs(show.roundCount())) {
 			bannerShown = true;
@@ -339,9 +340,10 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (event.key() == Inputs.KEY_SPACE && skip()) return true;
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	// ---- layout -------------------------------------------------------------------------------------------------------
@@ -397,20 +399,20 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 		Box o = stage.arena();
 		// the result banner: above the arena when the strip is free (no PvP controls), else over the arena's middle
 		CompoundTag st = state();
-		boolean stripBusy = st.getBooleanOr("pvp", false) && (!st.getListOrEmpty("nearby").isEmpty() || !st.getListOrEmpty("incoming").isEmpty()
-			|| !st.getCompoundOrEmpty("outgoing").isEmpty());
+		boolean stripBusy = Tags.booleanOr(st, "pvp", false) && (!Tags.listOrEmpty(st, "nearby").isEmpty() || !Tags.listOrEmpty(st, "incoming").isEmpty()
+			|| !Tags.compoundOrEmpty(st, "outgoing").isEmpty());
 		Box free = new Box(strip().x(), strip().y(), Math.max(0, stakeBox().x() - 4 - strip().x()), strip().h());
 		chrome.banner.regions(stripBusy ? List.of(stage.box(90, 40, 180, 40)) : List.of(free, stage.box(90, 40, 180, 40)), List.of());
 		hits.add(KeyMap.Ids.felt("arena"), o, true);
 		CompoundTag s = state();
 		if (PAWN.kinds(s).size() > 1) hits.add(KeyMap.Ids.felt("stake"), stakeBox(), !v.busy());
-		if (s.getBooleanOr("pvp", false)) {
-			ListTag nearby = s.getListOrEmpty("nearby");
-			if (s.getCompoundOrEmpty("outgoing").isEmpty() && !nearby.isEmpty()) {
+		if (Tags.booleanOr(s, "pvp", false)) {
+			ListTag nearby = Tags.listOrEmpty(s, "nearby");
+			if (Tags.compoundOrEmpty(s, "outgoing").isEmpty() && !nearby.isEmpty()) {
 				hits.add(KeyMap.Ids.felt("target"), targetBox(), nearby.size() > 1);
 				hits.add(KeyMap.Ids.felt("challenge"), challengeBox(), chips() && bet.amount() > 0);
 			}
-			if (!s.getListOrEmpty("incoming").isEmpty()) {
+			if (!Tags.listOrEmpty(s, "incoming").isEmpty()) {
 				hits.add(KeyMap.Ids.felt("accept"), acceptBox(), true);
 				hits.add(KeyMap.Ids.felt("decline"), declineBox(), true);
 			}
@@ -434,10 +436,10 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 				return true;
 			}
 			case "felt.target" -> {
-				ListTag nearby = s.getListOrEmpty("nearby");
+				ListTag nearby = Tags.listOrEmpty(s, "nearby");
 				if (nearby.isEmpty()) return false;
 				int idx = Math.max(0, indexOf(nearby, target));
-				target = nearby.getCompoundOrEmpty((idx + 1) % nearby.size()).getStringOr("uuid", "");
+				target = Tags.stringOr(Tags.compoundOrEmpty(nearby, (idx + 1) % nearby.size()), "uuid", "");
 				local();
 				return true;
 			}
@@ -453,10 +455,10 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 				return true;
 			}
 			case "felt.accept", "felt.decline" -> {
-				ListTag incoming = s.getListOrEmpty("incoming");
+				ListTag incoming = Tags.listOrEmpty(s, "incoming");
 				if (incoming.isEmpty()) return false;
 				CompoundTag args = new CompoundTag();
-				args.putInt("id", incoming.getCompoundOrEmpty(0).getIntOr("id", -1));
+				args.putInt("id", Tags.intOr(Tags.compoundOrEmpty(incoming, 0), "id", -1));
 				send(id.equals("felt.accept") ? "accept" : "decline", args);
 				return true;
 			}
@@ -467,13 +469,13 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 	}
 
 	private String currentTarget() {
-		ListTag nearby = state().getListOrEmpty("nearby");
+		ListTag nearby = Tags.listOrEmpty(state(), "nearby");
 		int idx = indexOf(nearby, target);
-		return idx >= 0 ? target : nearby.isEmpty() ? "" : nearby.getCompoundOrEmpty(0).getStringOr("uuid", "");
+		return idx >= 0 ? target : nearby.isEmpty() ? "" : Tags.stringOr(Tags.compoundOrEmpty(nearby, 0), "uuid", "");
 	}
 
 	private static int indexOf(ListTag list, String uuid) {
-		for (int i = 0; i < list.size(); i++) if (list.getCompoundOrEmpty(i).getStringOr("uuid", "").equals(uuid)) return i;
+		for (int i = 0; i < list.size(); i++) if (Tags.stringOr(Tags.compoundOrEmpty(list, i), "uuid", "").equals(uuid)) return i;
 		return -1;
 	}
 
@@ -505,8 +507,8 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 	/** Name plates over the top rail of each lane; ROOMY adds the pair's total once it is counted. */
 	private void plates(GuiGraphicsExtractor g, double t, boolean reduced) {
 		boolean pvp = show != null ? show.pvp : false;
-		CompoundTag r = state().getCompoundOrEmpty("result");
-		Component them = pvp ? Texts.raw(r.getStringOr("opponent", "")) : Component.translatable("gui.burmaldaholic.extras.dice.dealer");
+		CompoundTag r = Tags.compoundOrEmpty(state(), "result");
+		Component them = pvp ? Texts.raw(Tags.stringOr(r, "opponent", "")) : Component.translatable("gui.burmaldaholic.extras.dice.dealer");
 		Component you = Component.translatable("gui.burmaldaholic.common.you");
 		int laneL = (DiceArena.LANE_X0 + DiceArena.LANE_X1) / 2;
 		for (int order = 0; order < 2; order++) {
@@ -529,16 +531,16 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 	/** The PvP strip and the stake kind toggle above the arena. */
 	private void strip(GuiGraphicsExtractor g, CompoundTag s, ExtrasView v, int mx, int my) {
 		if (PAWN.kinds(s).size() > 1) SceneKit.toggle(g, font, stakeBox(), PAWN.kindLabel(), !chips(), !v.busy(), mx, my);
-		if (!s.getBooleanOr("pvp", false)) return;
-		ListTag nearby = s.getListOrEmpty("nearby");
-		CompoundTag outgoing = s.getCompoundOrEmpty("outgoing");
+		if (!Tags.booleanOr(s, "pvp", false)) return;
+		ListTag nearby = Tags.listOrEmpty(s, "nearby");
+		CompoundTag outgoing = Tags.compoundOrEmpty(s, "outgoing");
 		if (!outgoing.isEmpty()) {
-			Component o = Component.translatable("msg.burmaldaholic.extras.dice.challenge_sent", Texts.raw(outgoing.getStringOr("name", "")),
-				Texts.chips(outgoing.getLongOr("stake", 0)));
+			Component o = Component.translatable("msg.burmaldaholic.extras.dice.challenge_sent", Texts.raw(Tags.stringOr(outgoing, "name", "")),
+				Texts.chips(Tags.longOr(outgoing, "stake", 0)));
 			V2Draw.left(g, font, o, new Box(strip().x(), strip().y(), strip().w() - 96, row()), 0, 1, CasinoPalette.V2_MUTED, true);
 		} else if (!nearby.isEmpty()) {
 			int idx = Math.max(0, indexOf(nearby, currentTarget()));
-			String name = nearby.getCompoundOrEmpty(idx).getStringOr("name", "");
+			String name = Tags.stringOr(Tags.compoundOrEmpty(nearby, idx), "name", "");
 			Component who = Component.translatable("gui.burmaldaholic.extras.labeled", Component.translatable("gui.burmaldaholic.extras.dice.target"),
 				Texts.raw(name));
 			V2Button.draw(g, font, targetBox(), who, null, V2Sprites.ButtonStyle.NORMAL, nearby.size() > 1, targetBox().contains(mx, my), false, false);
@@ -546,13 +548,13 @@ final class DiceScreen extends ExtrasSceneScreen<ExtrasView> {
 				Texts.chipsAcc(Math.max(1, bet.amount()))), null, V2Sprites.ButtonStyle.NORMAL, chips() && bet.amount() > 0, challengeBox().contains(mx, my),
 				false, false);
 		}
-		ListTag incoming = s.getListOrEmpty("incoming");
+		ListTag incoming = Tags.listOrEmpty(s, "incoming");
 		if (!incoming.isEmpty()) {
-			CompoundTag c = incoming.getCompoundOrEmpty(0);
+			CompoundTag c = Tags.compoundOrEmpty(incoming, 0);
 			Box card = inviteBox();
 			V2Draw.pill(g, card, CasinoPalette.V2_PANEL_HI, CasinoPalette.V2_GOLD);
-			Component text = Component.translatable("gui.burmaldaholic.extras.dice.invite", Texts.raw(c.getStringOr("name", "")),
-				Texts.chips(c.getLongOr("stake", 0)));
+			Component text = Component.translatable("gui.burmaldaholic.extras.dice.invite", Texts.raw(Tags.stringOr(c, "name", "")),
+				Texts.chips(Tags.longOr(c, "stake", 0)));
 			V2Draw.left(g, font, text, new Box(card.x(), card.y(), acceptBox().x() - card.x() - 4, card.h()), 6, 1, CasinoPalette.V2_GOLD, true);
 			V2Button.draw(g, font, acceptBox(), Component.translatable("gui.burmaldaholic.extras.dice.accept"), V2Button.keyName(KeyMap.Y),
 				V2Sprites.ButtonStyle.PRIMARY, true, acceptBox().contains(mx, my), false, false);

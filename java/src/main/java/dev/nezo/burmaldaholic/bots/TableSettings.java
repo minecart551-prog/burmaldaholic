@@ -28,16 +28,18 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * Server side of the Table settings screen (BOTS.md §8.2) and of {@code /casino table …}: builds the
@@ -53,21 +55,21 @@ public final class TableSettings {
 	private TableSettings() {}
 
 	static void remember(ServerPlayer player) {
-		NAMES.put(player.getUUID(), player.getGameProfile().name());
+		NAMES.put(player.getUUID(), player.getGameProfile().getName());
 	}
 
 	static String name(MinecraftServer server, UUID id) {
 		ServerPlayer p = server.getPlayerList().getPlayer(id);
 		if (p != null) {
 			remember(p);
-			return p.getGameProfile().name();
+			return p.getGameProfile().getName();
 		}
 		return NAMES.getOrDefault(id, id.toString().substring(0, 8));
 	}
 
 	// ---- C2S ------------------------------------------------------------------------------------
 
-	static void handle(BotsActionPayload payload, ServerPlayNetworking.Context context) {
+	static void handle(BotsActionPayload payload, dev.nezo.burmaldaholic.core.network.Net.Context context) {
 		ServerPlayer player = context.player();
 		if (!CasinoMode.isEnabled(player)) {
 			return;
@@ -76,27 +78,27 @@ public final class TableSettings {
 		if (player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 64 * 64) {
 			return;
 		}
-		Optional<BotTables.Found> found = BotTables.at(player.level(), pos);
+		Optional<BotTables.Found> found = BotTables.at(((ServerLevel) player.level()), pos);
 		if (found.isEmpty()) {
 			return;
 		}
 		BotTables.Found f = found.get();
 		CompoundTag a = payload.args();
-		boolean defaults = a.getBooleanOr("defaults", false);
+		boolean defaults = Tags.booleanOr(a, "defaults", false);
 		Component error = switch (payload.action()) {
 			case "open" -> null;
 			case "save" -> save(player, f, readSettings(a, f.bots().settings()), defaults);
-			case "private" -> setPrivate(player, f, a.getBooleanOr("on", false));
-			case "invite" -> parse(a.getStringOr("id", "")).map(id -> invite(player, f, id)).orElse(null);
-			case "uninvite" -> parse(a.getStringOr("id", "")).map(id -> uninvite(player, f, id)).orElse(null);
+			case "private" -> setPrivate(player, f, Tags.booleanOr(a, "on", false));
+			case "invite" -> parse(Tags.stringOr(a, "id", "")).map(id -> invite(player, f, id)).orElse(null);
+			case "uninvite" -> parse(Tags.stringOr(a, "id", "")).map(id -> uninvite(player, f, id)).orElse(null);
 			case "limits" -> limits(player, f, a);
 			default -> null;
 		};
 		if (error == null && (payload.action().equals("limits") || (payload.action().equals("save") && defaults))) {
-			player.sendOverlayMessage(Component.translatable(payload.action().equals("limits")
-				? "msg.burmaldaholic.bots.limits_saved" : "msg.burmaldaholic.bots.defaults_saved"));
+			player.displayClientMessage(Component.translatable(payload.action().equals("limits")
+				? "msg.burmaldaholic.bots.limits_saved" : "msg.burmaldaholic.bots.defaults_saved"), true);
 		}
-		send(player, f, payload.action().equals("open"), a.getBooleanOr("screenDefaults", defaults), error);
+		send(player, f, payload.action().equals("open"), Tags.booleanOr(a, "screenDefaults", defaults), error);
 	}
 
 	private static Optional<UUID> parse(String s) {
@@ -109,12 +111,12 @@ public final class TableSettings {
 
 	static BotSettings readSettings(CompoundTag a, BotSettings fallback) {
 		return new BotSettings(
-			SeatPolicy.byId(a.getStringOr("policy", fallback.policy().id()), fallback.policy()),
-			a.getIntOr("count", fallback.count()),
-			BotDifficulty.byId(a.getStringOr("difficulty", fallback.difficulty().id()), fallback.difficulty()),
-			a.getBooleanOr("keepFree", fallback.keepFree()),
-			a.getBooleanOr("chatter", fallback.chatter()),
-			speed(a.getStringOr("speed", fallback.speed().name()), fallback.speed()));
+			SeatPolicy.byId(Tags.stringOr(a, "policy", fallback.policy().id()), fallback.policy()),
+			Tags.intOr(a, "count", fallback.count()),
+			BotDifficulty.byId(Tags.stringOr(a, "difficulty", fallback.difficulty().id()), fallback.difficulty()),
+			Tags.booleanOr(a, "keepFree", fallback.keepFree()),
+			Tags.booleanOr(a, "chatter", fallback.chatter()),
+			speed(Tags.stringOr(a, "speed", fallback.speed().name()), fallback.speed()));
 	}
 
 	private static BotSpeed speed(String id, BotSpeed fallback) {
@@ -182,7 +184,7 @@ public final class TableSettings {
 		ServerPlayer invitee = server.getPlayerList().getPlayer(target);
 		if (invitee != null) {
 			BlockPos p = f.pos();
-			invitee.sendSystemMessage(Component.translatable("msg.burmaldaholic.bots.invited", Texts.raw(player.getGameProfile().name()), f.name(),
+			invitee.sendSystemMessage(Component.translatable("msg.burmaldaholic.bots.invited", Texts.raw(player.getGameProfile().getName()), f.name(),
 				Component.translatable("chat.coordinates", Texts.raw(Integer.toString(p.getX())), Texts.raw(Integer.toString(p.getY())),
 					Texts.raw(Integer.toString(p.getZ())))));
 		}
@@ -227,14 +229,14 @@ public final class TableSettings {
 		}
 		OwnerControls cur = f.bots().ownerLimits(f.level());
 		BotsMode mode = cur.botsMode();
-		String m = a.getStringOr("mode", mode.name());
+		String m = Tags.stringOr(a, "mode", mode.name());
 		for (BotsMode b : BotsMode.values()) {
 			if (b.name().equalsIgnoreCase(m)) {
 				mode = b;
 			}
 		}
-		OwnerControls wanted = new OwnerControls(mode, a.getBooleanOr("hostMayChange", cur.hostMayChange()), a.getIntOr("maxBots", cur.maxBots()),
-			a.getBooleanOr("allowPrivate", cur.allowPrivate()));
+		OwnerControls wanted = new OwnerControls(mode, Tags.booleanOr(a, "hostMayChange", cur.hostMayChange()), Tags.intOr(a, "maxBots", cur.maxBots()),
+			Tags.booleanOr(a, "allowPrivate", cur.allowPrivate()));
 		OwnerControls next = SettingsRules.clampLimits(wanted, cur, f.table().botSeatCount(), f.owned(), v.mayEditBotsMode());
 		f.bots().setLimits(next);
 		if (f.owned() && next.botsMode() != cur.botsMode()) {
@@ -264,13 +266,13 @@ public final class TableSettings {
 
 	/** Opens (or refreshes) the Table settings screen of {@code f} for {@code player}. */
 	public static void send(ServerPlayer player, BotTables.Found f, boolean open, boolean defaults, @Nullable Component error) {
-		if (BotsScreenPayload.TYPE == null || !ServerPlayNetworking.canSend(player, BotsScreenPayload.TYPE)) {
+		if (BotsScreenPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(player, BotsScreenPayload.TYPE)) {
 			if (error != null) {
 				player.sendSystemMessage(error.copy().withStyle(ChatFormatting.RED));
 			}
 			return;
 		}
-		ServerPlayNetworking.send(player, new BotsScreenPayload("settings", open, state(player, f, defaults, error)));
+		dev.nezo.burmaldaholic.core.network.Net.send(player, new BotsScreenPayload("settings", open, state(player, f, defaults, error)));
 	}
 
 	static CompoundTag state(ServerPlayer player, BotTables.Found f, boolean defaultsMode, @Nullable Component error) {
@@ -364,7 +366,7 @@ public final class TableSettings {
 		}
 		t.put("bots", bots);
 		if (error != null) {
-			t.put("error", ComponentSerialization.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), error)
+			t.put("error", Components.CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, player.level().registryAccess()), error)
 				.result().orElseGet(CompoundTag::new));
 		}
 		return t;
@@ -391,7 +393,7 @@ public final class TableSettings {
 	/** Chat line with a clickable [Let them in] for the host of a BOTS_ONLY table (BOTS.md §2.1). */
 	public static void askHost(ServerPlayer host, String requesterName) {
 		MutableComponent click = Component.translatable("msg.burmaldaholic.bots.let_in_click").withStyle(s -> s.withColor(ChatFormatting.GREEN)
-			.withClickEvent(new ClickEvent.RunCommand("/casino table letin " + requesterName)));
+			.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/casino table letin " + requesterName)));
 		host.sendSystemMessage(Component.translatable("msg.burmaldaholic.bots.let_in_request", Texts.raw(requesterName)).append(" ").append(click)); // literal-ok: separator space
 	}
 }

@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.core.registry;
 import dev.nezo.burmaldaholic.Burmaldaholic;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -29,7 +29,7 @@ public final class CasinoCreativeTab {
 	}
 
 	public static void register() {
-		CreativeModeTab tab = FabricCreativeModeTab.builder()
+		CreativeModeTab tab = FabricItemGroup.builder()
 			.title(Component.translatable("itemGroup.burmaldaholic.main"))
 			.icon(() -> new ItemStack(icon))
 			.displayItems((params, output) -> ITEMS.forEach(output::accept))

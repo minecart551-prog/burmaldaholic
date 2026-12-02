@@ -3,15 +3,14 @@ package dev.nezo.burmaldaholic.games.extras.pvp.coin;
 import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.core.mode.CasinoMode;
 import java.util.function.BiConsumer;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -24,12 +23,12 @@ public final class CoinDuelNet {
 	 * Server → client: the set-up panel ({@code screen = "setup"}) or a message for the open coin screens
 	 * ({@code screen = "message"}; {@code state.close} closes the set-up panel).
 	 */
-	public record Screen(String screen, CompoundTag state, Component message) implements CustomPacketPayload {
-		public static CustomPacketPayload.Type<Screen> TYPE;
-		public static final StreamCodec<RegistryFriendlyByteBuf, Screen> CODEC = StreamCodec.composite(
+	public record Screen(String screen, CompoundTag state, Component message) implements Payload {
+		public static Payload.Type<Screen> TYPE;
+		public static final StreamCodec<FriendlyByteBuf, Screen> CODEC = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(32), Screen::screen,
 			ByteBufCodecs.COMPOUND_TAG, Screen::state,
-			ComponentSerialization.TRUSTED_STREAM_CODEC, Screen::message,
+			Components.TRUSTED_STREAM_CODEC, Screen::message,
 			Screen::new);
 
 		@Override
@@ -39,9 +38,9 @@ public final class CoinDuelNet {
 	}
 
 	/** Client → server: {@code challenge}, {@code decide}, {@code rematch}, {@code taunt}, {@code withdraw}. */
-	public record Action(String action, CompoundTag args) implements CustomPacketPayload {
-		public static CustomPacketPayload.Type<Action> TYPE;
-		public static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC = StreamCodec.composite(
+	public record Action(String action, CompoundTag args) implements Payload {
+		public static Payload.Type<Action> TYPE;
+		public static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.composite(
 			ByteBufCodecs.stringUtf8(32), Action::action,
 			ByteBufCodecs.COMPOUND_TAG, Action::args,
 			Action::new);
@@ -55,11 +54,11 @@ public final class CoinDuelNet {
 	private CoinDuelNet() {}
 
 	static void register(BiConsumer<ServerPlayer, Action> handler) {
-		Screen.TYPE = new CustomPacketPayload.Type<>(Burmaldaholic.id("pvp_coin_screen"));
-		Action.TYPE = new CustomPacketPayload.Type<>(Burmaldaholic.id("pvp_coin_action"));
-		PayloadTypeRegistry.clientboundPlay().register(Screen.TYPE, Screen.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, (payload, context) -> {
+		Screen.TYPE = new Payload.Type<>(Burmaldaholic.id("pvp_coin_screen"));
+		Action.TYPE = new Payload.Type<>(Burmaldaholic.id("pvp_coin_action"));
+		dev.nezo.burmaldaholic.core.network.Net.register(Screen.TYPE, Screen.CODEC);
+		dev.nezo.burmaldaholic.core.network.Net.register(Action.TYPE, Action.CODEC);
+		dev.nezo.burmaldaholic.core.network.Net.receive(Action.TYPE, (payload, context) -> {
 			if (CasinoMode.isEnabled(context.server())) {
 				handler.accept(context.player(), payload);
 			}
@@ -67,8 +66,8 @@ public final class CoinDuelNet {
 	}
 
 	static void send(ServerPlayer player, String screen, CompoundTag state, Component message) {
-		if (Screen.TYPE != null && ServerPlayNetworking.canSend(player, Screen.TYPE)) {
-			ServerPlayNetworking.send(player, new Screen(screen, state, message));
+		if (Screen.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(player, Screen.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new Screen(screen, state, message));
 		}
 	}
 }

@@ -1,7 +1,7 @@
 package dev.nezo.burmaldaholic.core.table;
 
 import dev.nezo.burmaldaholic.core.module.ModuleContext;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
@@ -74,8 +74,8 @@ public final class TableRegistrar {
 		TableType<BE> type = new TableType<>(name, ctx.moduleId());
 		CasinoTableBlock block = ctx.registry().blockWithItem(name, p -> blockFactory.create(p, type), props);
 		BlockEntityType<BE> beType = ctx.registry().blockEntity(name, (pos, state) -> beFactory.create(type, pos, state), block);
-		ExtendedMenuType<CasinoTableMenu, BlockPos> menuType = ctx.registry().menu(name,
-			(syncId, inventory, pos) -> new CasinoTableMenu(type, syncId, inventory, pos), BlockPos.STREAM_CODEC);
+		ExtendedScreenHandlerType<CasinoTableMenu> menuType = ctx.registry().menu(name,
+			(syncId, inventory, buf) -> new CasinoTableMenu(type, syncId, inventory, buf.readBlockPos()));
 		Item item = block.asItem();
 		type.bind(block, item, beType, menuType);
 		return type;

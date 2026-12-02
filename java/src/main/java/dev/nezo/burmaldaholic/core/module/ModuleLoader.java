@@ -23,7 +23,7 @@ public final class ModuleLoader {
 				throw new IllegalStateException("Duplicate module id '" + id + "'");
 			}
 		}
-		if (ids.isEmpty() || !ids.getFirst().equals("core")) {
+		if (ids.isEmpty() || !ids.get(0).equals("core")) {
 			throw new IllegalStateException("CoreModule must be first in ModuleList");
 		}
 	}

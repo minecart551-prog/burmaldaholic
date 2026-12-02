@@ -32,7 +32,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,12 +43,12 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.cubemob.Slime;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -135,7 +135,7 @@ final class ChaosEffects {
 			return false;
 		}
 		int[] split = ChaosRules.chipShowerSplit(rng, amount);
-		ServerLevel level = p.level();
+		ServerLevel level = (ServerLevel) p.level();
 		Vec3 origin = p.position();
 		List<ItemStack> piles = new ArrayList<>();
 		addPiles(piles, 5, split[0]);
@@ -150,7 +150,7 @@ final class ChaosEffects {
 		// one chip pop per real pile (global §4.6 / §6.4); vanilla clients keep the totem burst
 		ChaosFxNet.intro(p, ChaosEvent.CHIP_SHOWER);
 		ChaosFxNet.points(level, p, origin, ChaosFxPayload.CHIP_POP, spots, 0,
-			q -> level.sendParticles(q, ParticleTypes.TOTEM_OF_UNDYING, false, false, origin.x, origin.y + 1, origin.z, 30, 1.0, 0.5, 1.0, 0.3));
+			q -> level.sendParticles(q, ParticleTypes.TOTEM_OF_UNDYING, false, origin.x, origin.y + 1, origin.z, 30, 1.0, 0.5, 1.0, 0.3));
 		sound(p, SoundEvents.PLAYER_LEVELUP, 1.4F);
 		announce(p, "msg.burmaldaholic.chaos.chip_shower.title", Component.translatable("msg.burmaldaholic.chaos.chip_shower.subtitle"));
 		p.sendSystemMessage(Component.translatable("msg.burmaldaholic.chaos.chip_shower.chat", Texts.chips(amount)));
@@ -192,26 +192,26 @@ final class ChaosEffects {
 		ServerLevel into = level;
 		Vec3 spot = at;
 		if (q.level() != level || !ChaosWorld.dropStillSafe(level, at)) {
-			into = q.level();
+			into = ((ServerLevel) q.level());
 			spot = new Vec3(q.getX(), q.getY() + 0.2, q.getZ());
 		}
 		spawnItem(into, new ItemStack(Items.DIAMOND), spot);
 		for (ServerPlayer v : into.players()) {
 			if (!ChaosFxNet.modded(v) && v.distanceToSqr(spot) < ChaosFxNet.SPECTATORS * ChaosFxNet.SPECTATORS) {
-				into.sendParticles(v, ParticleTypes.HAPPY_VILLAGER, false, false, spot.x, spot.y, spot.z, 6, 0.2, 0.2, 0.2, 0.0);
+				into.sendParticles(v, ParticleTypes.HAPPY_VILLAGER, false, spot.x, spot.y, spot.z, 6, 0.2, 0.2, 0.2, 0.0);
 			}
 		}
 	}
 
 	// ---- buffs / curses ----------------------------------------------------------------------
 
-	static Optional<Holder.Reference<MobEffect>> effectHolder(String id) {
-		return BuiltInRegistries.MOB_EFFECT.get(Identifier.withDefaultNamespace(id));
+	static Optional<MobEffect> effectHolder(String id) {
+		return Optional.ofNullable(BuiltInRegistries.MOB_EFFECT.get(new ResourceLocation(id)));
 	}
 
 	/** Vanilla effect name with a roman potency ("Speed II"), exactly like potion tooltips. */
-	static Component effectName(Holder<MobEffect> effect, int amplifier) {
-		Component name = effect.value().getDisplayName();
+	static Component effectName(MobEffect effect, int amplifier) {
+		Component name = effect.getDisplayName();
 		return amplifier > 0 ? Component.translatable("potion.withAmplifier", name, Component.translatable("potion.potency." + amplifier)) : name;
 	}
 
@@ -221,7 +221,7 @@ final class ChaosEffects {
 		if (ChaosRules.LETHAL_EFFECTS.contains(spec.id())) {
 			return false; // never (§13.4); guards against a future pool edit
 		}
-		Optional<Holder.Reference<MobEffect>> holder = effectHolder(spec.id());
+		Optional<MobEffect> holder = effectHolder(spec.id());
 		if (holder.isEmpty()) {
 			ChaosEngine.LOG.warn("chaos: unknown effect {}", spec.id());
 			return false;
@@ -231,7 +231,7 @@ final class ChaosEffects {
 		}
 		Component name = effectName(holder.get(), spec.amplifier());
 		ChaosFxNet.intro(p, buff ? ChaosEvent.LUCKY_BUFF : ChaosEvent.CURSE);
-		ChaosFxNet.points(p.level(), p, p.position(), buff ? (bigWin ? ChaosFxPayload.GOLD_RING : ChaosFxPayload.BUFF_RING) : ChaosFxPayload.CURSE_SPIRAL,
+		ChaosFxNet.points(((ServerLevel) p.level()), p, p.position(), buff ? (bigWin ? ChaosFxPayload.GOLD_RING : ChaosFxPayload.BUFF_RING) : ChaosFxPayload.CURSE_SPIRAL,
 			List.of(p.position()), 0, null);
 		String prefix = buff ? "msg.burmaldaholic.chaos.lucky_buff" : "msg.burmaldaholic.chaos.curse";
 		announce(p, prefix + ".title", Component.translatable(prefix + ".subtitle", name, duration(rolled.ticks())));
@@ -262,7 +262,7 @@ final class ChaosEffects {
 					return;
 				}
 				int[] o = ChaosRules.randomOffset(ChaosEngine.rng(), 0, 3);
-				ServerLevel level = q.level();
+				ServerLevel level = (ServerLevel) q.level();
 				Vec3 at = ChaosWorld.dropSpot(level, q.position(), o[0], o[1], 6);
 				// the glint column falls onto the real drop point; the diamond appears when it lands (global §4.6)
 				ChaosFxNet.points(level, q, at, ChaosFxPayload.DIAMOND_COLUMN, List.of(at), index, null);
@@ -273,7 +273,7 @@ final class ChaosEffects {
 			ChaosEngine.schedule(server, k + 1, () -> {
 				ServerPlayer q = server.getPlayerList().getPlayer(id);
 				if (q != null && !ChaosFxNet.modded(q)) {
-					q.level().sendParticles(q, ParticleTypes.END_ROD, false, false, q.getX(), q.getY() + 5, q.getZ(), 12, 2.5, 1.0, 2.5, 0.02);
+					((ServerLevel) q.level()).sendParticles(q, ParticleTypes.END_ROD, false, q.getX(), q.getY() + 5, q.getZ(), 12, 2.5, 1.0, 2.5, 0.02);
 				}
 			});
 		}
@@ -300,9 +300,9 @@ final class ChaosEffects {
 				if (q == null || xp <= 0) {
 					return;
 				}
-				ExperienceOrb.award(q.level(), q.position().add(0, 1.5, 0), xp);
-				ChaosFxNet.points(q.level(), q, q.position(), ChaosFxPayload.XP_SPARKLE, List.of(q.position()), 0,
-					v -> v.level().sendParticles(v, ParticleTypes.HAPPY_VILLAGER, false, false, q.getX(), q.getY() + 1.5, q.getZ(), 10, 0.4, 0.6, 0.4, 0.1));
+				ExperienceOrb.award(((ServerLevel) q.level()), q.position().add(0, 1.5, 0), xp);
+				ChaosFxNet.points(((ServerLevel) q.level()), q, q.position(), ChaosFxPayload.XP_SPARKLE, List.of(q.position()), 0,
+					v -> ((ServerLevel) v.level()).sendParticles(v, ParticleTypes.HAPPY_VILLAGER, false, q.getX(), q.getY() + 1.5, q.getZ(), 10, 0.4, 0.6, 0.4, 0.1));
 			});
 		}
 		ChaosFxNet.intro(p, ChaosEvent.XP_FOUNTAIN);
@@ -314,7 +314,7 @@ final class ChaosEffects {
 	// ---- mob wave ----------------------------------------------------------------------------
 
 	private static boolean mobWave(ServerPlayer p) {
-		ServerLevel level = p.level();
+		ServerLevel level = (ServerLevel) p.level();
 		MinecraftServer server = level.getServer();
 		ChaosConfig.MobWave mw = cfg().mobWave;
 		ChaosRules.Difficulty diff = switch (level.getDifficulty()) {
@@ -372,11 +372,11 @@ final class ChaosEffects {
 			if (!level.isLoaded(spots.get(i))) {
 				continue;
 			}
-			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(types.get(i)));
+			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation(types.get(i)));
 			if (type == null) {
 				continue;
 			}
-			Entity mob = type.spawn(level, spots.get(i), EntitySpawnReason.EVENT);
+			Entity mob = type.spawn(level, spots.get(i), MobSpawnType.EVENT);
 			if (mob == null) {
 				continue;
 			}
@@ -400,7 +400,7 @@ final class ChaosEffects {
 		for (ServerLevel level : server.getAllLevels()) {
 			List<Entity> expired = new ArrayList<>();
 			for (Entity e : level.getAllEntities()) {
-				if (e == null || !e.entityTags().contains(WAVE_TAG)) {
+				if (e == null || !e.getTags().contains(WAVE_TAG)) {
 					continue;
 				}
 				Long until = e.getAttached(waveUntil);
@@ -419,7 +419,7 @@ final class ChaosEffects {
 	// ---- random teleport ---------------------------------------------------------------------
 
 	private static boolean teleport(ServerPlayer p) {
-		ServerLevel level = p.level();
+		ServerLevel level = (ServerLevel) p.level();
 		ChaosConfig.Teleport tp = cfg().teleport;
 		CasinoRng rng = ChaosEngine.rng();
 		Vec3 from = p.position();
@@ -443,11 +443,12 @@ final class ChaosEffects {
 			// origin ring + the veil now; the teleport itself 250 ms later, inside the veil (global §4.6)
 			ChaosFxNet.intro(p, ChaosEvent.RANDOM_TELEPORT);
 			ChaosFxNet.points(level, p, from, ChaosFxPayload.TELEPORT_RING, List.of(from), 0,
-				q -> level.sendParticles(q, ParticleTypes.PORTAL, false, false, from.x, from.y + 1, from.z, 40, 0.5, 1.0, 0.5, 0.2));
+				q -> level.sendParticles(q, ParticleTypes.PORTAL, false, from.x, from.y + 1, from.z, 40, 0.5, 1.0, 0.5, 0.2));
 			UUID id = p.getUUID();
 			BlockPos landing = new BlockPos(x, y + 1, z);
 			// keep the (possibly just loaded) target chunk loaded until the teleport inside the veil: no second load
-			level.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.ENDER_PEARL, net.minecraft.world.level.ChunkPos.containing(landing), 1);
+// 1.20.1 keeps the ender-pearl ticket private; the teleport loads the chunk itself.
+//			level.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.ENDER_PEARL, new net.minecraft.world.level.ChunkPos(landing), 1);
 			ChaosEngine.schedule(level.getServer(), ChaosFxMath.TELEPORT_LEAD_TICKS, () -> finishTeleport(level, id, from, to, landing));
 			return true;
 		}
@@ -467,9 +468,8 @@ final class ChaosEffects {
 			|| CoreServices.claims().isClaimed(level, ground)) {
 			return;
 		}
-		if (!p.teleportTo(level, to.x, to.y, to.z, Set.of(), p.getYRot(), p.getXRot(), true)) {
-			return;
-		}
+		// 1.20.1 teleportTo returns void (the 26.x boolean result is gone)
+		p.teleportTo(level, to.x, to.y, to.z, p.getYRot(), p.getXRot());
 		p.fallDistance = 0;
 		effectHolder("resistance").ifPresent(h -> p.addEffect(new MobEffectInstance(h, 60, 4, false, false)));
 		level.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -486,13 +486,13 @@ final class ChaosEffects {
 
 	private static boolean weather(ServerPlayer p) {
 		MinecraftServer server = p.level().getServer();
-		var wd = server.getWeatherData();
-		Weather next = Weather.of(wd.isRaining(), wd.isThundering()).next();
+		net.minecraft.server.level.ServerLevel overworld = server.overworld();
+		Weather next = Weather.of(overworld.isRaining(), overworld.isThundering()).next();
 		int dur = cfg().weather.durationTicks;
 		switch (next) {
-			case CLEAR -> server.setWeatherParameters(dur, 0, false, false);
-			case RAIN -> server.setWeatherParameters(0, dur, true, false);
-			case THUNDER -> server.setWeatherParameters(0, dur, true, true);
+			case CLEAR -> server.overworld().setWeatherParameters(dur, 0, false, false);
+			case RAIN -> server.overworld().setWeatherParameters(0, dur, true, false);
+			case THUNDER -> server.overworld().setWeatherParameters(0, dur, true, true);
 		}
 		Component line = Component.translatable("msg.burmaldaholic.chaos.weather." + next.id());
 		ChaosFxNet.intro(p, ChaosEvent.WEATHER_CHANGE);
@@ -507,6 +507,6 @@ final class ChaosEffects {
 
 	/** Used by GameTests: whether an entity is a chaos-wave mob. */
 	static boolean isWaveMob(Entity e) {
-		return e.entityTags().contains(WAVE_TAG);
+		return e.getTags().contains(WAVE_TAG);
 	}
 }

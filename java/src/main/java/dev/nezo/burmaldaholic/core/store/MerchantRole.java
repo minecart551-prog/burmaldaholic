@@ -11,18 +11,13 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * The casino merchant NPC role (EC-SPEC §3): using the merchant opens the counter with the Store (and Comps) tabs.
- * The NPC entity belongs to package DL, which exposes {@code HouseNpcRoles.register(String, BiConsumer<ServerPlayer, Entity>)}.
- * Until that lands this adapter finds it reflectively (no compile dependency); DL or the merge can also call
- * {@link #install} directly. {@code /casino store} opens the same counter for tests.
+ * Registered reflectively (no compile dependency on the NPC package); {@code /casino store} opens the same counter for tests.
  */
 public final class MerchantRole {
 	public static final String ROLE = "merchant";
-	/** Where DL may put the role registry (first found wins). */
+	/** Where the NPC role registry may live (first found wins). */
 	private static final List<String> CANDIDATES = List.of(
-		"dev.nezo.burmaldaholic.worldgen.npc.HouseNpcRoles",
-		"dev.nezo.burmaldaholic.worldgen.HouseNpcRoles",
-		"dev.nezo.burmaldaholic.core.npc.HouseNpcRoles",
-		"dev.nezo.burmaldaholic.worldgen.logic.HouseNpcRoles");
+		"dev.nezo.burmaldaholic.core.npc.HouseNpcRoles");
 	private static boolean installed;
 
 	private MerchantRole() {}

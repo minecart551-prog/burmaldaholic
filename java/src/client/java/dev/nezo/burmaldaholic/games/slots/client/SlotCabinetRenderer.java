@@ -32,15 +32,15 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.RenderType;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -98,7 +98,7 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 	/** Wheel radius (outer ring) and centre height above the marquee. */
 	private static final float WHEEL_R = 0.42f;
 
-	private static final Identifier WHITE_TEX = Identifier.withDefaultNamespace("textures/block/snow.png");
+	private static final ResourceLocation WHITE_TEX = new ResourceLocation("textures/block/snow.png");
 	/** One pure-white texel of {@link #WHITE_TEX} (flat colour quads). */
 	private static final float WU = 0.5f / 16f;
 	private static final float WV = 1.5f / 16f;
@@ -108,7 +108,7 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 	private final Font font;
 
 	public SlotCabinetRenderer(BlockEntityRendererProvider.Context ctx) {
-		this.font = ctx.font();
+		this.font = ctx.getFont();
 	}
 
 	/** Registers the renderer for the three machines (client module hook). */
@@ -158,10 +158,6 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 		return RADIUS;
 	}
 
-	@Override
-	public boolean shouldRenderOffScreen() {
-		return true; // the cabinet is taller than its block (upper part + wheel)
-	}
 
 	@Override
 	protected void extractAnimated(SlotMachineBlockEntity be, State state, float partialTick) {
@@ -214,7 +210,7 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 	/** The acting player hears the screen's sounds, not the cabinet's. */
 	private static boolean viewingOwnScreen(SlotMachineBlockEntity be) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.gui.screen() instanceof MenuAccess<?> s && s.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
+		return mc.screen instanceof MenuAccess<?> s && s.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
 	}
 
 	// ---- positional cues (spectators; volume × anim.volume) -------------------------------------------
@@ -243,7 +239,7 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 					case SlotTimeline.WILD_EXPAND -> play(mc, x, y, z, "slots.wild_expand", SoundEvents.ENDER_EYE_DEATH, 0.4f * vol, 1.2f);
 					case SlotTimeline.WILD_STICK -> play(mc, x, y, z, "slots.wild_stick", SoundEvents.CHAIN_PLACE, 0.5f * vol, 1f);
 					case SlotTimeline.WHEEL_UP -> play(mc, x, y + 0.6, z, "slots.wheel_up", SoundEvents.BEACON_ACTIVATE, 0.35f * vol, 0.8f);
-					case SlotTimeline.HOARD_RESPIN -> play(mc, x, y, z, "slots.coin_land", SoundEvents.VAULT_EJECT_ITEM, 0.3f * vol, 1.3f);
+					case SlotTimeline.HOARD_RESPIN -> play(mc, x, y, z, "slots.coin_land", SoundEvents.ITEM_PICKUP, 0.3f * vol, 1.3f);
 					default -> {
 					}
 				}
@@ -308,15 +304,15 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 
 	// ---- textures (generated, lane B-L10) ------------------------------------------------------------
 
-	private static Identifier tex(String path) {
+	private static ResourceLocation tex(String path) {
 		return Burmaldaholic.id("textures/" + path + ".png");
 	}
 
-	private static final Identifier[] SHEET = new Identifier[3];
-	private static final Identifier[] CABINET = new Identifier[3];
-	private static final Identifier[] OVERLAY = new Identifier[3];
-	private static final Identifier[][] MARQUEE = new Identifier[3][3];
-	private static final Identifier WHEEL = tex("entity/slots/end_wheel");
+	private static final ResourceLocation[] SHEET = new ResourceLocation[3];
+	private static final ResourceLocation[] CABINET = new ResourceLocation[3];
+	private static final ResourceLocation[] OVERLAY = new ResourceLocation[3];
+	private static final ResourceLocation[][] MARQUEE = new ResourceLocation[3][3];
+	private static final ResourceLocation WHEEL = tex("entity/slots/end_wheel");
 
 	static {
 		for (Machine m : Machine.values()) {
@@ -369,17 +365,17 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 		pose.translate(0.5f, 0f, 0.5f);
 		pose.rotateAround(Axis.YP.rotationDegrees(-s.facing.toYRot()), 0f, 0f, 0f); // mulPose(Quaternionfc) is gone in 26.3
 
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(CABINET[mi]), (p, vc) -> body(p, vc, light));
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(WHITE_TEX), (p, vc) -> drums(p, vc, s, light));
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(SHEET[mi]), (p, vc) -> cells(p, vc, s));
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(OVERLAY[mi]), (p, vc) -> overlays(p, vc, s));
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE_TEX), (p, vc) -> glow(p, vc, s));
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(OVERLAY[mi]), (p, vc) -> glass(p, vc));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(CABINET[mi]), (p, vc) -> body(p, vc, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(WHITE_TEX), (p, vc) -> drums(p, vc, s, light));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(SHEET[mi]), (p, vc) -> cells(p, vc, s));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucentEmissive(OVERLAY[mi]), (p, vc) -> overlays(p, vc, s));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucentEmissive(WHITE_TEX), (p, vc) -> glow(p, vc, s));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(OVERLAY[mi]), (p, vc) -> glass(p, vc));
 		double clock = f.marquee == Marquee.Pattern.IDLE ? s.levelMs : s.t;
 		int mqFrame = Marquee.frame(f.marquee, clock, s.flashes);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(MARQUEE[mi][Marquee.variant(f.marquee).ordinal()]),
+		out.submitCustomGeometry(pose, RenderType.entityTranslucentEmissive(MARQUEE[mi][Marquee.variant(f.marquee).ordinal()]),
 			(p, vc) -> marqueeFace(p, vc, mqFrame));
-		if (f.wheelRise > 0 && s.machine == Machine.END) out.submitCustomGeometry(pose, RenderTypes.entityCutout(WHEEL), (p, vc) -> wheel(p, vc, s));
+		if (f.wheelRise > 0 && s.machine == Machine.END) out.submitCustomGeometry(pose, RenderType.entityCutout(WHEEL), (p, vc) -> wheel(p, vc, s));
 		pose.popPose();
 
 		texts(s, pose, out, camera);
@@ -389,7 +385,7 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 
 	private static void vertex(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float u, float v, int argb, int light, float nx,
 			float ny, float nz) {
-		vc.addVertex(p, x, y, z).setColor(argb).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
+		vc.vertex(p.pose(), x, y, z).color(argb).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(), nx, ny, nz).endVertex();
 	}
 
 	/** Axis-aligned quad facing +z at depth {@code z}; (u0, v0) = top-left. */

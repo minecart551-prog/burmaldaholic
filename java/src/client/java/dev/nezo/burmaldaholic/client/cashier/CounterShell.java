@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -82,7 +82,7 @@ public final class CounterShell {
 
 	/** The shell of the open screen, if it is a counter. */
 	public static Optional<CounterShell> current() {
-		return Minecraft.getInstance().gui.screen() instanceof Holder h ? Optional.of(h.shell()) : Optional.empty();
+		return Minecraft.getInstance().screen instanceof Holder h ? Optional.of(h.shell()) : Optional.empty();
 	}
 
 	// ---- accessors -------------------------------------------------------------------------------------------------

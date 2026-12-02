@@ -2,10 +2,10 @@ package dev.nezo.burmaldaholic.chaos.net;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * @param arg    fx-specific small int (diamond index for the chime pitch; tone for rings)
  * @param seed   cosmetic seed (public values only)
  */
-public record ChaosFxPayload(String fx, List<Vec3> points, int arg, int seed) implements CustomPacketPayload {
+public record ChaosFxPayload(String fx, List<Vec3> points, int arg, int seed) implements Payload {
 	public static final String CHIP_POP = "chip_pop";
 	public static final String BUFF_RING = "buff_ring";
 	public static final String GOLD_RING = "gold_ring";
@@ -30,15 +30,15 @@ public record ChaosFxPayload(String fx, List<Vec3> points, int arg, int seed) im
 	public static final String TELEPORT_RING = "teleport_ring";
 	public static final int MAX_POINTS = 32;
 
-	public static CustomPacketPayload.Type<ChaosFxPayload> TYPE;
+	public static Payload.Type<ChaosFxPayload> TYPE;
 
-	private static final StreamCodec<RegistryFriendlyByteBuf, Vec3> VEC3 = StreamCodec.of((buf, v) -> {
+	private static final StreamCodec<FriendlyByteBuf, Vec3> VEC3 = StreamCodec.of((buf, v) -> {
 		buf.writeDouble(v.x);
 		buf.writeDouble(v.y);
 		buf.writeDouble(v.z);
 	}, buf -> new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()));
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ChaosFxPayload> CODEC = StreamCodec.composite(
+	public static final StreamCodec<FriendlyByteBuf, ChaosFxPayload> CODEC = StreamCodec.composite(
 		ByteBufCodecs.stringUtf8(32), ChaosFxPayload::fx,
 		VEC3.apply(ByteBufCodecs.list(MAX_POINTS)), ChaosFxPayload::points,
 		ByteBufCodecs.VAR_INT, ChaosFxPayload::arg,

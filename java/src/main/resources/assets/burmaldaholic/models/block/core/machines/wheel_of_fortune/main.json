@@ -306,7 +306,7 @@
           11
         ],
         "axis": "z",
-        "angle": -70.017
+        "angle": -45
       },
       "faces": {
         "north": {
@@ -383,7 +383,7 @@
           11
         ],
         "axis": "z",
-        "angle": 70.017
+        "angle": 45
       },
       "faces": {
         "north": {
@@ -460,7 +460,7 @@
           7.25
         ],
         "axis": "z",
-        "angle": 7.5
+        "angle": 0
       },
       "light_emission": 15,
       "faces": {
@@ -538,7 +538,7 @@
           7.25
         ],
         "axis": "z",
-        "angle": -7.5
+        "angle": 0
       },
       "light_emission": 15,
       "faces": {

@@ -72,8 +72,8 @@ final class PvpCommands {
 				.then(Commands.argument("player", EntityArgument.player()).executes(c -> record(c, EntityArgument.getPlayer(c, "player")))))
 			.then(Commands.literal("taunt").then(Commands.argument("line", StringArgumentType.word()).suggests(TAUNTS)
 				.executes(PvpCommands::taunt)))
-			.then(Commands.literal("list").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(PvpCommands::list))
-			.then(Commands.literal("cancel").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+			.then(Commands.literal("list").requires(src -> src.hasPermission(2)).executes(PvpCommands::list))
+			.then(Commands.literal("cancel").requires(src -> src.hasPermission(2))
 				.then(Commands.argument("match", StringArgumentType.word()).suggests(MATCHES).executes(PvpCommands::cancel))));
 	}
 

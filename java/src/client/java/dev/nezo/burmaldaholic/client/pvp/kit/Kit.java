@@ -4,10 +4,11 @@ import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.client.fx.CasinoPalette;
 import dev.nezo.burmaldaholic.client.fx.FxSettings;
 import dev.nezo.burmaldaholic.client.fx.FxSprites;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -39,43 +40,43 @@ public final class Kit {
 	// ---- ids ------------------------------------------------------------------------------------------------------
 
 	/** Atlas sprite {@code burmaldaholic:burmaldaholic/extras/<name>}. */
-	public static Identifier extras(String name) {
+	public static ResourceLocation extras(String name) {
 		return Burmaldaholic.id("burmaldaholic/extras/" + name);
 	}
 
 	/** Atlas sprite {@code burmaldaholic:burmaldaholic/pvp/<name>}. */
-	public static Identifier pvp(String name) {
+	public static ResourceLocation pvp(String name) {
 		return Burmaldaholic.id("burmaldaholic/pvp/" + name);
 	}
 
 	/** Atlas sprite {@code burmaldaholic:core/<path>}. */
-	public static Identifier core(String path) {
+	public static ResourceLocation core(String path) {
 		return FxSprites.sprite(path);
 	}
 
 	/** A code-indexed sheet {@code textures/gui/<path>.png}. */
-	public static Identifier sheet(String path) {
+	public static ResourceLocation sheet(String path) {
 		return Burmaldaholic.id("textures/gui/" + path + ".png");
 	}
 
 	// ---- sprites --------------------------------------------------------------------------------------------------
 
-	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h) {
+	public static boolean sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h) {
 		return FxSprites.blit(g, id, x, y, w, h, 0xFFFFFFFF);
 	}
 
-	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int argb) {
+	public static boolean sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int argb) {
 		if ((argb >>> 24) < 3) return false;
 		return FxSprites.blit(g, id, x, y, w, h, argb);
 	}
 
 	/** A region of a sheet ({@code texW × texH}), drawn 1:1 at (x, y). */
-	public static void region(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, int x, int y) {
+	public static void region(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, int x, int y) {
 		region(g, tex, texW, texH, u, v, w, h, x, y, w, h, 0xFFFFFFFF);
 	}
 
 	/** A region of a sheet drawn into (x, y, dw, dh) with a tint (ARGB). */
-	public static void region(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, int x, int y, int dw, int dh,
+	public static void region(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, int x, int y, int dw, int dh,
 			int argb) {
 		if (dw <= 0 || dh <= 0 || (argb >>> 24) < 3) return;
 		if (argb != 0xFFFFFFFF && Tinted.blit(g, tex, x, y, u, v, dw, dh, w, h, texW, texH, argb)) return;
@@ -83,7 +84,7 @@ public final class Kit {
 	}
 
 	/** Frame {@code index} of a horizontal strip of {@code fw × fh} frames. */
-	public static void frame(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int fw, int fh, int index, int x, int y, int argb) {
+	public static void frame(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int fw, int fh, int index, int x, int y, int argb) {
 		region(g, tex, texW, texH, index * fw, 0, fw, fh, x, y, fw, fh, argb);
 	}
 
@@ -100,7 +101,7 @@ public final class Kit {
 				pipeline = pipelines.getField("GUI_TEXTURED").get(null);
 				for (java.lang.reflect.Method m : GuiGraphicsExtractor.class.getMethods()) {
 					Class<?>[] p = m.getParameterTypes();
-					if (m.getName().equals("blit") && p.length == 13 && p[0].isInstance(pipeline) && p[1] == Identifier.class && p[4] == float.class
+					if (m.getName().equals("blit") && p.length == 13 && p[0].isInstance(pipeline) && p[1] == ResourceLocation.class && p[4] == float.class
 						&& p[12] == int.class) {
 						mh = java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
 						break;
@@ -113,7 +114,7 @@ public final class Kit {
 			PIPELINE = pipeline;
 		}
 
-		static boolean blit(GuiGraphicsExtractor g, Identifier id, int x, int y, int u, int v, int w, int h, int uw, int vh, int texW, int texH,
+		static boolean blit(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int u, int v, int w, int h, int uw, int vh, int texW, int texH,
 				int argb) {
 			if (BLIT == null) return false;
 			try {
@@ -303,19 +304,19 @@ public final class Kit {
 
 	/** A vanilla sound event (UI, non-positional) × {@code anim.volume}; silently skipped when unknown. */
 	public static void vanilla(String id, float volume, float pitch) {
-		play(Identifier.withDefaultNamespace(id), volume, pitch);
+		play(new ResourceLocation(id), volume, pitch);
 	}
 
 	/** A registered {@code burmaldaholic:} sound that is not in the catalog (legacy module sounds), UI. */
 	public static void mod(net.minecraft.sounds.@org.jspecify.annotations.Nullable SoundEvent event, float volume, float pitch) {
-		if (event != null) play(event.location(), volume, pitch);
+		if (event != null) play(event.getLocation(), volume, pitch);
 	}
 
-	private static void play(Identifier id, float volume, float pitch) {
+	private static void play(ResourceLocation id, float volume, float pitch) {
 		var mc = net.minecraft.client.Minecraft.getInstance();
 		float v = volume * FxSettings.volume();
 		if (mc == null || mc.getSoundManager() == null || v <= 0.001f) return;
-		var e = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(id);
+		var e = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id);
 		if (e == null) return;
 		mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(e, pitch, v));
 	}

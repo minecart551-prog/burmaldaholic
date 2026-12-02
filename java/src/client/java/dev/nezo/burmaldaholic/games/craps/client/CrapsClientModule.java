@@ -18,7 +18,7 @@ public final class CrapsClientModule implements CasinoClientModule {
 	public void registerClient(ClientModuleContext ctx) {
 		ctx.tableScreen(CrapsModule.TABLE, CrapsScreen::new);
 		CrapsBoardRenderer.register(); // in-world board: print, stacks, dice, puck, holo board, plates (ui-v2.md §7.6)
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
 			if (stack.is(CrapsModule.TABLE.item())) {
 				lines.add(Component.translatable("tooltip.burmaldaholic.craps_table").withStyle(ChatFormatting.GRAY));
 			}

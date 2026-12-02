@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.client.ui.v2;
 
 import dev.nezo.burmaldaholic.client.fx.CasinoPalette;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /** A 3 px countdown bar under the status (gold → red under 5 s); hidden when no timer runs. */
 public final class TimerBar {

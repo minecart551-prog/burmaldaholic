@@ -37,6 +37,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Seats &amp; Bots wiring of one baccarat table (BOTS.md, pvp-bots.md §4.6); mirrors Bedrock
@@ -151,8 +152,8 @@ public final class BaccaratBots implements BotTable {
 	public void setDefaults(BotSettings settings) {
 		CompoundTag t = new CompoundTag();
 		tb().save(t);
-		CompoundTag bots = t.getCompoundOrEmpty("bots");
-		CompoundTag d = bots.getCompoundOrEmpty("defaults");
+		CompoundTag bots = Tags.compoundOrEmpty(t, "bots");
+		CompoundTag d = Tags.compoundOrEmpty(bots, "defaults");
 		d.putString("policy", settings.policy().name());
 		d.putInt("count", settings.count());
 		d.putString("difficulty", settings.difficulty().name());
@@ -179,7 +180,7 @@ public final class BaccaratBots implements BotTable {
 		if (tb != null) {
 			tb.save(out);
 		} else if (pendingLoad != null) {
-			out.put("bots", pendingLoad.getCompoundOrEmpty("bots").copy());
+			out.put("bots", Tags.compoundOrEmpty(pendingLoad, "bots").copy());
 		}
 	}
 
@@ -337,7 +338,7 @@ public final class BaccaratBots implements BotTable {
 	public String botTableKey() {
 		if (be.getLevel() != null) {
 			BlockPos p = be.getBlockPos();
-			return be.getLevel().dimension().identifier() + "@" + p.getX() + "," + p.getY() + "," + p.getZ();
+			return be.getLevel().dimension().location() + "@" + p.getX() + "," + p.getY() + "," + p.getZ();
 		}
 		return "baccarat@" + System.identityHashCode(be);
 	}
@@ -544,7 +545,7 @@ public final class BaccaratBots implements BotTable {
 			TableBots.SafePointResult r = tb().safePoint(level);
 			tb().announce(level, r);
 			if (!r.joined().isEmpty()) {
-				quip(r.joined().getFirst().profile, "join", null);
+				quip(r.joined().get(0).profile, "join", null);
 			}
 			for (UUID id : r.seatedClaimants()) {
 				ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);

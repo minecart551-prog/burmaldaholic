@@ -4,6 +4,7 @@ import dev.nezo.burmaldaholic.core.service.VipTiers;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * WHOSE limit a bet hits (owner playtest B5: "often unclear why you can't bet more or less"). The server publishes it
@@ -147,8 +148,8 @@ public record BetCap(long max, Source source, int tier, int nextTier, long nextM
 	/** Reads {@link #write}; {@link #NONE} when the state has no cap. */
 	public static BetCap read(CompoundTag tag) {
 		if (!tag.contains("cap_source")) return NONE;
-		return new BetCap(tag.getLongOr("cap_max", 0), Source.of(tag.getStringOr("cap_source", "")), tag.getIntOr("cap_tier", 0),
-			tag.getIntOr("cap_next", -1), tag.getLongOr("cap_next_max", 0), tag.getLongOr("cap_min", 1), tag.getBooleanOr("cap_owner_min", false));
+		return new BetCap(Tags.longOr(tag, "cap_max", 0), Source.of(Tags.stringOr(tag, "cap_source", "")), Tags.intOr(tag, "cap_tier", 0),
+			Tags.intOr(tag, "cap_next", -1), Tags.longOr(tag, "cap_next_max", 0), Tags.longOr(tag, "cap_min", 1), Tags.booleanOr(tag, "cap_owner_min", false));
 	}
 
 	/**

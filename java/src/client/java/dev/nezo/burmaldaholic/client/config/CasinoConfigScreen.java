@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -54,14 +53,16 @@ public final class CasinoConfigScreen extends Screen {
 		GridLayout grid = new GridLayout().columnSpacing(8).rowSpacing(4);
 		GridLayout.RowHelper rows = grid.createRowHelper(2);
 		for (Page page : PAGES) {
-			rows.addChild(Button.builder(page.label(), b -> minecraft.gui.setScreen(new ConfigSectionScreen(this, page, working))).width(150).build());
+			rows.addChild(Button.builder(page.label(), b -> minecraft.setScreen(new ConfigSectionScreen(this, page, working))).width(150).build());
 		}
 		rows.addChild(Button.builder(Component.translatable("config.burmaldaholic.section.client_fx"),
-			b -> minecraft.gui.setScreen(new dev.nezo.burmaldaholic.client.fx.FxSettingsScreen(this))).width(150).build());
+			b -> minecraft.setScreen(new dev.nezo.burmaldaholic.client.fx.FxSettingsScreen(this))).width(150).build());
 		layout.addToContents(grid);
-		LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
-		footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> save()).build());
-		footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).build());
+		GridLayout footer = new GridLayout().columnSpacing(8);
+		GridLayout.RowHelper footerRow = footer.createRowHelper(2);
+		footerRow.addChild(Button.builder(CommonComponents.GUI_DONE, b -> save()).build());
+		footerRow.addChild(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose()).build());
+		layout.addToFooter(footer);
 		layout.visitWidgets(this::addRenderableWidget);
 		repositionElements();
 	}
@@ -73,12 +74,12 @@ public final class CasinoConfigScreen extends Screen {
 
 	private void save() {
 		List<ConfigIssue> issues = ConfigManager.get().saveGlobal(working);
-		var toasts = minecraft.gui.toastManager();
+		var toasts = minecraft.getToasts();
 		if (issues.isEmpty()) {
-			SystemToast.addOrUpdate(toasts, SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, Component.translatable("config.burmaldaholic.saved"));
+			SystemToast.addOrUpdate(toasts, SystemToast.SystemToastIds.PERIODIC_NOTIFICATION, title, Component.translatable("config.burmaldaholic.saved"));
 		} else {
 			for (ConfigIssue issue : issues.subList(0, Math.min(3, issues.size()))) {
-				SystemToast.add(toasts, SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, CasinoCommands.issueMessage(issue));
+				SystemToast.add(toasts, SystemToast.SystemToastIds.PERIODIC_NOTIFICATION, title, CasinoCommands.issueMessage(issue));
 			}
 		}
 		onClose();
@@ -86,6 +87,6 @@ public final class CasinoConfigScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 }

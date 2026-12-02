@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -31,19 +31,21 @@ public final class FxSettingsScreen extends Screen {
 	@Override
 	protected void init() {
 		layout.addToHeader(new StringWidget(title, font));
-		LinearLayout col = layout.addToContents(LinearLayout.vertical().spacing(4));
+		GridLayout col = new GridLayout().rowSpacing(4);
+		GridLayout.RowHelper colRows = col.createRowHelper(1);
+		layout.addToContents(col);
 		FxSettings.Data d = FxSettings.get();
-		col.addChild(CycleButton.onOffBuilder(d.reduceMotion).create(0, 0, W, 20, Component.translatable("gui.burmaldaholic.menu.settings.reduce_motion"),
+		colRows.addChild(CycleButton.onOffBuilder(d.reduceMotion).create(0, 0, W, 20, Component.translatable("gui.burmaldaholic.menu.settings.reduce_motion"),
 			(b, v) -> FxSettings.update(s -> s.reduceMotion = v)));
-		col.addChild(CycleButton.onOffBuilder(d.flashes).create(0, 0, W, 20, Component.translatable("gui.burmaldaholic.menu.settings.flashes"),
+		colRows.addChild(CycleButton.onOffBuilder(d.flashes).create(0, 0, W, 20, Component.translatable("gui.burmaldaholic.menu.settings.flashes"),
 			(b, v) -> FxSettings.update(s -> s.flashes = v)));
-		col.addChild(CycleButton.<FxSettings.Speed>builder(FxSettingsScreen::speedLabel, FxSettings.speed()).withValues(FxSettings.Speed.values())
+		colRows.addChild(CycleButton.<FxSettings.Speed>builder(FxSettingsScreen::speedLabel).withInitialValue(FxSettings.speed()).withValues(FxSettings.Speed.values())
 			.create(0, 0, W, 20, Component.translatable("gui.burmaldaholic.menu.settings.anim_speed"), (b, v) -> FxSettings.update(s -> s.speed = v)));
-		col.addChild(CycleButton.<FxSettings.Celebrations>builder(FxSettingsScreen::celebrationsLabel, FxSettings.celebrations())
+		colRows.addChild(CycleButton.<FxSettings.Celebrations>builder(FxSettingsScreen::celebrationsLabel).withInitialValue(FxSettings.celebrations())
 			.withValues(FxSettings.Celebrations.values())
 			.create(0, 0, W, 20, Component.translatable("gui.burmaldaholic.menu.settings.celebrations"),
 				(b, v) -> FxSettings.update(s -> s.celebrations = v)));
-		col.addChild(new VolumeSlider(W, d.volume));
+		colRows.addChild(new VolumeSlider(W, d.volume));
 		layout.addToFooter(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(W).build());
 		layout.visitWidgets(this::addRenderableWidget);
 		repositionElements();
@@ -64,7 +66,7 @@ public final class FxSettingsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	/** 0–100 % in steps of 5. */

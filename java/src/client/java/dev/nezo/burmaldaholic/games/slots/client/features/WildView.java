@@ -12,7 +12,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.logic.SlotTimeline;
 import dev.nezo.burmaldaholic.games.slots.v2.present.FeatureMotion;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SlotBeats;
 import dev.nezo.burmaldaholic.games.slots.v2.present.SlotScript;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * End expanding sticky Dragon Eggs (slots.md §4.6; JS6): the egg cracks with light, grows over its whole reel

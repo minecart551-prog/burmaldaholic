@@ -6,7 +6,7 @@ import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * The shared screen entrance (global.md §4.14): for {@link UiLayout#ENTRANCE_MS} the whole screen is scaled 0.97 → 1
@@ -27,7 +27,7 @@ public final class ScreenEntrance {
 
 	/** Drawn after the screen, OUTSIDE its fit / frame pose (real GUI coordinates), e.g. a celebration over a v2 screen. */
 	public interface OverFrame {
-		void extractOverFrame(net.minecraft.client.gui.GuiGraphicsExtractor g);
+		void extractOverFrame(dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor g);
 	}
 
 	private static final java.util.Map<Screen, ScreenEntrance> INSTALLED = new java.util.WeakHashMap<>();
@@ -54,11 +54,11 @@ public final class ScreenEntrance {
 	}
 
 	private void hook(Screen screen) {
-		Object ev = ScreenEvents.beforeExtract(screen);
+		Object ev = ScreenEvents.beforeRender(screen);
 		if (ev == hookedOn) return;
 		hookedOn = ev;
 		ScreenEntrance e = this;
-		ScreenEvents.beforeExtract(screen).register((s, g, mx, my, pt) -> {
+		ScreenEvents.beforeRender(screen).register((s, g, mx, my, pt) -> {
 			long ms = Util.getMillis() - e.openedAt;
 			e.pushed = false;
 			e.entering = ms < UiLayout.ENTRANCE_MS && !FxSettings.reduceMotion();
@@ -66,32 +66,32 @@ public final class ScreenEntrance {
 			float ox = s instanceof FitScaled f ? f.offsetX() : 0f;
 			float oy = s instanceof FitScaled f ? f.offsetY() : 0f;
 			if (!e.entering && fit == 1f && ox == 0f && oy == 0f) return;
-			g.pose().pushMatrix();
+			g.pose().pushPose();
 			e.pushed = true;
 			// a framed v2 screen: its frame is centred in the real GUI (ui-v2.md §3.7)
-			if (ox != 0f || oy != 0f) g.pose().translate(ox, oy);
+			if (ox != 0f || oy != 0f) g.pose().translate(ox, oy, 0);
 			// the compact layout: the screen's own GUI drawn at k / guiScale (FitScaled), then the entrance inside it
-			if (fit != 1f) g.pose().scale(fit, fit);
+			if (fit != 1f) g.pose().scale(fit, fit, 1);
 			if (!e.entering) return;
 			UiLayout.Rect r = e.panel.get();
 			float scale = UiLayout.entranceScale(ms, false);
-			g.pose().translate(r.centerX(), r.centerY());
-			g.pose().scale(scale, scale);
-			g.pose().translate(-r.centerX(), -r.centerY());
+			g.pose().translate(r.centerX(), r.centerY(), 0);
+			g.pose().scale(scale, scale, 1);
+			g.pose().translate(-r.centerX(), -r.centerY(), 0);
 		});
-		ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+		ScreenEvents.afterRender(screen).register((s, g, mx, my, pt) -> {
 			if (!e.pushed) return;
 			if (e.entering) {
 				long ms = Util.getMillis() - e.openedAt;
 				float alpha = UiLayout.entranceAlpha(ms, false);
 				UiLayout.Rect r = e.panel.get();
-				g.nextStratum();
+				
 				g.fill(r.x(), r.y(), r.right(), r.bottom(), CasinoPalette.withAlpha(CasinoPalette.INK, 0.85f * (1 - alpha)));
 			}
-			g.pose().popMatrix();
+			g.pose().popPose();
 			e.pushed = false;
 		});
-		if (screen instanceof OverFrame o) ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> o.extractOverFrame(g));
+		if (screen instanceof OverFrame o) ScreenEvents.afterRender(screen).register((s, g, mx, my, pt) -> o.extractOverFrame(dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor.of(g)));
 	}
 
 	/** Milliseconds since the screen opened. */

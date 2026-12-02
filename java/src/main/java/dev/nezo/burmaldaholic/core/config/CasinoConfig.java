@@ -12,7 +12,6 @@ import dev.nezo.burmaldaholic.core.config.sections.DebugConfig;
 import dev.nezo.burmaldaholic.core.config.sections.EconomyConfig;
 import dev.nezo.burmaldaholic.core.config.sections.ExtrasConfig;
 import dev.nezo.burmaldaholic.core.config.sections.LastChanceConfig;
-import dev.nezo.burmaldaholic.core.config.sections.LoanConfig;
 import dev.nezo.burmaldaholic.core.config.sections.MultiplayerConfig;
 import dev.nezo.burmaldaholic.core.config.sections.OwnershipConfig;
 import dev.nezo.burmaldaholic.core.config.sections.PokerConfig;
@@ -24,7 +23,6 @@ import dev.nezo.burmaldaholic.core.config.sections.StreakConfig;
 import dev.nezo.burmaldaholic.core.config.sections.UthConfig;
 import dev.nezo.burmaldaholic.core.config.sections.VipConfig;
 import dev.nezo.burmaldaholic.core.config.sections.WagerConfig;
-import dev.nezo.burmaldaholic.core.config.sections.WorldgenConfig;
 import java.util.function.Supplier;
 
 /**
@@ -57,11 +55,9 @@ public final class CasinoConfig {
 	private static ConfigHandle<CardsConfig> cards;
 	private static ConfigHandle<ExtrasConfig> extras;
 	private static ConfigHandle<PvpConfig> pvp;
-	private static ConfigHandle<LoanConfig> loan;
 	private static ConfigHandle<ChaosConfig> chaos;
 	private static ConfigHandle<StreakConfig> streak;
 	private static ConfigHandle<LastChanceConfig> lastChance;
-	private static ConfigHandle<WorldgenConfig> worldgen;
 	private static ConfigHandle<OwnershipConfig> ownership;
 	private static ConfigHandle<MultiplayerConfig> multiplayer;
 	private static ConfigHandle<BotsConfig> bots;
@@ -87,11 +83,9 @@ public final class CasinoConfig {
 		cards = m.register("cards", CardsConfig.class, CardsConfig::new);
 		extras = m.register("extras", ExtrasConfig.class, ExtrasConfig::new);
 		pvp = m.register("pvp", PvpConfig.class, PvpConfig::new);
-		loan = m.register("loan", LoanConfig.class, LoanConfig::new);
 		chaos = m.register("chaos", ChaosConfig.class, ChaosConfig::new);
 		streak = m.register("streak", StreakConfig.class, StreakConfig::new);
 		lastChance = m.register("lastChance", LastChanceConfig.class, LastChanceConfig::new);
-		worldgen = m.register("worldgen", WorldgenConfig.class, WorldgenConfig::new);
 		ownership = m.register("ownership", OwnershipConfig.class, OwnershipConfig::new);
 		multiplayer = m.register("multiplayer", MultiplayerConfig.class, MultiplayerConfig::new);
 		bots = m.register("bots", BotsConfig.class, BotsConfig::new);
@@ -176,10 +170,6 @@ public final class CasinoConfig {
 		return get(bots, BotsConfig::new);
 	}
 
-	public static LoanConfig loan() {
-		return get(loan, LoanConfig::new);
-	}
-
 	public static ChaosConfig chaos() {
 		return get(chaos, ChaosConfig::new);
 	}
@@ -190,10 +180,6 @@ public final class CasinoConfig {
 
 	public static LastChanceConfig lastChance() {
 		return get(lastChance, LastChanceConfig::new);
-	}
-
-	public static WorldgenConfig worldgen() {
-		return get(worldgen, WorldgenConfig::new);
 	}
 
 	public static OwnershipConfig ownership() {

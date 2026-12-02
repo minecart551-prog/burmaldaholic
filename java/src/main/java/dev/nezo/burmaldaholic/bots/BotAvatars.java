@@ -30,7 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -56,8 +56,7 @@ final class BotAvatars {
 	private record Key(ServerLevel level, UUID entity, long dueTick, float scale, int duration, boolean discard) {}
 
 	private static final java.util.List<Key> KEYS = new java.util.ArrayList<>();
-	private static final net.minecraft.network.chat.FontDescription BOT_FONT =
-		new net.minecraft.network.chat.FontDescription.Resource(dev.nezo.burmaldaholic.Burmaldaholic.id("bots"));
+	private static final net.minecraft.resources.ResourceLocation BOT_FONT = dev.nezo.burmaldaholic.Burmaldaholic.id("bots");
 
 	private record TablePlates(ServerLevel level, BlockPos pos, Map<String, Plate> plates) {}
 
@@ -82,7 +81,7 @@ final class BotAvatars {
 		Map<String, BotTables.Found> active = new LinkedHashMap<>();
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			// spectators watch too (BOT: a spectator-mode viewer saw a table without plates; the client lane's camera is one)
-			for (BotTables.Found f : BotTables.near(p.level(), p.position(), radius)) {
+			for (BotTables.Found f : BotTables.near(((ServerLevel) p.level()), p.position(), radius)) {
 				if (f.botsSeated() > 0) {
 					active.putIfAbsent(f.key(), f);
 				}
@@ -260,8 +259,6 @@ final class BotAvatars {
 		if (!(e instanceof DisplayAccessor d)) {
 			return;
 		}
-		d.burmaldaholic$setTransformationInterpolationDelay(0);
-		d.burmaldaholic$setTransformationInterpolationDuration(duration);
 		d.burmaldaholic$setTransformation(new com.mojang.math.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(),
 			new org.joml.Vector3f(scale, scale, scale), new org.joml.Quaternionf()));
 	}
@@ -327,7 +324,7 @@ final class BotAvatars {
 	}
 
 	private static Display.@Nullable TextDisplay spawn(ServerLevel level, Vec3 at, Component text) {
-		Display.TextDisplay d = new Display.TextDisplay(EntityTypes.TEXT_DISPLAY, level);
+		Display.TextDisplay d = new Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
 		d.setPos(at);
 		d.setNoGravity(true);
 		((TextDisplayAccessor) d).burmaldaholic$setText(text);
@@ -353,7 +350,7 @@ final class BotAvatars {
 
 	/** A plate loaded from a save (the chunk was saved while it existed): not ours any more → removed. */
 	static void onEntityLoad(Entity entity, ServerLevel level) {
-		if (!entity.entityTags().contains(TAG)) {
+		if (!entity.getTags().contains(TAG)) {
 			return;
 		}
 		for (TablePlates t : TABLES.values()) {

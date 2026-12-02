@@ -24,17 +24,18 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
+import dev.nezo.burmaldaholic.client.ui.compat.VanillaHudElements;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import net.minecraft.world.effect.MobEffectInstance;
 
 /**
@@ -54,19 +55,19 @@ import net.minecraft.world.effect.MobEffectInstance;
  * cached); a frame only draws, with no allocation of its own.
  */
 public final class CasinoHud {
-	private record Registered(Identifier id, int order, HudSegment segment) {}
+	private record Registered(ResourceLocation id, int order, HudSegment segment) {}
 
 	private static final List<Registered> SEGMENTS = new CopyOnWriteArrayList<>();
 	private static final int LINE = 10;
 	/** Pseudo-sprites: glyph icons drawn from the E1 font (U+E176 bell, U+E175 sun). */
-	static final Identifier GLYPH_BELL = Burmaldaholic.id("hud_glyph/bell");
-	static final Identifier GLYPH_SUN = Burmaldaholic.id("hud_glyph/sun");
-	private static final Identifier BALANCE_ID = Burmaldaholic.id("balance");
+	static final ResourceLocation GLYPH_BELL = Burmaldaholic.id("hud_glyph/bell");
+	static final ResourceLocation GLYPH_SUN = Burmaldaholic.id("hud_glyph/sun");
+	private static final ResourceLocation BALANCE_ID = Burmaldaholic.id("balance");
 	/**
 	 * The E1 glyph sheet (animation.md §6: U+E175 sun, U+E176 bell; 16² cells, solid silhouettes), blitted and tinted
 	 * directly — drawn as text the sun came out as the font's missing-glyph box.
 	 */
-	private static final Identifier GLYPH_SHEET = Burmaldaholic.id("textures/font/core/glyph_e1.png");
+	private static final ResourceLocation GLYPH_SHEET = Burmaldaholic.id("textures/font/core/glyph_e1.png");
 
 	private static final BalanceTicker TICKER = new BalanceTicker();
 	private static final DeltaFloaters FLOATERS = new DeltaFloaters();
@@ -74,7 +75,6 @@ public final class CasinoHud {
 	private static long tickFrom;
 	private static long tickEvery;
 	private static int ticksLeft;
-	private static boolean wasDefault;
 	private static boolean sawStatus;
 	// per-tick cache (segments, sizes, placement inputs) and per-value caches of the drawn strings
 	private static final List<HudLine> LINES = new ArrayList<>();
@@ -91,7 +91,7 @@ public final class CasinoHud {
 
 	private CasinoHud() {}
 
-	public static void register(Identifier id, int order, HudSegment segment) {
+	public static void register(ResourceLocation id, int order, HudSegment segment) {
 		SEGMENTS.removeIf(r -> r.id.equals(id));
 		SEGMENTS.add(new Registered(id, order, segment));
 		SEGMENTS.sort(Comparator.comparingInt(Registered::order));
@@ -101,7 +101,6 @@ public final class CasinoHud {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Burmaldaholic.id("hud"), CasinoHud::extract);
 		register(BALANCE_ID, 0, (ctx, out) -> {}); // drawn as the chip counter; kept so others can order around it
 		register(Burmaldaholic.id("streak_vip"), 100, CasinoHud::streakAndVip);
-		register(Burmaldaholic.id("loan"), 200, CasinoHud::loan);
 		register(Burmaldaholic.id("golden_hour"), 300, CasinoHud::goldenHour);
 		// J6 holdBalanceDelta: presentations (fx payload holdMs, the slot screen) keep the balance delta until the reveal
 		dev.nezo.burmaldaholic.client.fx.ClientFx.balanceHold = ClientCasinoState::holdBalanceDelta;
@@ -111,7 +110,7 @@ public final class CasinoHud {
 
 	private static void streakAndVip(HudContext ctx, java.util.function.Consumer<HudLine> out) {
 		PlayerStatusPayload s = ctx.status();
-		Component vip = VipTiers.name(s.vipTier()).withColor(CasinoPalette.VIP[VipTiers.clamp(s.vipTier())] & 0xFFFFFF);
+		Component vip = dev.nezo.burmaldaholic.client.ui.compat.Colors.rgb(VipTiers.name(s.vipTier()), CasinoPalette.VIP[VipTiers.clamp(s.vipTier())]);
 		if (s.streak() == 0) {
 			out.accept(new HudLine(null, vip, null, CasinoPalette.BONE, false));
 			return;
@@ -123,22 +122,6 @@ public final class CasinoHud {
 		Component text = Component.translatable(lucky ? "hud.burmaldaholic.streak.lucky" : "hud.burmaldaholic.streak.unlucky", Texts.number(n));
 		out.accept(new HudLine(null, text, vip, lucky ? CasinoPalette.BONUS : CasinoPalette.COOL, n >= 10,
 			lucky ? UiSprites.flame(frame) : UiSprites.cloud(frame)));
-	}
-
-	private static void loan(HudContext ctx, java.util.function.Consumer<HudLine> out) {
-		PlayerStatusPayload s = ctx.status();
-		if (s.debt() <= 0) {
-			return;
-		}
-		if (s.inDefault()) {
-			out.accept(new HudLine(null, Component.translatable("hud.burmaldaholic.loan_default", Texts.number(s.debt())), null, CasinoPalette.CHIP_RED_LIGHT,
-				true, GLYPH_BELL));
-		} else {
-			long ticks = Math.max(0, s.debtTicks());
-			Component time = Component.translatable("hud.burmaldaholic.time.dhm", Texts.number(ticks / 24000), Texts.raw(Numbers.hoursMinutes(ticks % 24000)));
-			out.accept(new HudLine(null, Component.translatable("hud.burmaldaholic.loan", time, Texts.number(s.debt())), null, CasinoPalette.BONE, false,
-				GLYPH_BELL));
-		}
 	}
 
 	private static void goldenHour(HudContext ctx, java.util.function.Consumer<HudLine> out) {
@@ -159,7 +142,7 @@ public final class CasinoHud {
 		long before = TICKER.target();
 		boolean first = !sawStatus;
 		TICKER.retarget(shown, now, reduced || first);
-		if (!first && shown != before && mc.gui.screen() == null && Math.abs(shown - before) >= 100) {
+		if (!first && shown != before && mc.screen == null && Math.abs(shown - before) >= 100) {
 			// chip_count ticks: at most 6 per tween, volume 0.25 (global.md §4.1.1)
 			int dur = BalanceTicker.durationMs(shown - before);
 			ticksLeft = 6;
@@ -175,11 +158,6 @@ public final class CasinoHud {
 			if (!first && seenDelta != Long.MIN_VALUE) FLOATERS.add(ClientCasinoState.lastDelta(), now);
 			seenDelta = stamp;
 		}
-		if (s.inDefault() && !wasDefault && !first) {
-			StyledToast.show(StyledToast.Style.LOAN, Component.translatable("toast.burmaldaholic.loan.overdue"),
-				Component.translatable("toast.burmaldaholic.loan.owed", Texts.chips(s.debt())), UiSprites.TabIcon.LOAN);
-		}
-		wasDefault = s.inDefault();
 		sawStatus = true;
 	}
 
@@ -187,7 +165,6 @@ public final class CasinoHud {
 	public static void reset() {
 		sawStatus = false;
 		seenDelta = Long.MIN_VALUE;
-		wasDefault = false;
 		FLOATERS.clear();
 		ticksLeft = 0;
 		LINES.clear();
@@ -213,16 +190,16 @@ public final class CasinoHud {
 		for (HudLine l : LINES) linesW = Math.max(linesW, lineWidth(mc.font, l));
 		bossBars = 0;
 		bossNameW = 0;
-		for (LerpingBossEvent e : ((BossHealthOverlayAccessor) mc.gui.hud.getBossOverlay()).burmaldaholic$events().values()) {
+		for (LerpingBossEvent e : ((BossHealthOverlayAccessor) mc.gui.getBossOverlay()).burmaldaholic$events().values()) {
 			bossBars++;
 			bossNameW = Math.max(bossNameW, mc.font.width(e.getName()));
 		}
 		boolean good = false;
 		boolean bad = false;
-		if (mc.gui.screen() == null || !mc.gui.screen().showsActiveEffects()) {
+		if (mc.screen == null || !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen)) {
 			for (MobEffectInstance e : mc.player.getActiveEffects()) {
 				if (!e.showIcon()) continue;
-				if (e.getEffect().value().isBeneficial()) good = true;
+				if (e.getEffect().isBeneficial()) good = true;
 				else bad = true;
 			}
 		}
@@ -236,7 +213,7 @@ public final class CasinoHud {
 	 * panel only peeked out around the edges (top-left pill and streak lines). The HUD keeps ticking, it is just not drawn.
 	 */
 	public static boolean casinoScreenOpen(Minecraft mc) {
-		net.minecraft.client.gui.screens.Screen s = mc.gui.screen();
+		net.minecraft.client.gui.screens.Screen s = mc.screen;
 		return s != null && !(s instanceof ChatScreen) && s.getClass().getName().startsWith("dev.nezo.burmaldaholic.");
 	}
 
@@ -249,7 +226,7 @@ public final class CasinoHud {
 		PlayerStatusPayload status = ClientCasinoState.status();
 		long now = Util.getMillis();
 		update(mc, status, now);
-		if (mc.gui.hud.isHidden() || casinoScreenOpen(mc)) {
+		if (mc.options.hideGui || casinoScreenOpen(mc)) {
 			return;
 		}
 		CoreConfig.Hud hud = CasinoConfig.core().hud;
@@ -259,7 +236,7 @@ public final class CasinoHud {
 		refresh(mc, status, delta.getGameTimeDeltaPartialTick(false));
 		List<HudLine> lines = LINES;
 		Font font = mc.font;
-		boolean dim = mc.gui.screen() instanceof ChatScreen;
+		boolean dim = mc.screen instanceof ChatScreen;
 		int alpha = dim ? 0x80 : 0xFF;
 		boolean golden = status.goldenHourTicks() > 0;
 		boolean reduced = FxSettings.reduceMotion();
@@ -340,7 +317,7 @@ public final class CasinoHud {
 	}
 
 	private static void drawIcon(GuiGraphicsExtractor g, Font font, HudLine line, int x, int y, int alpha, boolean reduced) {
-		Identifier sprite = line.sprite();
+		ResourceLocation sprite = line.sprite();
 		if (sprite == null) {
 			g.pose().pushMatrix();
 			g.pose().translate(x, y - 1);
@@ -389,7 +366,7 @@ public final class CasinoHud {
 				pipeline = Class.forName("net.minecraft.client.renderer.RenderPipelines").getField("GUI_TEXTURED").get(null);
 				for (java.lang.reflect.Method m : GuiGraphicsExtractor.class.getMethods()) {
 					Class<?>[] p = m.getParameterTypes();
-					if (m.getName().equals("blit") && p.length == 13 && p[0].isInstance(pipeline) && p[1] == Identifier.class && p[4] == float.class
+					if (m.getName().equals("blit") && p.length == 13 && p[0].isInstance(pipeline) && p[1] == ResourceLocation.class && p[4] == float.class
 						&& p[12] == int.class) {
 						mh = java.lang.invoke.MethodHandles.publicLookup().unreflect(m);
 						break;
@@ -402,14 +379,16 @@ public final class CasinoHud {
 			PIPELINE = pipeline;
 		}
 
-		static boolean blit(GuiGraphicsExtractor g, Identifier sheet, int x, int y, int u, int v, int argb) {
-			if (BLIT == null) return false;
-			try {
-				BLIT.invoke(g, PIPELINE, sheet, x, y, (float) u, (float) v, 8, 8, 16, 16, 256, 256, argb);
-				return true;
-			} catch (Throwable t) {
-				return false;
-			}
+		static boolean blit(GuiGraphicsExtractor g, ResourceLocation sheet, int x, int y, int u, int v, int argb) {
+			if ((argb >>> 24) == 0) return true;
+			float a = ((argb >>> 24) & 0xFF) / 255f;
+			float r = ((argb >> 16) & 0xFF) / 255f;
+			float gg = ((argb >> 8) & 0xFF) / 255f;
+			float b = (argb & 0xFF) / 255f;
+			RenderSystem.setShaderColor(r, gg, b, a);
+			g.graphics().blit(sheet, x, y, 0, (float) u, (float) v, 8, 8, 256, 256);
+			RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+			return true;
 		}
 	}
 

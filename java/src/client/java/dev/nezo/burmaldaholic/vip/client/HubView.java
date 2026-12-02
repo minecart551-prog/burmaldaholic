@@ -11,11 +11,11 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
+import dev.nezo.burmaldaholic.client.ui.compat.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.jspecify.annotations.Nullable;
@@ -73,7 +73,7 @@ final class HubView {
 
 	/** True for the hub's main view (its first line is the hub heading). */
 	static boolean isMain(List<ClientCasinoMenu.Line> lines) {
-		return !lines.isEmpty() && TITLE.equals(key(lines.getFirst().text()));
+		return !lines.isEmpty() && TITLE.equals(key(lines.get(0).text()));
 	}
 
 	static Hub parse(List<ClientCasinoMenu.Line> lines, List<ClientCasinoMenu.Button> buttons) {
@@ -163,12 +163,13 @@ final class HubView {
 		}
 
 		@Override
-		public void onPress(InputWithModifiers input) {
+		public void onPress() {
 			if (onPress != null) onPress.accept(this);
 		}
 
 		@Override
-		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		protected void renderWidget(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+			GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
 			int x = getX();
 			int y = getY();
 			int w = getWidth();

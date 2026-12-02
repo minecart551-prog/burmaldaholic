@@ -134,7 +134,7 @@ public final class BlackjackBotPolicy implements BotPolicy<BlackjackBotPolicy.Vi
 		if (v.soft()) {
 			return false;
 		}
-		if (Hands.isPair(cards) && cards.getFirst().value() == 8) {
+		if (Hands.isPair(cards) && cards.get(0).value() == 8) {
 			return h17 && up == 11;
 		}
 		return switch (v.total()) {
@@ -152,7 +152,7 @@ public final class BlackjackBotPolicy implements BotPolicy<BlackjackBotPolicy.Vi
 		if (legal.contains(Action.SURRENDER) && surrenderWanted(cards, up, h17)) {
 			return Action.SURRENDER;
 		}
-		if (legal.contains(Action.SPLIT) && Hands.isPair(cards) && pairSplits(cards.getFirst(), up, rules.doubleAfterSplit())) {
+		if (legal.contains(Action.SPLIT) && Hands.isPair(cards) && pairSplits(cards.get(0), up, rules.doubleAfterSplit())) {
 			return Action.SPLIT;
 		}
 		if (!legal.contains(Action.HIT)) {
@@ -170,7 +170,7 @@ public final class BlackjackBotPolicy implements BotPolicy<BlackjackBotPolicy.Vi
 
 	/** EASY "mimic the dealer": hit below 17, stand on 17+, never double, split only A-A and 8-8. */
 	public static Action mimicDealer(List<Card> cards, List<Action> legal) {
-		if (legal.contains(Action.SPLIT) && Hands.isPair(cards) && (cards.getFirst().isAce() || cards.getFirst().value() == 8)) {
+		if (legal.contains(Action.SPLIT) && Hands.isPair(cards) && (cards.get(0).isAce() || cards.get(0).value() == 8)) {
 			return Action.SPLIT;
 		}
 		if (!legal.contains(Action.HIT)) {
@@ -205,31 +205,33 @@ public final class BlackjackBotPolicy implements BotPolicy<BlackjackBotPolicy.Vi
 
 	@Override
 	public Act decide(BotProfile bot, View view, Object work, BotRng rng) {
-		return switch (view) {
-			case View.Insurance ins -> new Act.Insure(bot.level() == BotDifficulty.EASY && rng.nextDouble() < EASY_INSURANCE_RATE);
-			case View.Turn t -> switch (bot.level()) {
-				case EASY -> new Act.Play(mimicDealer(t.hand(), t.legal()));
-				case NORMAL -> {
-					Action correct = tableStrategy(t.hand(), t.upCard(), t.legal(), t.rules());
-					boolean err = isErrorSpot(t.hand(), correct) && rng.nextDouble() < NORMAL_ERROR_RATE;
-					yield new Act.Play(err ? mistakeFor(correct, t.legal(), rng) : correct);
-				}
-				default -> new Act.Play(tableStrategy(t.hand(), t.upCard(), t.legal(), t.rules()));
-			};
-		};
+		if (view instanceof View.Insurance) {
+			return new Act.Insure(bot.level() == BotDifficulty.EASY && rng.nextDouble() < EASY_INSURANCE_RATE);
+		}
+		View.Turn t = (View.Turn) view;
+		switch (bot.level()) {
+			case EASY:
+				return new Act.Play(mimicDealer(t.hand(), t.legal()));
+			case NORMAL: {
+				Action correct = tableStrategy(t.hand(), t.upCard(), t.legal(), t.rules());
+				boolean err = isErrorSpot(t.hand(), correct) && rng.nextDouble() < NORMAL_ERROR_RATE;
+				return new Act.Play(err ? mistakeFor(correct, t.legal(), rng) : correct);
+			}
+			default:
+				return new Act.Play(tableStrategy(t.hand(), t.upCard(), t.legal(), t.rules()));
+		}
 	}
 
 	@Override
 	public Act legalize(View view, Act action) {
-		return switch (view) {
-			case View.Insurance ins -> action instanceof Act.Insure ? action : new Act.Insure(false);
-			case View.Turn t -> {
-				if (action instanceof Act.Play p && t.legal().contains(p.action())) {
-					yield action;
-				}
-				yield new Act.Play(t.legal().contains(Action.STAND) || t.legal().isEmpty() ? Action.STAND : t.legal().getFirst());
-			}
-		};
+		if (view instanceof View.Insurance) {
+			return action instanceof Act.Insure ? action : new Act.Insure(false);
+		}
+		View.Turn t = (View.Turn) view;
+		if (action instanceof Act.Play p && t.legal().contains(p.action())) {
+			return action;
+		}
+		return new Act.Play(t.legal().contains(Action.STAND) || t.legal().isEmpty() ? Action.STAND : t.legal().iterator().next());
 	}
 
 	// ---- virtual bets ----------------------------------------------------------------------------------

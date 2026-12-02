@@ -44,7 +44,7 @@ final class BaccaratPresets implements TablePresetProvider {
 	/** GameTests: drops the cached answer for {@code pos} (a fresh table at a reused test position). */
 	static void forget(ServerLevel level, BlockPos pos) {
 		if (CoreServices.tablePresets() instanceof BaccaratPresets b) {
-			b.cache.remove(level.dimension().identifier() + "@" + pos.asLong());
+			b.cache.remove(level.dimension().location() + "@" + pos.asLong());
 		}
 	}
 
@@ -72,7 +72,7 @@ final class BaccaratPresets implements TablePresetProvider {
 		if (own.isPresent() || !(level.getBlockEntity(pos) instanceof BaccaratTableBlockEntity)) {
 			return own;
 		}
-		String key = level.dimension().identifier() + "@" + pos.asLong();
+		String key = level.dimension().location() + "@" + pos.asLong();
 		Optional<TablePreset> cached = cache.get(key);
 		if (cached != null) {
 			return cached;

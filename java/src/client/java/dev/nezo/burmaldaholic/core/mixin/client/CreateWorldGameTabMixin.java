@@ -20,13 +20,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * default OFF) and is saved with the new world in {@code data/burmaldaholic/mode.dat}
  * ({@code CreateWorldScreenMixin} -> {@code CasinoMode}). It is not a game rule.
  *
- * <p>{@code GameTab(CreateWorldScreen)} (identical bytecode in 26.2 and 26.3) adds, in order: the name
- * box, Game Mode, Difficulty (the three {@code RowHelper.addChild(element, settings)} calls, ordinals
- * 0..2), then Allow Commands via {@code addChild(element)}. We insert right after ordinal 2. If a future
- * version reshuffles the constructor, the TAIL fallback still adds the button (at the end of the grid)
- * and the client GameTest's "directly below Difficulty" check flags it.
+ * <p>1.20.1's {@code GameTab} constructor builds two row helpers: {@code rowHelper} belongs to the tab's
+ * {@code layout} and receives the nested "name" grid, Game Mode ({@code addChild} ordinal 3), Difficulty
+ * (ordinal 4) and Allow Commands; {@code rowHelper2} is the nested grid that holds the name box. The
+ * button is added to the Difficulty row helper right after Difficulty, so it sits directly below it in
+ * the tab's own grid. Both helpers are live at that point, so they are told apart by whose grid is the
+ * tab layout. If a future version reshuffles the constructor the injection is skipped rather than
+ * failing the screen.
  */
-@Mixin(targets = "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen$GameTab")
+@Mixin(CreateWorldScreen.GameTab.class)
 abstract class CreateWorldGameTabMixin {
 	@Unique
 	private static final String KEY = "gui.burmaldaholic.core.create_world.casino_mode";
@@ -34,16 +36,14 @@ abstract class CreateWorldGameTabMixin {
 	@Unique
 	private boolean burmaldaholic$added;
 
-	@Inject(method = "<init>", require = 0, at = @At(value = "INVOKE", ordinal = 2, shift = At.Shift.AFTER,
+	@Inject(method = "<init>", require = 0, at = @At(value = "INVOKE", ordinal = 4, shift = At.Shift.AFTER,
 		target = "Lnet/minecraft/client/gui/layouts/GridLayout$RowHelper;addChild(Lnet/minecraft/client/gui/layouts/LayoutElement;Lnet/minecraft/client/gui/layouts/LayoutSettings;)Lnet/minecraft/client/gui/layouts/LayoutElement;"))
 	private void burmaldaholic$addBelowDifficulty(CreateWorldScreen screen, CallbackInfo ci,
-			@Local GridLayout.RowHelper helper, @Local LayoutSettings buttonSettings) {
-		burmaldaholic$add(screen, helper, buttonSettings);
-	}
-
-	@Inject(method = "<init>", at = @At("TAIL"))
-	private void burmaldaholic$fallback(CreateWorldScreen screen, CallbackInfo ci, @Local GridLayout.RowHelper helper) {
-		burmaldaholic$add(screen, helper, helper.newCellSettings());
+			@Local(ordinal = 0) GridLayout.RowHelper helper, @Local(ordinal = 1) GridLayout.RowHelper nested,
+			@Local LayoutSettings buttonSettings) {
+		// The tab's own row helper is the one whose grid is the tab layout.
+		GridLayout layout = ((GridLayoutTabAccessor) (Object) this).burmaldaholic$layout();
+		burmaldaholic$add(screen, helper.getGrid() == layout ? helper : nested, buttonSettings);
 	}
 
 	@Unique
@@ -55,8 +55,8 @@ abstract class CreateWorldGameTabMixin {
 		CasinoModeCreationState state = (CasinoModeCreationState) screen.getUiState();
 		CycleButton<Boolean> button = CycleButton.booleanBuilder(
 				Component.translatable(KEY, Component.translatable("gui.burmaldaholic.common.on")),
-				Component.translatable(KEY, Component.translatable("gui.burmaldaholic.common.off")),
-				state.burmaldaholic$casinoMode())
+				Component.translatable(KEY, Component.translatable("gui.burmaldaholic.common.off")))
+			.withInitialValue(state.burmaldaholic$casinoMode())
 			.displayOnlyValue()
 			.withTooltip(value -> Tooltip.create(Component.translatable(KEY + ".tooltip")))
 			// Same size as Game Mode / Difficulty / Allow Commands (210x20).

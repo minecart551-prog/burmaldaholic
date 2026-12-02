@@ -264,7 +264,7 @@ public final class SlotTimeline {
 			}
 		} else if (payFifths > 0) {
 			int mult = free ? def.fsMultiplier() : 1;
-			int mask = e.chain().steps().getFirst().result().winMask();
+			int mask = e.chain().steps().get(0).result().winMask();
 			if (e.scatterFifths() > 0) mask |= roleMask(def, finalCells, SymbolRole.SCATTER);
 			t = p.add(t, k.applyAsInt(T_WIN_ALL), WIN_SHOW, -1, spin, 0, mask, p.chips(payFifths), mult);
 		}
@@ -301,7 +301,7 @@ public final class SlotTimeline {
 			t = ph.end();
 			baseCells = ph.finalCells();
 			if (!def.tumbles()) {
-				baseWins = new ArrayList<>(e.chain().steps().getFirst().result().wins());
+				baseWins = new ArrayList<>(e.chain().steps().get(0).result().wins());
 				baseWins.sort(Comparator.comparingLong(Ways.WayWin::payFifths).reversed().thenComparingInt(Ways.WayWin::symbol));
 				baseScatter = e.scatterFifths();
 			}

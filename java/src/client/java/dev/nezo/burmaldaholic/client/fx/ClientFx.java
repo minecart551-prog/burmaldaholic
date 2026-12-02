@@ -14,15 +14,15 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
+import dev.nezo.burmaldaholic.client.ui.compat.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.DeltaTracker;
+import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 
@@ -68,13 +68,14 @@ public final class ClientFx {
 		CasinoParticle.registerCore();
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT, Burmaldaholic.id("celebration"), ClientFx::extractHud);
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
-				if (!(s instanceof CelebrationOverlay.Host)) CelebrationOverlay.get().extract(g, false);
+			ScreenEvents.afterRender(screen).register((s, g, mx, my, pt) -> {
+				if (!(s instanceof CelebrationOverlay.Host)) CelebrationOverlay.get().extract(dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor.of(g), false);
 			});
-			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> s instanceof CelebrationOverlay.Host || !CelebrationOverlay.get().onClick());
-			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> s instanceof CelebrationOverlay.Host || !CelebrationOverlay.get().onKey(e));
+			ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> s instanceof CelebrationOverlay.Host || !CelebrationOverlay.get().onClick());
+			ScreenKeyboardEvents.allowKeyPress(screen).register((s, keyCode, scanCode, modifiers) -> s instanceof CelebrationOverlay.Host
+				|| !CelebrationOverlay.get().onKey(new dev.nezo.burmaldaholic.client.ui.compat.KeyEvent(keyCode, scanCode, modifiers)));
 		});
-		if (FxPayload.TYPE != null) ClientPlayNetworking.registerGlobalReceiver(FxPayload.TYPE, (payload, context) -> handle(payload));
+		if (FxPayload.TYPE != null) dev.nezo.burmaldaholic.client.net.ClientNet.receive(FxPayload.TYPE, (payload, context) -> handle(payload));
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			FxSprites.invalidate();
 			CasinoParticle.resetBudget();
@@ -94,7 +95,7 @@ public final class ClientFx {
 
 	private static void extractHud(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.gui.screen() != null) return; // drawn by the screen hook, on top of the screen
+		if (mc.screen != null) return; // drawn by the screen hook, on top of the screen
 		// no blur on the HUD pass: a HUD-layer blur swallowed every later stratum in the 26.2 client game test
 		// (EPIC drew nothing); the dim backdrop carries the beat
 		CelebrationOverlay.get().extract(g, false);
@@ -107,12 +108,12 @@ public final class ClientFx {
 		switch (p.kind()) {
 			case WIN -> {
 				CelebrationRequest request = CelebrationStyles.request(p.game(), tier, p.amount(), p.stake(), p.arg(), p.maxWin(), p.seed());
-				if (Minecraft.getInstance().gui.screen() instanceof CelebrationGate gate && gate.holdsCelebration(p.game())) {
+				if (Minecraft.getInstance().screen instanceof CelebrationGate gate && gate.holdsCelebration(p.game())) {
 					releaseCelebration(); // an older held one first (never two queued)
 					held = request;
 					heldGame = p.game();
 					heldBalanceMs = p.holdMs();
-					heldAt = net.minecraft.util.Util.getMillis();
+					heldAt = net.minecraft.Util.getMillis();
 				} else {
 					CelebrationOverlay.get().play(request);
 					if (p.holdMs() > 0) balanceHold.accept(p.holdMs());
@@ -159,8 +160,8 @@ public final class ClientFx {
 	/** Client tick: a held celebration plays once its screen no longer holds it (landed, closed) or after the limit. */
 	private static void tickHeld(Minecraft mc) {
 		if (held == null) return;
-		boolean holding = mc.gui.screen() instanceof CelebrationGate gate && gate.holdsCelebration(heldGame);
-		if (!holding || net.minecraft.util.Util.getMillis() - heldAt > HOLD_LIMIT_MS) releaseCelebration();
+		boolean holding = mc.screen instanceof CelebrationGate gate && gate.holdsCelebration(heldGame);
+		if (!holding || net.minecraft.Util.getMillis() - heldAt > HOLD_LIMIT_MS) releaseCelebration();
 	}
 
 	/** Another player's BIG+ win near us (global §4.7): burst at the spot + positional fanfare at half volume. */

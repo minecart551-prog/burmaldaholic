@@ -5,8 +5,9 @@ import dev.nezo.burmaldaholic.client.fx.FxSprites;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Drawing primitives of the table kit (lane J-L6; docs/design/visual/tables.md §11): atlas sprites
@@ -22,17 +23,17 @@ public final class TableGfx {
 	private TableGfx() {}
 
 	/** Atlas sprite id {@code burmaldaholic:tables/<path>}. */
-	public static Identifier sprite(String path) {
+	public static ResourceLocation sprite(String path) {
 		return Burmaldaholic.id("tables/" + path);
 	}
 
 	/** Texture of a sheet {@code textures/gui/tables/<path>.png}. */
-	public static Identifier sheet(String path) {
+	public static ResourceLocation sheet(String path) {
 		return Burmaldaholic.id("textures/gui/tables/" + path + ".png");
 	}
 
 	/** Texture of an atlas sprite file (for code-picked frames of a strip). */
-	public static Identifier spriteFile(String path) {
+	public static ResourceLocation spriteFile(String path) {
 		return Burmaldaholic.id("textures/gui/sprites/tables/" + path + ".png");
 	}
 
@@ -53,7 +54,7 @@ public final class TableGfx {
 	 * Region {@code (u, v, w, h)} of texture {@code tex} ({@code texW × texH}) drawn 1:1 at (x, y), multiplied by
 	 * {@code argb}.
 	 */
-	public static void region(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, int x, int y, int argb) {
+	public static void region(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, int x, int y, int argb) {
 		if (w <= 0 || h <= 0 || (argb >>> 24) == 0) {
 			return;
 		}
@@ -67,7 +68,7 @@ public final class TableGfx {
 	}
 
 	/** Region drawn mirrored left ↔ right (the right-lane dice cup). */
-	public static void regionMirrored(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, int x, int y) {
+	public static void regionMirrored(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, int x, int y) {
 		g.blit(tex, x, y, x + w, y + h, (u + w) / (float) texW, u / (float) texW, v / (float) texH, (v + h) / (float) texH);
 	}
 
@@ -81,7 +82,7 @@ public final class TableGfx {
 	 * Region drawn at a FLOAT position snapped to {@code 1/k} layout px (moving things; RO §3.1). See
 	 * {@link dev.nezo.burmaldaholic.client.fx.motion.SnapDraw#regionF}.
 	 */
-	public static void regionF(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, double x, double y, int argb, int k) {
+	public static void regionF(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, double x, double y, int argb, int k) {
 		dev.nezo.burmaldaholic.client.fx.motion.SnapDraw.regionF(g, tex, texW, texH, u, v, w, h, x, y, argb, k);
 	}
 
@@ -91,7 +92,7 @@ public final class TableGfx {
 	}
 
 	/** Tiles {@code tex} ({@code tw × th}) over the rectangle (x, y, w, h), clipped at its right and bottom edges. */
-	public static void tile(GuiGraphicsExtractor g, Identifier tex, int tw, int th, int x, int y, int w, int h) {
+	public static void tile(GuiGraphicsExtractor g, ResourceLocation tex, int tw, int th, int x, int y, int w, int h) {
 		for (int yy = 0; yy < h; yy += th) {
 			for (int xx = 0; xx < w; xx += tw) {
 				int cw = Math.min(tw, w - xx);
@@ -144,7 +145,7 @@ public final class TableGfx {
 				for (Method m : GuiGraphicsExtractor.class.getMethods()) {
 					Class<?>[] p = m.getParameterTypes();
 					// blit(pipeline, id, x, y, u, v, w, h, texW, texH, argb)
-					if (m.getName().equals("blit") && p.length == 11 && p[0].isInstance(pipeline) && p[1] == Identifier.class && p[2] == int.class
+					if (m.getName().equals("blit") && p.length == 11 && p[0].isInstance(pipeline) && p[1] == ResourceLocation.class && p[2] == int.class
 						&& p[4] == float.class && p[5] == float.class && p[10] == int.class) {
 						mh = MethodHandles.publicLookup().unreflect(m);
 						break;
@@ -157,16 +158,16 @@ public final class TableGfx {
 			PIPELINE = pipeline;
 		}
 
-		static boolean tinted(GuiGraphicsExtractor g, Identifier id, int x, int y, int u, int v, int w, int h, int texW, int texH, int argb) {
-			if (BLIT == null) {
-				return false;
-			}
-			try {
-				BLIT.invoke(g, PIPELINE, id, x, y, (float) u, (float) v, w, h, texW, texH, argb);
-				return true;
-			} catch (Throwable t) {
-				return false;
-			}
+		static boolean tinted(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int u, int v, int w, int h, int texW, int texH, int argb) {
+			if ((argb >>> 24) == 0) return true;
+			float a = ((argb >>> 24) & 0xFF) / 255f;
+			float r = ((argb >> 16) & 0xFF) / 255f;
+			float gg = ((argb >> 8) & 0xFF) / 255f;
+			float b = (argb & 0xFF) / 255f;
+			RenderSystem.setShaderColor(r, gg, b, a);
+			g.graphics().blit(id, x, y, 0, (float) u, (float) v, w, h, texW, texH);
+			RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+			return true;
 		}
 	}
 }

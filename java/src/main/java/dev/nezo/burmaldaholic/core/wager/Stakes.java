@@ -17,7 +17,6 @@ import dev.nezo.burmaldaholic.core.util.Result;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -98,7 +97,7 @@ public final class Stakes {
 
 	/** True if the stack may be pawned at all (undamaged, unenchanted, unnamed). */
 	public static boolean pristine(ItemStack stack) {
-		return !stack.isDamaged() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME);
+		return !stack.isDamaged() && !stack.isEnchanted() && !stack.hasCustomHoverName();
 	}
 
 	/** Takes the main-hand stack into escrow (§4.3.1). */
@@ -308,7 +307,7 @@ public final class Stakes {
 				if (outcome == Outcome.WIN) {
 					Economies.get().deposit(player, stake.value(), payout);
 				} else if (outcome == Outcome.LOSS) {
-					player.hurtServer(player.level(), player.level().damageSources().source(SOUL_WAGER), Float.MAX_VALUE);
+					player.hurt(player.level().damageSources().source(SOUL_WAGER), Float.MAX_VALUE);
 				}
 			}
 		}

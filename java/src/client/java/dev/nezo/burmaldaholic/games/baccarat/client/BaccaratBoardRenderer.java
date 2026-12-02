@@ -47,10 +47,6 @@ public final class BaccaratBoardRenderer extends CardTableRenderer<BaccaratTable
 		return new State();
 	}
 
-	@Override
-	public boolean shouldRenderOffScreen() {
-		return true;
-	}
 
 	@Override
 	protected int theme(BaccaratTableBlockEntity be) {

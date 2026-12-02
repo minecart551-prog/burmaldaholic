@@ -8,6 +8,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * Chaos selection rules and amounts (GAME_DESIGN.md §13.1–§13.2, §2.3). PURE: no Minecraft
@@ -41,7 +43,7 @@ public final class ChaosRules {
 				return events.get(i);
 			}
 		}
-		return events.getLast();
+		return Lists.last(events);
 	}
 
 	public static ChaosEvent pick(CasinoRng rng, Map<ChaosEvent, Integer> weights) {

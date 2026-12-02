@@ -16,7 +16,7 @@ import dev.nezo.burmaldaholic.vip.net.VipActionPayload;
 import dev.nezo.burmaldaholic.vip.net.VipErrorPayload;
 import dev.nezo.burmaldaholic.vip.net.VipSyncPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
@@ -39,30 +39,29 @@ public final class VipClientModule implements CasinoClientModule {
 
 	@Override
 	public void registerClient(ClientModuleContext ctx) {
-		KeyMapping.Category category = KeyMapping.Category.register(Burmaldaholic.id("vip"));
-		openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.burmaldaholic.open_menu", Inputs.KEY_B, category));
+		openMenu = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.burmaldaholic.open_menu", com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, Inputs.KEY_B, "key.categories.vip"));
 
-		ClientPlayNetworking.registerGlobalReceiver(VipSyncPayload.TYPE, (payload, context) -> {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(VipSyncPayload.TYPE, (payload, context) -> {
 			VipClientState.accept(payload);
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.gui.screen() instanceof CasinoMenuScreen screen) {
+			if (mc.screen instanceof CasinoMenuScreen screen) {
 				screen.refresh();
-			} else if (payload.open() && mc.gui.screen() == null) {
-				mc.gui.setScreen(new CasinoMenuScreen(CasinoMenuScreen.WALLET));
+			} else if (payload.open() && mc.screen == null) {
+				mc.setScreen(new CasinoMenuScreen(CasinoMenuScreen.WALLET));
 			}
 		});
 		// The Casino Menu is the general menu (core pages from every module + the vip tabs).
 		ClientCasinoMenu.setOpener(page -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.gui.screen() instanceof CasinoMenuScreen) {
+			if (mc.screen instanceof CasinoMenuScreen) {
 				return;
 			}
-			if (mc.gui.screen() == null) {
-				mc.gui.setScreen(new CasinoMenuScreen(page));
+			if (mc.screen == null) {
+				mc.setScreen(new CasinoMenuScreen(page));
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(VipErrorPayload.TYPE, (payload, context) -> {
-			if (Minecraft.getInstance().gui.screen() instanceof CasinoMenuScreen screen) {
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(VipErrorPayload.TYPE, (payload, context) -> {
+			if (Minecraft.getInstance().screen instanceof CasinoMenuScreen screen) {
 				screen.showError(payload.message());
 			}
 		});
@@ -72,8 +71,8 @@ public final class VipClientModule implements CasinoClientModule {
 		});
 		// VIP tier-up (global §4.11, lane J-L3): overlay for the promoted player, ring for spectators
 		dev.nezo.burmaldaholic.client.fx.ClientFx.on(dev.nezo.burmaldaholic.core.fx.ServerFx.Kind.VIP_UP, VipTierUpOverlay::onPayload);
-		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementAfter(
-			net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT, Burmaldaholic.id("vip_tier_up"), VipTierUpOverlay::extract);
+		dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry.attachElementAfter(
+			dev.nezo.burmaldaholic.client.ui.compat.VanillaHudElements.CHAT, Burmaldaholic.id("vip_tier_up"), VipTierUpOverlay::extract);
 		ClientTickEvents.END_CLIENT_TICK.register(VipClientModule::tick);
 
 		ctx.hudSegment("vip_hud", 110, (hud, out) -> {
@@ -102,21 +101,21 @@ public final class VipClientModule implements CasinoClientModule {
 
 	/** Asks the server for fresh data (menu opened / refreshed). */
 	static void requestSync() {
-		if (VipActionPayload.TYPE != null && ClientPlayNetworking.canSend(VipActionPayload.TYPE)) {
-			ClientPlayNetworking.send(new VipActionPayload(VipActionPayload.SYNC, 0));
+		if (VipActionPayload.TYPE != null && dev.nezo.burmaldaholic.client.net.ClientNet.canSend(VipActionPayload.TYPE)) {
+			dev.nezo.burmaldaholic.client.net.ClientNet.send(new VipActionPayload(VipActionPayload.SYNC, 0));
 		}
 	}
 
 	static void reroll(int index) {
-		if (VipActionPayload.TYPE != null && ClientPlayNetworking.canSend(VipActionPayload.TYPE)) {
-			ClientPlayNetworking.send(new VipActionPayload(VipActionPayload.REROLL, index));
+		if (VipActionPayload.TYPE != null && dev.nezo.burmaldaholic.client.net.ClientNet.canSend(VipActionPayload.TYPE)) {
+			dev.nezo.burmaldaholic.client.net.ClientNet.send(new VipActionPayload(VipActionPayload.REROLL, index));
 		}
 	}
 
 	private static void tick(Minecraft mc) {
 		while (openMenu != null && openMenu.consumeClick()) {
-			if (mc.player != null && mc.gui.screen() == null && ClientCasinoState.hasStatus() && CasinoMode.isEnabled(mc.player)) {
-				mc.gui.setScreen(new CasinoMenuScreen(CasinoMenuScreen.WALLET));
+			if (mc.player != null && mc.screen == null && ClientCasinoState.hasStatus() && CasinoMode.isEnabled(mc.player)) {
+				mc.setScreen(new CasinoMenuScreen(CasinoMenuScreen.WALLET));
 			}
 		}
 	}

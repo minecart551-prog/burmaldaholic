@@ -11,10 +11,6 @@ import dev.nezo.burmaldaholic.core.CoreContent;
 import dev.nezo.burmaldaholic.core.menu.CasinoMenu;
 import dev.nezo.burmaldaholic.core.table.CasinoTableBlockEntity;
 import dev.nezo.burmaldaholic.gametest.ClientTestWorlds;
-import dev.nezo.burmaldaholic.loan.LoanContent;
-import dev.nezo.burmaldaholic.loan.LoanService;
-import dev.nezo.burmaldaholic.loan.LoanShark;
-import dev.nezo.burmaldaholic.loan.entity.LoanSharkEntity;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +33,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 
 /**
- * Lane J-L2 screens (kit, HUD, toasts, Casino Menu ledger, Loan Shark, cashier): screenshots {@code jtest_ui_<lang>_*}
+ * Lane J-L2 screens (kit, HUD, toasts, Casino Menu ledger, cashier): screenshots {@code jtest_ui_<lang>_*}
  * in English and Russian (GUI scale 2 = the mockups' 427 × 240 GUI, and 4 for the compact layout), the kit gallery in
  * the three location themes, and the RU layout report {@code jtest_ui_layout.txt} (labels wider than their button,
  * widgets outside the screen or the panel). Compare with docs/design/visual/mockups/extras_menu_*.png, extras_hud.png.
@@ -71,23 +67,6 @@ public class CasinoUiClientGameTests implements FabricClientGameTest {
 				for (String page : List.of("wallet", "vip", "contracts", "achievements", "challenges", "rules")) {
 					open(context, world, lang + "_menu_" + page, server -> CasinoMenu.open(player(server), page));
 				}
-				// a real loan (Rent: principal → due with interest), part repaid: the contract, the due time, the meter
-				world.getServer().runOnServer(server -> {
-					ServerPlayer p = player(server);
-					Component err = LoanService.take(p, 1);
-					if (err != null) failures.add(lang + ": loan not taken: " + err.getString());
-					LoanService.pay(p, 150, false);
-				});
-				context.waitTicks(10);
-				open(context, world, lang + "_menu_loan_active", server -> CasinoMenu.open(player(server), "loan"));
-				open(context, world, lang + "_loan_shark_active", CasinoUiClientGameTests::openShark);
-				world.getServer().runCommand("casino loan default @p");
-				context.waitTicks(10);
-				open(context, world, lang + "_menu_loan", server -> CasinoMenu.open(player(server), "loan"));
-				open(context, world, lang + "_loan_shark", CasinoUiClientGameTests::openShark);
-				world.getServer().runCommand("casino loan clear @p");
-				context.waitTicks(5);
-				open(context, world, lang + "_loan_shark_offers", CasinoUiClientGameTests::openShark);
 				open(context, world, lang + "_cashier", server -> {
 					ServerPlayer p = player(server);
 					BlockPos pos = p.blockPosition().offset(2, 0, 0);
@@ -137,15 +116,6 @@ public class CasinoUiClientGameTests implements FabricClientGameTest {
 
 	private static ServerPlayer player(MinecraftServer server) {
 		return server.getPlayerList().getPlayers().getFirst();
-	}
-
-	private static void openShark(MinecraftServer server) {
-		ServerPlayer p = player(server);
-		LoanSharkEntity shark = LoanContent.LOAN_SHARK.create(p.level(), EntitySpawnReason.COMMAND);
-		if (shark == null) return;
-		shark.snapTo(p.getX() + 2, p.getY(), p.getZ());
-		p.level().addFreshEntity(shark);
-		LoanShark.open(p, shark);
 	}
 
 	/** Runs a cashier action on the cashier next to the player (placed by the cashier screenshot), as its screen would. */
@@ -205,8 +175,6 @@ public class CasinoUiClientGameTests implements FabricClientGameTest {
 				Component.translatable("advancement.burmaldaholic.first_bet.title"), UiSprites.TabIcon.ACHIEVEMENTS);
 			StyledToast.show(StyledToast.Style.PVP, Component.translatable("gui.burmaldaholic.menu.challenges"),
 				Component.translatable("gui.burmaldaholic.menu.my_casino"), UiSprites.TabIcon.PVP);
-			StyledToast.show(StyledToast.Style.LOAN, Component.translatable("toast.burmaldaholic.loan.overdue"),
-				Component.translatable("toast.burmaldaholic.loan.owed", Component.literal("5 250")), UiSprites.TabIcon.LOAN);
 		});
 		context.waitTicks(25);
 		context.takeScreenshot("jtest_ui_" + lang + "_toasts");
@@ -319,7 +287,7 @@ public class CasinoUiClientGameTests implements FabricClientGameTest {
 			super.init();
 			int x = px(18);
 			int y = py(40);
-			String[] keys = {"gui.burmaldaholic.cashier.deposit_all", "gui.burmaldaholic.cashier.withdraw", "gui.burmaldaholic.loan.pay_all"};
+			String[] keys = {"gui.burmaldaholic.cashier.deposit_all", "gui.burmaldaholic.cashier.withdraw"};
 			CasinoButton.Style[] styles = {CasinoButton.Style.PRIMARY, CasinoButton.Style.SECONDARY, CasinoButton.Style.DANGER};
 			for (int i = 0; i < 3; i++) {
 				Component label = Component.translatable(keys[i], Component.literal("5 250"));

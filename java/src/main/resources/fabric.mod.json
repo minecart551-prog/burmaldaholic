@@ -32,19 +32,27 @@
 		"burmaldaholic.extras.mixins.json",
 		"burmaldaholic.chaos.mixins.json",
 		"burmaldaholic.lastchance.mixins.json",
-		"burmaldaholic.worldgen.mixins.json",
 		"burmaldaholic.vip.mixins.json",
 		"burmaldaholic.multiplayer.mixins.json",
 		"burmaldaholic.pvp.mixins.json",
-		"burmaldaholic.bots.mixins.json"
+		"burmaldaholic.bots.mixins.json",
+		{
+			"config": "burmaldaholic.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "burmaldaholic.bots.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=${loader_version}",
 		"minecraft": "${mc_range}",
-		"java": ">=25",
+		"java": ">=17",
 		"fabric-api": "*"
 	},
 	"suggests": {
 		"modmenu": "*"
-	}
+	},
+	"accessWidener": "burmaldaholic.accesswidener"
 }

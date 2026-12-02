@@ -1,6 +1,6 @@
 package dev.nezo.burmaldaholic.client.render;
 
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import dev.nezo.burmaldaholic.client.render.compat.BlockEntityRenderState;
 
 /**
  * Base render state of every in-world spectator view (slot cabinets, roulette wheel, card tables, wheel of

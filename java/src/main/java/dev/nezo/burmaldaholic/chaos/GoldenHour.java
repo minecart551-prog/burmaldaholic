@@ -202,7 +202,7 @@ public final class GoldenHour {
 		}
 		Component name = Component.translatable("hud.burmaldaholic.golden_hour", Texts.raw(Numbers.minutesSeconds(remaining)));
 		if (bar == null) {
-			bar = new ServerBossEvent(BAR_ID, name, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
+			bar = new ServerBossEvent(name, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
 		}
 		bar.setName(name);
 		bar.setProgress((float) Math.max(0, Math.min(1, remaining / (double) Math.max(1, st.end - st.start))));
@@ -243,8 +243,8 @@ public final class GoldenHour {
 		ChaosData.get(server).setDirty();
 		long got = Economies.get().deposit(player, b.amount(), BONUS_TX);
 		if (got > 0) {
-			player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.chaos.golden_hour.bonus", Texts.chips(got))
-				.withStyle(net.minecraft.ChatFormatting.GOLD));
+			player.displayClientMessage(Component.translatable("msg.burmaldaholic.chaos.golden_hour.bonus", Texts.chips(got))
+				.withStyle(net.minecraft.ChatFormatting.GOLD), true);
 		}
 		if (b.capReached()) {
 			player.sendSystemMessage(Component.translatable("msg.burmaldaholic.chaos.golden_hour.cap", Texts.chips(cap)));

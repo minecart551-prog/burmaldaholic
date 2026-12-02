@@ -5,11 +5,11 @@ import dev.nezo.burmaldaholic.client.fx.FxSprites;
 import dev.nezo.burmaldaholic.core.text.Numbers;
 import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
@@ -23,17 +23,17 @@ public final class CasinoUi {
 	// ---- primitives ------------------------------------------------------------------------------------------------
 
 	/** An atlas sprite (nine-slice / tile / animation from its mcmeta), tinted {@code argb}; false when missing. */
-	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int argb) {
+	public static boolean sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int argb) {
 		if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return true;
 		return FxSprites.blit(g, id, x, y, w, h, argb);
 	}
 
-	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h) {
+	public static boolean sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h) {
 		return sprite(g, id, x, y, w, h, 0xFFFFFFFF);
 	}
 
 	/** A sprite, or {@code fallbackFill} with a 1 px {@code fallbackRim} when the art is missing. */
-	public static void sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int fallbackFill, int fallbackRim) {
+	public static void sprite(GuiGraphicsExtractor g, ResourceLocation id, int x, int y, int w, int h, int fallbackFill, int fallbackRim) {
 		if (sprite(g, id, x, y, w, h)) return;
 		g.fill(x, y, x + w, y + h, fallbackFill);
 		if ((fallbackRim >>> 24) != 0) g.outline(x, y, w, h, fallbackRim);
@@ -130,7 +130,7 @@ public final class CasinoUi {
 
 	/** A ledger row: 0 = normal, 1 = alternate shading, 2 = highlight (gold side rules), 3 = the Loan Shark's steel. */
 	public static void row(GuiGraphicsExtractor g, int kind, int x, int y, int w, int h) {
-		Identifier id = switch (kind) {
+		ResourceLocation id = switch (kind) {
 			case 1 -> UiSprites.ROW_ALT;
 			case 2 -> UiSprites.ROW_HIGHLIGHT;
 			case 3 -> UiSprites.ROW_LOAN;
@@ -194,7 +194,7 @@ public final class CasinoUi {
 	/** Queues {@code message} on the vanilla narrator when it is active (no-op otherwise). */
 	public static void say(Component message) {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-		if (mc != null && mc.getNarrator().isActive()) mc.getNarrator().saySystemQueued(message);
+		if (mc != null && mc.getNarrator().isActive()) mc.getNarrator().sayNow(message);
 	}
 
 	/** Linear ARGB mix ({@code t} 0 → a, 1 → b). */

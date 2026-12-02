@@ -25,7 +25,7 @@ public final class ClientCasinoState {
 	 * reveals the result; the delta appears when the hold ends. Holds extend, never shorten. ({@code ClientFx.balanceHold})
 	 */
 	public static void holdBalanceDelta(int ms) {
-		long now = net.minecraft.util.Util.getMillis();
+		long now = net.minecraft.Util.getMillis();
 		if (!holding(now)) heldBalance = status.balance();
 		holdUntilMs = Math.max(holdUntilMs, now + Math.max(0, ms));
 		releasePending = true;
@@ -37,7 +37,7 @@ public final class ClientCasinoState {
 
 	/** The balance the HUD shows: the held value during {@link #holdBalanceDelta}, else the synced one. */
 	public static long shownBalance() {
-		return holding(net.minecraft.util.Util.getMillis()) ? heldBalance : status.balance();
+		return holding(net.minecraft.Util.getMillis()) ? heldBalance : status.balance();
 	}
 
 	public static PlayerStatusPayload status() {
@@ -81,7 +81,7 @@ public final class ClientCasinoState {
 
 	/** True while {@link #holdBalanceDelta} holds the shown balance. */
 	public static boolean holdingBalance() {
-		return holding(net.minecraft.util.Util.getMillis());
+		return holding(net.minecraft.Util.getMillis());
 	}
 
 	public static long clientTicks() {
@@ -90,7 +90,7 @@ public final class ClientCasinoState {
 
 	static void tick() {
 		clientTicks++;
-		if (releasePending && !holding(net.minecraft.util.Util.getMillis())) {
+		if (releasePending && !holding(net.minecraft.Util.getMillis())) {
 			releasePending = false;
 			long d = status.balance() - heldBalance;
 			if (d != 0) {
@@ -102,7 +102,7 @@ public final class ClientCasinoState {
 	}
 
 	static void accept(PlayerStatusPayload next) {
-		if (received && next.balance() != status.balance() && !holding(net.minecraft.util.Util.getMillis())) {
+		if (received && next.balance() != status.balance() && !holding(net.minecraft.Util.getMillis())) {
 			lastDelta = next.balance() - status.balance();
 			lastDeltaTick = clientTicks;
 			deltaSeq++;

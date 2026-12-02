@@ -65,9 +65,9 @@ public final class SmoothClock {
 		long now = wall();
 		if (!force && lastAdvance != Long.MIN_VALUE && now >= lastAdvance && now - lastAdvance < 1_000_000L) return;
 		lastAdvance = now;
-		double msPerTick = mc.level != null ? mc.level.tickRateManager().millisecondsPerTick() : 50.0;
+		double msPerTick = mc.level != null ? 50.0 : 50.0;
 		TimeSource src = Test.source;
-		boolean paused = src != null ? src.paused() : mc.isPaused() || (mc.level != null && !mc.level.tickRateManager().runsNormally());
+		boolean paused = src != null ? src.paused() : mc.isPaused() || (mc.level != null && mc.isPaused());
 		CORE.advance(now, msPerTick, paused);
 	}
 
@@ -120,7 +120,7 @@ public final class SmoothClock {
 
 	private static long wall() {
 		TimeSource src = Test.source;
-		return src != null ? src.wallNanos() : net.minecraft.util.Util.getNanos(); // INT-X: the game's time source (= System.nanoTime in play; Fabric client GameTests swap it), so wallMs == Util.getMillis()
+		return src != null ? src.wallNanos() : net.minecraft.Util.getNanos(); // INT-X: the game's time source (= System.nanoTime in play; Fabric client GameTests swap it), so wallMs == Util.getMillis()
 	}
 
 	private static long shift(long tick) {

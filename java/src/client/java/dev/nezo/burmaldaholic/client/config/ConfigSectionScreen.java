@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -36,14 +36,14 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
 
@@ -76,9 +76,8 @@ final class ConfigSectionScreen extends Screen {
 	@Override
 	protected void init() {
 		layout.addToHeader(new StringWidget(title, font));
-		list = layout.addToContents(new RowList());
-		LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
-		doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).build());
+		list = addRenderableWidget(new RowList());
+		doneButton = layout.addToFooter(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).build());
 		layout.visitWidgets(this::addRenderableWidget);
 		repositionElements();
 	}
@@ -87,13 +86,13 @@ final class ConfigSectionScreen extends Screen {
 	protected void repositionElements() {
 		layout.arrangeElements();
 		if (list != null) {
-			list.updateSize(width, layout);
+			list.updateSize(width, height, layout.getHeaderHeight(), height - layout.getFooterHeight());
 		}
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	private void setValid(Row row, boolean valid) {
@@ -168,9 +167,9 @@ final class ConfigSectionScreen extends Screen {
 
 	private static Component memberName(Family family, String id) {
 		if (family.member().equals("item")) {
-			Identifier itemId = Identifier.tryParse(id);
+			ResourceLocation itemId = ResourceLocation.tryParse(id);
 			if (itemId != null && BuiltInRegistries.ITEM.containsKey(itemId)) {
-				return Component.translatable(BuiltInRegistries.ITEM.getValue(itemId).getDescriptionId());
+				return Component.translatable(BuiltInRegistries.ITEM.get(itemId).getDescriptionId());
 			}
 		} else if (!family.member().isEmpty() && Language.getInstance().has(family.member().formatted(id))) {
 			return Component.translatable(family.member().formatted(id));
@@ -280,21 +279,23 @@ final class ConfigSectionScreen extends Screen {
 		abstract void resetToDefault();
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
-			int y = getContentY();
+		public void render(GuiGraphics graphics, int index, int y, int left, int rowWidth, int rowHeight, int mouseX, int mouseY, boolean hovered,
+				float a) {
+			int right = left + rowWidth;
+			GuiGraphicsExtractor g = GuiGraphicsExtractor.of(graphics);
 			if (labelLines.size() == 1) {
-				graphics.text(font, labelLines.get(0), getContentX(), y + 6, -1);
+				g.text(font, labelLines.get(0), left, y + 6, -1);
 			} else if (!labelLines.isEmpty()) {
-				graphics.text(font, labelLines.get(0), getContentX(), y, -1);
-				graphics.text(font, labelLines.get(1), getContentX(), y + 10, -1);
+				g.text(font, labelLines.get(0), left, y, -1);
+				g.text(font, labelLines.get(1), left, y + 10, -1);
 			}
 			AbstractWidget control = control();
-			reset.setX(getContentRight() - 20);
+			reset.setX(right - 20);
 			reset.setY(y);
-			control.setX(getContentRight() - 24 - control.getWidth());
+			control.setX(right - 24 - control.getWidth());
 			control.setY(y);
-			control.extractRenderState(graphics, mouseX, mouseY, a);
-			reset.extractRenderState(graphics, mouseX, mouseY, a);
+			control.render(graphics, mouseX, mouseY, a);
+			reset.render(graphics, mouseX, mouseY, a);
 		}
 
 		@Override
@@ -313,7 +314,8 @@ final class ConfigSectionScreen extends Screen {
 
 		BoolRow(String key, Component label, List<FormattedCharSequence> tooltip, boolean value) {
 			super(key, label, tooltip);
-			button = CycleButton.booleanBuilder(Component.translatable("gui.burmaldaholic.common.on"), Component.translatable("gui.burmaldaholic.common.off"), value)
+			button = CycleButton.booleanBuilder(Component.translatable("gui.burmaldaholic.common.on"), Component.translatable("gui.burmaldaholic.common.off"))
+				.withInitialValue(value)
 				.displayOnlyValue()
 				.create(0, 0, 60, 20, label, (b, v) -> put(key, new JsonPrimitive(v)));
 		}
@@ -340,7 +342,8 @@ final class ConfigSectionScreen extends Screen {
 			super(key, label, tooltip);
 			this.type = type;
 			Object initial = constant(current);
-			button = CycleButton.<Object>builder(v -> enumName(key, v), initial)
+			button = CycleButton.<Object>builder(v -> enumName(key, v))
+				.withInitialValue(initial)
 				.withValues(List.of(type.getEnumConstants()))
 				.displayOnlyValue()
 				.create(0, 0, 110, 20, label, (b, v) -> put(key, new JsonPrimitive(((Enum<?>) v).name())));
@@ -441,7 +444,7 @@ final class ConfigSectionScreen extends Screen {
 
 	final class RowList extends ContainerObjectSelectionList<Row> {
 		RowList() {
-			super(Minecraft.getInstance(), ConfigSectionScreen.this.width, layout.getContentHeight(), layout.getHeaderHeight(), 24);
+			super(Minecraft.getInstance(), ConfigSectionScreen.this.width, ConfigSectionScreen.this.height, layout.getHeaderHeight(), 24, 0);
 			buildRows().forEach(this::addEntry);
 		}
 
@@ -451,11 +454,11 @@ final class ConfigSectionScreen extends Screen {
 		}
 
 		@Override
-		public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-			super.extractWidgetRenderState(graphics, mouseX, mouseY, a);
+		public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+			super.render(graphics, mouseX, mouseY, a);
 			Row hovered = getHovered();
 			if (hovered != null && !hovered.tooltip.isEmpty()) {
-				graphics.setTooltipForNextFrame(hovered.tooltip, mouseX, mouseY);
+				GuiGraphicsExtractor.of(graphics).setTooltipForNextFrame(hovered.tooltip, mouseX, mouseY);
 			}
 		}
 	}

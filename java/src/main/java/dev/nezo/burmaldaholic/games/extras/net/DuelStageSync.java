@@ -4,9 +4,9 @@ import dev.nezo.burmaldaholic.games.extras.logic.DuelStagePlan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /**
  * Server → modded clients within 48 blocks: one in-world PvP Dice Duel, once per duel (DI §6, PHASE2B §4 DCb). The
@@ -25,11 +25,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param dimension the duel's dimension id (e.g. {@code minecraft:overworld}); other dimensions don't draw it
  */
 public record DuelStageSync(int id, int seed, long start, DuelStagePlan.Point chestA, DuelStagePlan.Point chestB, double groundY, List<int[][]> rounds,
-		int winner, List<UUID> duellists, String dimension) implements CustomPacketPayload {
-	public static CustomPacketPayload.Type<DuelStageSync> TYPE;
+		int winner, List<UUID> duellists, String dimension) implements Payload {
+	public static Payload.Type<DuelStageSync> TYPE;
 	/** Wire caps, enforced on both sides so the stream never desyncs (a PvP duel has 3 rounds and 2 duellists). */
 	public static final int MAX_ROUNDS = 16, MAX_DUELLISTS = 4, MAX_DIMENSION = 256;
-	public static final StreamCodec<RegistryFriendlyByteBuf, DuelStageSync> CODEC = StreamCodec.of(DuelStageSync::write, DuelStageSync::read);
+	public static final StreamCodec<FriendlyByteBuf, DuelStageSync> CODEC = StreamCodec.of(DuelStageSync::write, DuelStageSync::read);
 
 	public DuelStageSync {
 		rounds = List.copyOf(rounds);
@@ -42,7 +42,7 @@ public record DuelStageSync(int id, int seed, long start, DuelStagePlan.Point ch
 		return dimension.equals(dim);
 	}
 
-	private static void write(RegistryFriendlyByteBuf buf, DuelStageSync s) {
+	private static void write(FriendlyByteBuf buf, DuelStageSync s) {
 		buf.writeVarInt(s.id);
 		buf.writeInt(s.seed);
 		buf.writeVarLong(s.start);
@@ -61,7 +61,7 @@ public record DuelStageSync(int id, int seed, long start, DuelStagePlan.Point ch
 		buf.writeUtf(s.dimension, MAX_DIMENSION);
 	}
 
-	private static DuelStageSync read(RegistryFriendlyByteBuf buf) {
+	private static DuelStageSync read(FriendlyByteBuf buf) {
 		int id = buf.readVarInt();
 		int seed = buf.readInt();
 		long start = buf.readVarLong();
@@ -85,13 +85,13 @@ public record DuelStageSync(int id, int seed, long start, DuelStagePlan.Point ch
 		return new DuelStageSync(id, seed, start, a, b, ground, rounds, winner, who, dim);
 	}
 
-	private static void point(RegistryFriendlyByteBuf buf, DuelStagePlan.Point p) {
+	private static void point(FriendlyByteBuf buf, DuelStagePlan.Point p) {
 		buf.writeDouble(p.x());
 		buf.writeDouble(p.y());
 		buf.writeDouble(p.z());
 	}
 
-	private static DuelStagePlan.Point point(RegistryFriendlyByteBuf buf) {
+	private static DuelStagePlan.Point point(FriendlyByteBuf buf) {
 		return new DuelStagePlan.Point(buf.readDouble(), buf.readDouble(), buf.readDouble());
 	}
 

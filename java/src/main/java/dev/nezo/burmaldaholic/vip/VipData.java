@@ -13,7 +13,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * VIP world data ({@code <world>/data/burmaldaholic/vip.dat}): per player lifetime wagered, the
@@ -44,7 +45,7 @@ public final class VipData extends SavedData {
 	private final Map<UUID, Record> players = new HashMap<>();
 
 	public static VipData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public Record player(UUID id) {
@@ -102,49 +103,56 @@ public final class VipData extends SavedData {
 
 	private static VipData load(CompoundTag root) {
 		VipData data = new VipData();
-		CompoundTag tag = root.getCompoundOrEmpty("players");
-		for (String key : tag.keySet()) {
+		CompoundTag tag = Tags.compoundOrEmpty(root, "players");
+		for (String key : tag.getAllKeys()) {
 			UUID id;
 			try {
 				id = UUID.fromString(key);
 			} catch (IllegalArgumentException e) {
 				continue;
 			}
-			data.players.put(id, loadRecord(tag.getCompoundOrEmpty(key)));
+			data.players.put(id, loadRecord(Tags.compoundOrEmpty(tag, key)));
 		}
 		return data;
 	}
 
 	private static Record loadRecord(CompoundTag t) {
 		Record r = new Record();
-		r.wagered = Math.max(0, t.getLongOr("wagered", 0));
-		r.tier = Math.max(0, Math.min(5, t.getIntOr("tier", 0)));
-		if (t.getIntOr(THRESHOLDS_KEY, 1) < THRESHOLDS_VERSION) {
+		r.wagered = Math.max(0, Tags.longOr(t, "wagered", 0));
+		r.tier = Math.max(0, Math.min(5, Tags.intOr(t, "tier", 0)));
+		if (Tags.intOr(t, THRESHOLDS_KEY, 1) < THRESHOLDS_VERSION) {
 			// saved before the v0.2.0 VIP retune: floor the kept tier by the old thresholds, so nobody is demoted
 			r.tier = Math.max(r.tier, VipRules.tierFor(r.wagered, VipRules.LEGACY_THRESHOLDS));
 		}
-		r.biggestWin = Math.max(0, t.getLongOr("biggest_win", 0));
-		r.biggestWinGame = t.getStringOr("biggest_win_game", "");
+		r.biggestWin = Math.max(0, Tags.longOr(t, "biggest_win", 0));
+		r.biggestWinGame = Tags.stringOr(t, "biggest_win_game", "");
 		if (t.contains("ledger")) {
-			CompoundTag l = t.getCompoundOrEmpty("ledger");
-			r.ledger = new CashbackRules.DayLedger(l.getLongOr("day", 0), l.getLongOr("staked", 0), l.getLongOr("returned", 0),
-				Math.max(0, l.getDoubleOr("theo", 0)));
+			CompoundTag l = Tags.compoundOrEmpty(t, "ledger");
+			r.ledger = new CashbackRules.DayLedger(Tags.longOr(l, "day", 0), Tags.longOr(l, "staked", 0), Tags.longOr(l, "returned", 0),
+				Math.max(0, Tags.doubleOr(l, "theo", 0)));
 		}
 		if (t.contains("contracts")) {
-			CompoundTag c = t.getCompoundOrEmpty("contracts");
+			CompoundTag c = Tags.compoundOrEmpty(t, "contracts");
 			List<ContractRules.Contract> list = new ArrayList<>();
-			ListTag entries = c.getListOrEmpty("list");
+			ListTag entries = Tags.listOrEmpty(c, "list");
 			for (int i = 0; i < entries.size(); i++) {
-				CompoundTag e = entries.getCompoundOrEmpty(i);
-				String id = e.getStringOr("id", "");
+				CompoundTag e = Tags.compoundOrEmpty(entries, i);
+				String id = Tags.stringOr(e, "id", "");
 				if (!ContractRules.isId(id)) {
 					continue;
 				}
-				list.add(new ContractRules.Contract(id, Math.max(1, e.getLongOr("target", 1)), Math.max(0, e.getLongOr("reward", 0)),
-					Math.max(0, e.getLongOr("progress", 0)), e.getBooleanOr("done", false), e.getBooleanOr("rerolled", false)));
+				list.add(new ContractRules.Contract(id, Math.max(1, Tags.longOr(e, "target", 1)), Math.max(0, Tags.longOr(e, "reward", 0)),
+					Math.max(0, Tags.longOr(e, "progress", 0)), Tags.booleanOr(e, "done", false), Tags.booleanOr(e, "rerolled", false)));
 			}
-			r.contracts = new ContractRules.State(c.getLongOr("day", -1), list);
+			r.contracts = new ContractRules.State(Tags.longOr(c, "day", -1), list);
 		}
 		return r;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

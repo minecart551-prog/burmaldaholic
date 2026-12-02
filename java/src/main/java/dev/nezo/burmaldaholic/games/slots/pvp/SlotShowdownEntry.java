@@ -27,6 +27,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Machine entry of Slot Showdown (PVP.md §5.5 Java): the slot machine screen's "Slot Showdown" panel sends
@@ -67,20 +68,20 @@ public final class SlotShowdownEntry {
 					return true;
 				}
 				Params defaults = mode.defaults(machine.tier());
-				Params params = new Params(machine.tier().id(), args.getIntOr("spins", defaults.spins()), defaults.rules());
+				Params params = new Params(machine.tier().id(), Tags.intOr(args, "spins", defaults.spins()), defaults.rules());
 				String invalid = mode.validate(params);
 				if (invalid != null) {
 					machine.sendError(player, Component.translatable(invalid));
 					return true;
 				}
-				long entry = args.getLongOr("entry", CasinoConfig.pvp().minStake);
-				BotSettings seating = seating(SeatPolicy.byId(args.getStringOr("policy", ""), SeatPolicy.HUMANS_ONLY),
-					args.getIntOr("size", mode.maxPlayers()), mode.maxPlayers());
+				long entry = Tags.longOr(args, "entry", CasinoConfig.pvp().minStake);
+				BotSettings seating = seating(SeatPolicy.byId(Tags.stringOr(args, "policy", ""), SeatPolicy.HUMANS_ONLY),
+					Tags.intOr(args, "size", mode.maxPlayers()), mode.maxPlayers());
 				report(machine, player, pvp.openLobby(player, SlotShowdownMode.ID, mode.encodeParams(params), entry,
 					new PvpService.Anchor(AnchorKind.SLOT_MACHINE, level, machine.getBlockPos()), seating, false));
 			}
 			case "pvp_join" -> {
-				String id = args.getStringOr("id", "");
+				String id = Tags.stringOr(args, "id", "");
 				Optional<PvpMatch> match = pvp.get(id);
 				if (match.isEmpty() || !joinable(machine, match.get())) {
 					machine.sendError(player, Component.translatable("gui.burmaldaholic.pvp.error.lobby_gone"));
@@ -131,7 +132,7 @@ public final class SlotShowdownEntry {
 
 	private static long entry(PvpMatch m) {
 		List<Participant> ps = m.participants();
-		return ps.isEmpty() ? 0 : ps.getFirst().stake();
+		return ps.isEmpty() ? 0 : ps.get(0).stake();
 	}
 
 	/** Same tier, and this machine is the anchor or within {@code pvp.slots.linkRadius} of it (same dimension). */

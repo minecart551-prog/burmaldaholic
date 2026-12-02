@@ -14,10 +14,10 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.pvp.logic.PvpMotion;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * Reduce motion: no rays turning, no confetti, the end state at once.
  */
 final class PvpResultScreen extends PvpScreen {
-	private static final Identifier CONFETTI = Kit.sheet("core/fx/confetti");
+	private static final ResourceLocation CONFETTI = Kit.sheet("core/fx/confetti");
 	private static final int SX = 262;
 	private static final int FLIP_AT = 0;
 	private static final int BANNER_AT = 200;

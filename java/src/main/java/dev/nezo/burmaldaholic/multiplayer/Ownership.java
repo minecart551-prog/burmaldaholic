@@ -39,7 +39,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
@@ -59,6 +59,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Player-owned casinos, server side (GAME_DESIGN.md §18.2): Casino Charter claim, owned tables, owner bankroll
@@ -90,7 +91,7 @@ public final class Ownership {
 	}
 
 	static String dim(Level level) {
-		return level.dimension().identifier().toString();
+		return level.dimension().location().toString();
 	}
 
 	static String key(Level level, BlockPos pos) {
@@ -143,11 +144,11 @@ public final class Ownership {
 	}
 
 	static boolean isOperator(ServerPlayer player) {
-		return Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+		return player.hasPermissions(2);
 	}
 
 	static @Nullable ServerLevel level(MinecraftServer server, String dimension) {
-		Identifier id = Identifier.tryParse(dimension);
+		ResourceLocation id = ResourceLocation.tryParse(dimension);
 		return id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
 	}
 
@@ -224,10 +225,12 @@ public final class Ownership {
 		}
 		MinecraftServer server = level.getServer();
 		var cfg = CasinoConfig.ownership();
-		LevelData.RespawnData spawn = server.getRespawnData();
-		int buffer = server instanceof DedicatedServer d ? Math.max(0, d.spawnProtectionRadius()) : Claims.DEFAULT_SPAWN_BUFFER;
+		// 1.20.1 has no per-world respawn data object: the overworld shared spawn is the world spawn.
+		net.minecraft.core.BlockPos spawnPos = server.overworld().getSharedSpawnPos();
+		String spawnDimension = server.overworld().dimension().location().toString();
+		int buffer = server instanceof DedicatedServer d ? Math.max(0, d.getSpawnProtectionRadius()) : Claims.DEFAULT_SPAWN_BUFFER;
 		Claims.Rules rules = new Claims.Rules(cfg.enabled, cfg.claimRadius, cfg.maxPerPlayer,
-			spawn.dimension().identifier().toString(), spawn.pos().getX(), spawn.pos().getZ(), buffer);
+			spawnDimension, spawnPos.getX(), spawnPos.getZ(), buffer);
 		switch (Claims.check(book(server).casinos(), player.getUUID(), dim(level), pos.getX(), pos.getZ(), rules)) {
 			case DISABLED -> {
 				return Component.translatable("msg.burmaldaholic.multiplayer.casinos_disabled");
@@ -286,7 +289,7 @@ public final class Ownership {
 			return;
 		}
 		if (!c.get().owner.equals(player.getUUID()) && !isOperator(player)) {
-			player.sendOverlayMessage(Component.translatable("msg.burmaldaholic.multiplayer.charter_foreign", c.get().ownerName));
+			player.displayClientMessage(Component.translatable("msg.burmaldaholic.multiplayer.charter_foreign", c.get().ownerName), true);
 			return;
 		}
 		sendState(player, c.get(), true, null, false);
@@ -410,7 +413,7 @@ public final class Ownership {
 		if (state.is(MultiplayerModule.CHARTER)) {
 			Optional<Casino> c = book.charterAt(dim(level), pos.getX(), pos.getY(), pos.getZ());
 			if (c.isPresent() && !Claims.mayBreak(c.get().owner.equals(sp.getUUID()), isOperator(sp), true, true)) {
-				sp.sendOverlayMessage(Component.translatable("msg.burmaldaholic.multiplayer.charter_foreign", c.get().ownerName));
+				sp.displayClientMessage(Component.translatable("msg.burmaldaholic.multiplayer.charter_foreign", c.get().ownerName), true);
 				return false;
 			}
 			return true;
@@ -424,7 +427,7 @@ public final class Ownership {
 		if (be instanceof CasinoTableBlockEntity) {
 			Optional<Casino> c = book.activeCasinoOf(key(level, pos));
 			if (c.isPresent() && !Claims.mayBreak(c.get().owner.equals(sp.getUUID()), isOperator(sp), CasinoConfig.ownership().protectTables, false)) {
-				sp.sendOverlayMessage(Component.translatable("msg.burmaldaholic.multiplayer.table_protected", c.get().ownerName));
+				sp.displayClientMessage(Component.translatable("msg.burmaldaholic.multiplayer.table_protected", c.get().ownerName), true);
 				return false;
 			}
 		}
@@ -504,7 +507,7 @@ public final class Ownership {
 			}
 		}
 		if (refusal != null) {
-			sp.sendOverlayMessage(refusal);
+			sp.displayClientMessage(refusal, true);
 			return InteractionResult.FAIL;
 		}
 		return InteractionResult.PASS;
@@ -554,7 +557,7 @@ public final class Ownership {
 			return; // world-bank round at a known table: not an owned casino
 		}
 		Optional<String> key = result.table() != null
-			? Optional.of(new TablePos(result.table().dimension().identifier().toString(), result.table().pos().getX(),
+			? Optional.of(new TablePos(result.table().dimension().location().toString(), result.table().pos().getX(),
 				result.table().pos().getY(), result.table().pos().getZ()).key())
 			: tableOf(player);
 		if (key.isEmpty()) {
@@ -651,7 +654,7 @@ public final class Ownership {
 				closeCasino(server, c, "charter block missing");
 			}
 		}
-		ServerPlayer anyone = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().getFirst();
+		ServerPlayer anyone = server.getPlayerList().getPlayers().isEmpty() ? null : server.getPlayerList().getPlayers().get(0);
 		for (Map.Entry<String, TableRecord> e : new ArrayList<>(book.tables().entrySet())) {
 			Optional<TablePos> tp = TablePos.parse(e.getKey());
 			if (tp.isEmpty()) {
@@ -695,7 +698,7 @@ public final class Ownership {
 				} else {
 					INSIDE.put(p.getUUID(), now);
 					if (!c.get().owner.equals(p.getUUID())) {
-						p.sendOverlayMessage(Component.translatable("msg.burmaldaholic.multiplayer.entered_casino", c.get().ownerName));
+						p.displayClientMessage(Component.translatable("msg.burmaldaholic.multiplayer.entered_casino", c.get().ownerName), true);
 						continue;
 					}
 				}
@@ -719,15 +722,15 @@ public final class Ownership {
 			return;
 		}
 		long inPlay = table.openStakes().stream().mapToLong(CasinoTableBlockEntity.OpenStake::amount).sum();
-		p.sendOverlayMessage(Component.translatable("gui.burmaldaholic.multiplayer.spectate",
+		p.displayClientMessage(Component.translatable("gui.burmaldaholic.multiplayer.spectate",
 			Component.translatable(table.getBlockState().getBlock().getDescriptionId()),
-			Texts.number(seats.occupied().size()), Texts.number(seats.size()), Texts.chips(inPlay)));
+			Texts.number(seats.occupied().size()), Texts.number(seats.size()), Texts.chips(inPlay)), true);
 	}
 
 	// ---- charter screen --------------------------------------------------------------------------
 
 	static void sendState(ServerPlayer player, Casino c, boolean open, @Nullable Component message, boolean error) {
-		ServerPlayNetworking.send(player, new CharterStatePayload(state(player, c), open, Optional.ofNullable(message), error));
+		dev.nezo.burmaldaholic.core.network.Net.send(player, new CharterStatePayload(state(player, c), open, Optional.ofNullable(message), error));
 	}
 
 	private static CompoundTag state(ServerPlayer player, Casino c) {
@@ -786,7 +789,7 @@ public final class Ownership {
 	}
 
 	/** Charter screen action (C2S). Only the owner moves bankroll chips; operators may view and edit tables. */
-	static void handleAction(CharterActionPayload payload, ServerPlayNetworking.Context context) {
+	static void handleAction(CharterActionPayload payload, dev.nezo.burmaldaholic.core.network.Net.Context context) {
 		ServerPlayer player = context.player();
 		MinecraftServer server = player.level().getServer();
 		Optional<Casino> found = book(server).casino(payload.casinoId());
@@ -803,7 +806,7 @@ public final class Ownership {
 		boolean error = false;
 		switch (payload.action()) {
 			case "deposit" -> {
-				long amount = args.getLongOr("amount", 0);
+				long amount = Tags.longOr(args, "amount", 0);
 				if (!owner) {
 					msg = Component.translatable("gui.burmaldaholic.error.no_permission");
 					error = true;
@@ -819,7 +822,7 @@ public final class Ownership {
 				}
 			}
 			case "withdraw" -> {
-				long amount = args.getLongOr("amount", 0);
+				long amount = Tags.longOr(args, "amount", 0);
 				Economy.BankrollInfo b = bankroll(server, c);
 				long available = Solvency.withdrawable(b.balance(), b.reserved());
 				if (!owner) {
@@ -840,12 +843,12 @@ public final class Ownership {
 				}
 			}
 			case "table" -> {
-				String key = args.getStringOr("key", "");
+				String key = Tags.stringOr(args, "key", "");
 				Optional<TableRecord> rec = book(server).table(key);
 				if (rec.isEmpty() || !c.id.equals(rec.get().casinoId)) {
 					break;
 				}
-				OwnerLimits.Parsed limits = OwnerLimits.validate(args.getLongOr("min", 0), args.getLongOr("max", 0), globalMax());
+				OwnerLimits.Parsed limits = OwnerLimits.validate(Tags.longOr(args, "min", 0), Tags.longOr(args, "max", 0), globalMax());
 				if (!limits.ok()) {
 					msg = switch (limits.error()) {
 						case MIN_OVER_MAX -> Component.translatable("gui.burmaldaholic.multiplayer.error_min_max");
@@ -856,13 +859,13 @@ public final class Ownership {
 					break;
 				}
 				TableRecord t = rec.get();
-				t.open = args.getBooleanOr("open", t.open);
+				t.open = Tags.booleanOr(args, "open", t.open);
 				t.min = limits.min();
 				t.max = limits.max();
 				boolean botsBefore = t.bots;
-				t.bots = args.getBooleanOr("bots", t.bots);
-				t.slotsBuy = args.getBooleanOr("slots_buy", t.slotsBuy);
-				t.slotsAutoplay = args.getBooleanOr("slots_autoplay", t.slotsAutoplay);
+				t.bots = Tags.booleanOr(args, "bots", t.bots);
+				t.slotsBuy = Tags.booleanOr(args, "slots_buy", t.slotsBuy);
+				t.slotsAutoplay = Tags.booleanOr(args, "slots_autoplay", t.slotsAutoplay);
 				data(server).setDirty();
 				if (botsBefore != t.bots) {
 					syncTableBots(server, key, t.bots);

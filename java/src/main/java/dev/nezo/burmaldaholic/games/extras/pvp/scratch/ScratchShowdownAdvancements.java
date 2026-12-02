@@ -16,9 +16,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -44,7 +44,7 @@ public final class ScratchShowdownAdvancements {
 		});
 	}
 
-	public static Identifier key() {
+	public static ResourceLocation key() {
 		return Burmaldaholic.id("pvp/" + LUCKY_FEET);
 	}
 
@@ -75,7 +75,7 @@ public final class ScratchShowdownAdvancements {
 			return false;
 		}
 		CasinoAdvancements.grant(player, "root");
-		AdvancementHolder holder = player.level().getServer().getAdvancements().get(key());
+		Advancement holder = player.level().getServer().getAdvancements().getAdvancement(key());
 		if (holder == null) {
 			return false;
 		}

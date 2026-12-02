@@ -219,7 +219,7 @@ public final class TableParts {
 				boolean isMain = c.part() == TablePart.MAIN;
 				ok = isMain || here.canBeReplaced(BlockPlaceContext.at(ctx, cell, Direction.UP)) || isCarpet(here);
 				ok = ok && (c.u() > 0 || hasFloor(level, cell));
-				CollisionContext cc = ctx.getPlayer() == null ? CollisionContext.empty() : CollisionContext.placementContext(ctx.getPlayer());
+				CollisionContext cc = ctx.getPlayer() == null ? CollisionContext.empty() : CollisionContext.of(ctx.getPlayer());
 				ok = ok && (isMain || level.isUnobstructed(partState, cell, cc));
 			}
 			if (!ok) {

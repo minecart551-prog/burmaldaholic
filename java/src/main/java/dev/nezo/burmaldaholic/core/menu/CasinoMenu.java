@@ -9,12 +9,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
@@ -163,14 +163,14 @@ public final class CasinoMenu {
 
 	/** Sends the tab list and the content of {@code pageId} (if it is a server page). */
 	public static void send(ServerPlayer player, String pageId, boolean open, @Nullable Component error) {
-		if (MenuPayload.TYPE == null || !ServerPlayNetworking.canSend(player, MenuPayload.TYPE)) {
+		if (MenuPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(player, MenuPayload.TYPE)) {
 			return;
 		}
 		if (!CasinoMode.isEnabled(player)) {
-			player.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.casino_off"));
+			player.displayClientMessage(Component.translatable("gui.burmaldaholic.error.casino_off"), true);
 			return;
 		}
-		DynamicOps<Tag> ops = player.level().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		DynamicOps<Tag> ops = net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, player.level().registryAccess());
 		CompoundTag data = new CompoundTag();
 		ListTag tabs = new ListTag();
 		for (Page p : PAGES) {
@@ -208,10 +208,10 @@ public final class CasinoMenu {
 		if (error != null) {
 			data.put("error", encode(ops, error));
 		}
-		ServerPlayNetworking.send(player, new MenuPayload(open, data));
+		dev.nezo.burmaldaholic.core.network.Net.send(player, new MenuPayload(open, data));
 	}
 
 	static Tag encode(DynamicOps<Tag> ops, Component c) {
-		return ComponentSerialization.CODEC.encodeStart(ops, c).result().orElseGet(CompoundTag::new);
+		return Components.CODEC.encodeStart(ops, c).result().orElseGet(CompoundTag::new);
 	}
 }

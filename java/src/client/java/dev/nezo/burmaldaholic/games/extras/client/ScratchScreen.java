@@ -24,13 +24,14 @@ import dev.nezo.burmaldaholic.games.extras.present.ScratchFlow;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Scratch Cards, table UI v2 (REDESIGN.md §7.7 "Scratch: ticket centred, prize table right"; lane E): the kit's TopBar
@@ -44,8 +45,8 @@ import net.minecraft.util.Util;
  * <p>Hit map ids: {@code felt.cell.<0..8>}, {@code action.kind.basic}, {@code action.kind.gold}, plus the kit's ids.
  */
 final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements dev.nezo.burmaldaholic.client.fx.ClientFx.CelebrationGate {
-	private static final Identifier TICKET_BASIC = Kit.sheet("extras/scratch_ticket_basic");
-	private static final Identifier TICKET_GOLD = Kit.sheet("extras/scratch_ticket_gold");
+	private static final ResourceLocation TICKET_BASIC = Kit.sheet("extras/scratch_ticket_basic");
+	private static final ResourceLocation TICKET_GOLD = Kit.sheet("extras/scratch_ticket_gold");
 	private static final int CELL_W = 60;
 	private static final int CELL_H = 44;
 	private static final int SWIPE_GAP = 120;
@@ -79,21 +80,21 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private static Component title(CompoundTag s) {
-		return Component.translatable("gold".equals(s.getStringOr("kind", "basic")) ? "gui.burmaldaholic.extras.scratch.title_gold"
+		return Component.translatable("gold".equals(Tags.stringOr(s, "kind", "basic")) ? "gui.burmaldaholic.extras.scratch.title_gold"
 			: "gui.burmaldaholic.extras.scratch.title");
 	}
 
 	private boolean gold() {
-		return "gold".equals(state().getStringOr("kind", "basic"));
+		return "gold".equals(Tags.stringOr(state(), "kind", "basic"));
 	}
 
 	// ---- the pure parts ------------------------------------------------------------------------------------------------
 
 	@Override
 	protected ScratchFlow.View view(CompoundTag s) {
-		boolean revealing = s.getBooleanOr("done", false) && !celebrated;
-		return new ScratchFlow.View(playable(s), revealing, s.getIntOr("fresh", 0), s.getLongOr("buy_price", 0), s.getBooleanOr("can_buy", true),
-			shownBalance(), "gold".equals(s.getStringOr("kind", "basic")));
+		boolean revealing = Tags.booleanOr(s, "done", false) && !celebrated;
+		return new ScratchFlow.View(playable(s), revealing, Tags.intOr(s, "fresh", 0), Tags.longOr(s, "buy_price", 0), Tags.booleanOr(s, "can_buy", true),
+			shownBalance(), "gold".equals(Tags.stringOr(s, "kind", "basic")));
 	}
 
 	@Override
@@ -125,8 +126,8 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	// ---- the card ---------------------------------------------------------------------------------------------------
 
 	private void resetCard(CompoundTag s) {
-		cardId = s.getStringOr("id", "");
-		int mask = s.getIntOr("mask", 0);
+		cardId = Tags.stringOr(s, "id", "");
+		int mask = Tags.intOr(s, "mask", 0);
 		for (int i = 0; i < Scratch.CELLS; i++) {
 			masks[i].reset();
 			swipeAt[i] = -1;
@@ -139,7 +140,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 		chimes = 0;
 		endAt = -1;
 		releaseBalance();
-		if (s.getBooleanOr("done", false)) {
+		if (Tags.booleanOr(s, "done", false)) {
 			ended = true;
 			celebrated = true;
 			chimes = 3;
@@ -149,7 +150,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 
 	@Override
 	protected void onStateChanged(CompoundTag oldState, CompoundTag s) {
-		String id = s.getStringOr("id", "");
+		String id = Tags.stringOr(s, "id", "");
 		boolean newCard = !id.equals(cardId) && !(cardId.isEmpty() && !id.isEmpty() && anyStarted());
 		if (!id.equals(cardId) && cardId.isEmpty() && !id.isEmpty()) {
 			cardId = id;
@@ -159,21 +160,21 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 			resetCard(s);
 			return;
 		}
-		int mask = s.getIntOr("mask", 0);
+		int mask = Tags.intOr(s, "mask", 0);
 		long now = Util.getMillis();
 		int k = 0;
 		for (int i = 0; i < Scratch.CELLS; i++) {
 			if ((mask >> i & 1) == 1 && !sent[i]) sent[i] = true;
 			if ((mask >> i & 1) == 1 && masks[i].untouched() && swipeAt[i] < 0 && dissolveAt[i] < 0) swipeAt[i] = now + (long) k++ * SWIPE_GAP;
 		}
-		if (s.getBooleanOr("done", false) && !oldState.getBooleanOr("done", false)) {
-			holdBalance(oldState.getLongOr("balance", s.getLongOr("balance", 0)));
+		if (Tags.booleanOr(s, "done", false) && !Tags.booleanOr(oldState, "done", false)) {
+			holdBalance(Tags.longOr(oldState, "balance", Tags.longOr(s, "balance", 0)));
 		}
 	}
 
 	@Override
 	public boolean holdsCelebration(String game) {
-		return dev.nezo.burmaldaholic.games.extras.server.ExtrasGames.SCRATCH.equals(game) && state().getBooleanOr("done", false) && !celebrated;
+		return dev.nezo.burmaldaholic.games.extras.server.ExtrasGames.SCRATCH.equals(game) && Tags.booleanOr(state(), "done", false) && !celebrated;
 	}
 
 	private boolean anyStarted() {
@@ -182,7 +183,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private long[] cells() {
-		return state().getLongArray("cells").orElse(new long[0]);
+		return Tags.optLongArray(state(), "cells").orElse(new long[0]);
 	}
 
 	/** Ticket-local cell origin. */
@@ -233,7 +234,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private static boolean playable(CompoundTag s) {
-		return !s.getBooleanOr("done", false) && (!s.getStringOr("id", "").isEmpty() || s.getIntOr("fresh", 0) > 0);
+		return !Tags.booleanOr(s, "done", false) && (!Tags.stringOr(s, "id", "").isEmpty() || Tags.intOr(s, "fresh", 0) > 0);
 	}
 
 	private boolean playable() {
@@ -242,8 +243,8 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 
 	private CompoundTag kindArgs() {
 		CompoundTag t = new CompoundTag();
-		t.putString("kind", state().getStringOr("kind", "basic"));
-		t.putString("id", state().getStringOr("id", ""));
+		t.putString("kind", Tags.stringOr(state(), "kind", "basic"));
+		t.putString("id", Tags.stringOr(state(), "id", ""));
 		return t;
 	}
 
@@ -256,7 +257,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private void switchKind(String kind) {
-		if (kind.equals(state().getStringOr("kind", "basic"))) return;
+		if (kind.equals(Tags.stringOr(state(), "kind", "basic"))) return;
 		CompoundTag t = new CompoundTag();
 		t.putString("kind", kind);
 		t.putString("id", "");
@@ -287,10 +288,11 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		downX = event.x();
 		downY = event.y();
-		return super.mouseClicked(event, doubleClick); // the chrome routes a cell press to onTarget(felt.cell.<i>)
+		return super.mouseClicked(event.x(), event.y(), event.button()); // the chrome routes a cell press to onTarget(felt.cell.<i>)
 	}
 
 	/** A press on a covered cell starts a scratch stroke there (a click without a drag auto-swipes on release). */
@@ -304,7 +306,8 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (dragCell >= 0 && Inputs.isLeft(event.button())) {
 			double x = lx(event.x());
 			double y = ly(event.y());
@@ -322,11 +325,12 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 			lastY = y;
 			return true;
 		}
-		return super.mouseDragged(event, dx, dy);
+		return super.mouseDragged(event.x(), event.y(), event.button(), dx, dy);
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (dragCell >= 0 && Inputs.isLeft(event.button())) {
 			int cell = dragCell;
 			dragCell = -1;
@@ -340,7 +344,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 			}
 			return true;
 		}
-		return super.mouseReleased(event);
+		return super.mouseReleased(event.x(), event.y(), event.button());
 	}
 
 	private void dissolve(int cell) {
@@ -406,7 +410,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 				if (p >= 1) m.clear();
 			}
 		}
-		if (state().getBooleanOr("done", false) && !ended) {
+		if (Tags.booleanOr(state(), "done", false) && !ended) {
 			boolean allClear = true;
 			for (ScratchMask m : masks) allClear &= m.isClear();
 			if (allClear) {
@@ -420,8 +424,8 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	private int[] trio() {
 		CompoundTag s = state();
 		long[] cells = cells();
-		long prize = s.getLongOr("prize", 0);
-		boolean creeper = s.getBooleanOr("creeper", false);
+		long prize = Tags.longOr(s, "prize", 0);
+		boolean creeper = Tags.booleanOr(s, "creeper", false);
 		List<Integer> out = new ArrayList<>();
 		for (int i = 0; i < cells.length && out.size() < 3; i++) {
 			if ((prize > 0 && cells[i] == prize) || (prize == 0 && creeper && cells[i] == Scratch.CREEPER)) out.add(i);
@@ -431,14 +435,14 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 
 	private void startEnd() {
 		CompoundTag s = state();
-		long prize = s.getLongOr("prize", 0);
-		if (s.getBooleanOr("creeper", false)) Kit.vanilla("entity.creeper.primed", 1f, 1f);
+		long prize = Tags.longOr(s, "prize", 0);
+		if (Tags.booleanOr(s, "creeper", false)) Kit.vanilla("entity.creeper.primed", 1f, 1f);
 		else if (prize <= 0) FxSounds.play("lose", 0.6f, 1f);
 	}
 
 	private void endTick(long since) {
 		CompoundTag s = state();
-		long prize = s.getLongOr("prize", 0);
+		long prize = Tags.longOr(s, "prize", 0);
 		int[] trio = trio();
 		boolean was = celebrated;
 		if (prize > 0) {
@@ -459,7 +463,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 			chrome.status.hint(endLine(s));
 			local();
 		}
-		if (s.getBooleanOr("creeper", false) && since >= 1200 && minecraft != null) onClose(); // the chaos mob wave starts (server)
+		if (Tags.booleanOr(s, "creeper", false) && since >= 1200 && minecraft != null) onClose(); // the chaos mob wave starts (server)
 	}
 
 	// ---- drawing -------------------------------------------------------------------------------------------------
@@ -474,7 +478,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 		boolean isGold = gold();
 		long since = ended ? now - endAt : -1;
 		if (ended) endTick(since);
-		boolean creeper = ended && s.getBooleanOr("creeper", false);
+		boolean creeper = ended && Tags.booleanOr(s, "creeper", false);
 		int shake = creeper && !Kit.reduceMotion() && since < 1000 ? (int) Math.round(2 * Math.sin(since / 30.0)) : 0;
 		Box o = scene.object();
 		g.pose().pushMatrix();
@@ -493,7 +497,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 			if (!masks[i].untouched() || masks[i].isClear()) {
 				if (val >= 0) {
 					int sym = symbolOf(val, prizes);
-					boolean lit = ended && contains(trio, i) && s.getLongOr("prize", 0) > 0 && since >= indexIn(trio, i) * 100L;
+					boolean lit = ended && contains(trio, i) && Tags.longOr(s, "prize", 0) > 0 && since >= indexIn(trio, i) * 100L;
 					ScratchDraw.symbol40(g, sym, x + 10, y - 3, lit);
 					if (val > 0) Kit.centered(g, font, Texts.number(val), x + 30, y + 35, 0xFF3A2010);
 					Kit.region(g, ScratchDraw.SCUFF, 60, 44, 0, 0, 60, 44, x, y);
@@ -530,7 +534,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private void endEmphasis(GuiGraphicsExtractor g, CompoundTag s, long since, int[] trio) {
-		long prize = s.getLongOr("prize", 0);
+		long prize = Tags.longOr(s, "prize", 0);
 		boolean rm = Kit.reduceMotion();
 		if (prize > 0) {
 			for (int k = 0; k < trio.length; k++) {
@@ -552,7 +556,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 					if (seg > 0) Kit.line(g, x0, y0, x0 + (x1 - x0) * seg, y0 + (y1 - y0) * seg, 1, Kit.GOLD);
 				}
 			}
-			if (s.getBooleanOr("top", false) && !rm && Kit.flashes() && since >= 300 && since < 1100) {
+			if (Tags.booleanOr(s, "top", false) && !rm && Kit.flashes() && since >= 300 && since < 1100) {
 				double p = (since - 300) / 800.0;
 				int band = (int) (-60 + p * 332);
 				for (int k = 0; k < 24; k++) {
@@ -560,7 +564,7 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 					g.fill(band + k * 2, 4, band + k * 2 + 2, 192, hue);
 				}
 			}
-		} else if (s.getBooleanOr("creeper", false)) {
+		} else if (Tags.booleanOr(s, "creeper", false)) {
 			double p = rm ? 1 : Math.min(1, since / 600.0);
 			int inset = (int) Math.round(40 * (1 - p));
 			Kit.sprite(g, Kit.extras("char_vignette"), -inset, -inset, 212 + 2 * inset, 196 + 2 * inset);
@@ -575,17 +579,17 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private Component endLine(CompoundTag s) {
-		long prize = s.getLongOr("prize", 0);
+		long prize = Tags.longOr(s, "prize", 0);
 		if (prize > 0) {
-			return s.getBooleanOr("top", false) ? Component.translatable("gui.burmaldaholic.extras.scratch.top_prize", Texts.chips(prize))
+			return Tags.booleanOr(s, "top", false) ? Component.translatable("gui.burmaldaholic.extras.scratch.top_prize", Texts.chips(prize))
 				: Component.translatable("gui.burmaldaholic.extras.scratch.win", Texts.chips(prize));
 		}
-		if (s.getBooleanOr("creeper", false)) return Component.translatable("gui.burmaldaholic.extras.scratch.creeper");
+		if (Tags.booleanOr(s, "creeper", false)) return Component.translatable("gui.burmaldaholic.extras.scratch.creeper");
 		return Component.translatable("gui.burmaldaholic.extras.scratch.lose");
 	}
 
 	private int endColor(CompoundTag s) {
-		return s.getLongOr("prize", 0) > 0 ? Kit.GOLD : s.getBooleanOr("creeper", false) ? Kit.CURSE : Kit.RED_LIGHT;
+		return Tags.longOr(s, "prize", 0) > 0 ? Kit.GOLD : Tags.booleanOr(s, "creeper", false) ? Kit.CURSE : Kit.RED_LIGHT;
 	}
 
 	private static boolean contains(int[] a, int v) {
@@ -599,9 +603,9 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 	}
 
 	private long[] prizeAmounts() {
-		ListTag list = state().getListOrEmpty("prizes");
+		ListTag list = Tags.listOrEmpty(state(), "prizes");
 		long[] out = new long[list.size()];
-		for (int i = 0; i < out.length; i++) out[i] = list.getCompoundOrEmpty(i).getLongOr("a", 0);
+		for (int i = 0; i < out.length; i++) out[i] = Tags.longOr(Tags.compoundOrEmpty(list, i), "a", 0);
 		return out;
 	}
 
@@ -617,14 +621,14 @@ final class ScratchScreen extends ExtrasSceneScreen<ScratchFlow.View> implements
 		Box side = scene.side();
 		int y = side.y() + 2;
 		SceneKit.caption(g, font, Component.translatable(ExtrasKeys.PRIZES), side, y);
-		ListTag list = state().getListOrEmpty("prizes");
+		ListTag list = Tags.listOrEmpty(state(), "prizes");
 		int rowH = 16;
 		int shown = Math.min(6, Math.max(0, (side.bottom() - y - 14 - 20) / rowH));
 		shown = Math.min(shown, list.size());
 		for (int k = 0; k < shown; k++) {
-			CompoundTag p = list.getCompoundOrEmpty(list.size() - 1 - k);
-			long amount = p.getLongOr("a", 0);
-			double prob = p.getDoubleOr("p", 0);
+			CompoundTag p = Tags.compoundOrEmpty(list, list.size() - 1 - k);
+			long amount = Tags.longOr(p, "a", 0);
+			double prob = Tags.doubleOr(p, "p", 0);
 			int yy = y + 14 + k * rowH;
 			ScratchDraw.symbol20(g, Math.min(5, list.size() - 1 - k), side.x() - 2, yy - 5);
 			g.text(font, Texts.number(amount), side.x() + 22, yy + 1, k == 0 ? CasinoPalette.V2_GOLD : CasinoPalette.V2_TEXT, true);

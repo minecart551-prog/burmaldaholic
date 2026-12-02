@@ -35,8 +35,9 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Plinko machine (GAME_DESIGN.md §11.4, UI.md §9). Risk Low/Medium/High, bet 1…tier max × {@code extras.plinko.maxBetFraction}
@@ -127,7 +128,7 @@ public class PlinkoBlockEntity extends CasinoTableBlockEntity {
 			sendError(player, ExtrasGames.error("disabled"));
 			return;
 		}
-		Plinko.Risk risk = Plinko.Risk.parse(args.getStringOr("risk", ""));
+		Plinko.Risk risk = Plinko.Risk.parse(Tags.stringOr(args, "risk", ""));
 		if (risk == null) {
 			sendError(player, ExtrasGames.error("invalid_bet_position"));
 			return;
@@ -139,7 +140,7 @@ public class PlinkoBlockEntity extends CasinoTableBlockEntity {
 		}
 		double[] table = table(risk);
 		long token = tokenOffer(player); // EC-2: a free-bet token in the main hand is the stake
-		long bet = token > 0 ? token : args.getLongOr("amount", 0);
+		long bet = token > 0 ? token : Tags.longOr(args, "amount", 0);
 		Result<Long> placed = token > 0 ? placeTokenBet(player, minBetFor(risk), maxFor(player), false)
 			: placeBet(player, bet, minBetFor(risk), maxFor(player), Payouts.floorPay(bet, Plinko.maxMultiplier(table)), true);
 		if (!placed.isOk()) {
@@ -175,7 +176,7 @@ public class PlinkoBlockEntity extends CasinoTableBlockEntity {
 		boolean jackpot = ExtrasTiers.plinkoJackpot(risk, drop.bin(), table.length);
 		pending.add(new Pending(player.getUUID(), start + DROP_TICKS, Component.translatable("gui.burmaldaholic.extras.plinko.result",
 			Texts.decimal(Payouts.formatMultiplier(drop.multiplier())), ExtrasGames.resultLine(net)), bet, ret, jackpot));
-		pub = dev.nezo.burmaldaholic.games.extras.present.MachinePub.plinko(player.getGameProfile().name(), risk.ordinal(), table);
+		pub = dev.nezo.burmaldaholic.games.extras.present.MachinePub.plinko(player.getGameProfile().getName(), risk.ordinal(), table);
 		publish(new PlinkoSync(seq, start, Plinko.encode(drop.path()), STEP_TICKS, PlinkoAnim.tier(drop.multiplier()), jackpot));
 		syncViewers();
 	}
@@ -201,7 +202,7 @@ public class PlinkoBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		if (sync != null) {
 			t.putIntArray(SYNC_KEY, sync.encode());
@@ -217,12 +218,13 @@ public class PlinkoBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		if (level != null && level.isClientSide()) {
-			sync = input.getIntArray(SYNC_KEY).map(PlinkoBlockEntity::decode).orElse(sync);
-			int[] p = input.getIntArray(PUB_KEY).orElse(null);
-			if (p != null) pub = dev.nezo.burmaldaholic.games.extras.present.MachinePub.decode(input.getStringOr(PUB_NAME_KEY, ""), p);
+			sync = input.optIntArray(SYNC_KEY).map(PlinkoBlockEntity::decode).orElse(sync);
+			int[] p = java.util.Objects.requireNonNullElse(input.getIntArray(PUB_KEY), null);
+			if (p != null) pub = dev.nezo.burmaldaholic.games.extras.present.MachinePub.decode(Tags.stringOr(input, PUB_NAME_KEY, ""), p);
 		}
 	}
 
@@ -272,7 +274,7 @@ public class PlinkoBlockEntity extends CasinoTableBlockEntity {
 	@Override
 	public CompoundTag writeClientState(ServerPlayer viewer) {
 		CompoundTag tag = baseState(viewer);
-		tag.putLong("max", Math.min(tag.getLongOr("max", 1), maxFor(viewer)));
+		tag.putLong("max", Math.min(Tags.longOr(tag, "max", 1), maxFor(viewer)));
 		// T-SYW D1: this viewer's busy gate end (syncedState stamps the game_time it was written at), so the screen never
 		// enables a press the server would refuse
 		long busy = busyUntil.getOrDefault(viewer.getUUID(), 0L);

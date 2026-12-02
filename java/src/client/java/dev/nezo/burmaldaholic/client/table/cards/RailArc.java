@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.client.table.cards;
 import dev.nezo.burmaldaholic.client.fx.CasinoPalette;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import dev.nezo.burmaldaholic.core.ui.v2.Tier;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * The padded crescent rail of the v2 card tables (REDESIGN.md §7.1, the mockups' wooden arc): an elliptic arc from the

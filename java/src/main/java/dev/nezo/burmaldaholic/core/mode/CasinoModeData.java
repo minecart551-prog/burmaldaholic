@@ -6,7 +6,7 @@ import dev.nezo.burmaldaholic.Burmaldaholic;
 import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
 
 /**
  * The stored casino mode switch: {@code <world>/data/burmaldaholic/mode.dat} in the server-wide saved
@@ -57,7 +57,27 @@ public final class CasinoModeData extends SavedData {
 		setDirty(); // always: the file must exist (with an explicit value) even when the value did not change
 	}
 
+	/** Creates the saved data if the world has none (for writers: {@link CasinoMode#set}). */
 	static CasinoModeData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
+	}
+
+	/**
+	 * Read-only: a world that has no mode.dat yet reads as the default without creating the file, so the reader
+	 * cannot hide the start-up resolution's {@link CasinoMode.Boot#MISSING} (worldgen reads the gate while the
+	 * dimensions are being created). Never mutated.
+	 */
+	static CasinoModeData peek(MinecraftServer server) {
+		CasinoModeData data = dev.nezo.burmaldaholic.core.nbt.DataStorage.peek(server, TYPE);
+		return data != null ? data : UNSAVED_DEFAULT;
+	}
+
+	private static final CasinoModeData UNSAVED_DEFAULT = new CasinoModeData();
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

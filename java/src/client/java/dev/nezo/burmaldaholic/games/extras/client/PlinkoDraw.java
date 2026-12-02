@@ -5,9 +5,9 @@ import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.games.extras.logic.Payouts;
 import dev.nezo.burmaldaholic.games.extras.logic.anim.PlinkoAnim;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The Plinko board of visual/extras.md §5 (solo and Plinko Battle): the 272 × 204 cabinet, the 78 pegs (idle / hit /
@@ -15,12 +15,12 @@ import net.minecraft.resources.Identifier;
  * ghost trail, and the 56² mini boards. Board-local positions come from {@link PlinkoAnim}.
  */
 public final class PlinkoDraw {
-	public static final Identifier BOARD = Kit.sheet("extras/plinko_board");
-	public static final Identifier PEG = Kit.sheet("extras/plinko_peg");
-	public static final Identifier BALL = Kit.sheet("extras/plinko_ball");
-	public static final Identifier BINS = Kit.sheet("extras/plinko_bins");
-	public static final Identifier CHUTE = Kit.sheet("extras/plinko_chute");
-	public static final Identifier MINI = Kit.sheet("extras/plinko_mini_board");
+	public static final ResourceLocation BOARD = Kit.sheet("extras/plinko_board");
+	public static final ResourceLocation PEG = Kit.sheet("extras/plinko_peg");
+	public static final ResourceLocation BALL = Kit.sheet("extras/plinko_ball");
+	public static final ResourceLocation BINS = Kit.sheet("extras/plinko_bins");
+	public static final ResourceLocation CHUTE = Kit.sheet("extras/plinko_chute");
+	public static final ResourceLocation MINI = Kit.sheet("extras/plinko_mini_board");
 	public static final int BOARD_W = 272;
 	public static final int BOARD_H = 204;
 

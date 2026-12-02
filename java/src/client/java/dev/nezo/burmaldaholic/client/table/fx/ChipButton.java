@@ -5,13 +5,13 @@ import dev.nezo.burmaldaholic.client.fx.FxSounds;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
+import dev.nezo.burmaldaholic.client.ui.compat.InputWithModifiers;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * One chip of the tray (visual/tables.md §2.2 {@code chip_<d>} in its {@code chip_well_<theme>}): the selected chip
@@ -42,7 +42,7 @@ public final class ChipButton extends AbstractButton {
 	}
 
 	@Override
-	public void onPress(InputWithModifiers input) {
+	public void onPress() {
 		select.accept(denom);
 		FxSounds.play("chip_place", 0.7f, (float) (0.9 + 0.1 * Math.log(denom) / Math.log(5)));
 	}
@@ -53,7 +53,8 @@ public final class ChipButton extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	protected void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(graphics);
 		int x = getX();
 		int y = getY();
 		boolean sel = selected.getAsInt() == denom;

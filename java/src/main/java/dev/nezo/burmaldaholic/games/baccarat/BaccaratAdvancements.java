@@ -17,7 +17,7 @@ public final class BaccaratAdvancements {
 
 	private BaccaratAdvancements() {}
 
-	public static net.minecraft.resources.Identifier key(String id) {
+	public static net.minecraft.resources.ResourceLocation key(String id) {
 		return CasinoAdvancements.key(id);
 	}
 

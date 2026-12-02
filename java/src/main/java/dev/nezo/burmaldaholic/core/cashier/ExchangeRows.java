@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +44,7 @@ public final class ExchangeRows {
 
 	/** The item of a registry id, or empty (air / unknown / malformed). */
 	public static Optional<Item> item(String id) {
-		Identifier key = Identifier.tryParse(id);
+		ResourceLocation key = ResourceLocation.tryParse(id);
 		if (key == null) return Optional.empty();
 		return BuiltInRegistries.ITEM.getOptional(key).filter(i -> i != Items.AIR);
 	}
@@ -60,7 +60,7 @@ public final class ExchangeRows {
 	}
 
 	private static boolean plain(ItemStack s, Item item) {
-		return !s.isEmpty() && s.is(item) && s.getComponentsPatch().isEmpty();
+		return !s.isEmpty() && s.is(item) && (s.getTag() == null || s.getTag().isEmpty());
 	}
 
 	/** Removes up to {@code n} plain {@code item}s from the main slots; returns how many were actually removed. */
@@ -84,7 +84,7 @@ public final class ExchangeRows {
 		for (int i = 0; i < MAIN_SLOTS; i++) {
 			ItemStack s = inv.getItem(i);
 			out[i] = s.isEmpty() ? ExchangeMath.Slot.emptySlot()
-				: new ExchangeMath.Slot(false, ItemStack.isSameItemSameComponents(s, proto), s.getCount(), s.getMaxStackSize());
+				: new ExchangeMath.Slot(false, ItemStack.isSameItemSameTags(s, proto), s.getCount(), s.getMaxStackSize());
 		}
 		return out;
 	}
@@ -103,7 +103,7 @@ public final class ExchangeRows {
 		long left = n;
 		for (int i = 0; i < MAIN_SLOTS && left > 0; i++) {
 			ItemStack s = inv.getItem(i);
-			if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, proto) && s.getCount() < Math.min(max, s.getMaxStackSize())) {
+			if (!s.isEmpty() && ItemStack.isSameItemSameTags(s, proto) && s.getCount() < Math.min(max, s.getMaxStackSize())) {
 				int add = (int) Math.min(left, Math.min(max, s.getMaxStackSize()) - s.getCount());
 				s.grow(add);
 				left -= add;

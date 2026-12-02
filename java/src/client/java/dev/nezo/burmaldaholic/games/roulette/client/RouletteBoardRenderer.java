@@ -34,14 +34,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.RenderType;
+import dev.nezo.burmaldaholic.client.render.compat.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -60,9 +60,9 @@ import org.jspecify.annotations.Nullable;
  * table's screen open.
  */
 public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBlockEntity, RouletteBoardRenderer.State> {
-	private static final Identifier[] ROTOR = {tex("rotor_village"), tex("rotor_bastion"), tex("rotor_end")};
-	private static final Identifier[] BOWL = {tex("bowl3d_village"), tex("bowl3d_bastion"), tex("bowl3d_end")};
-	private static final Identifier[] PRINT = {tex("layout_w_village"), tex("layout_w_bastion"), tex("layout_w_end")};
+	private static final ResourceLocation[] ROTOR = {tex("rotor_village"), tex("rotor_bastion"), tex("rotor_end")};
+	private static final ResourceLocation[] BOWL = {tex("bowl3d_village"), tex("bowl3d_bastion"), tex("bowl3d_end")};
+	private static final ResourceLocation[] PRINT = {tex("layout_w_village"), tex("layout_w_bastion"), tex("layout_w_end")};
 	private static final double AUDIO_RANGE_SQ = 24 * 24;
 	private static final double LOOP_RANGE = 12;
 	/** Seat colours of the stacks (REDESIGN tables: per seat index). */
@@ -79,7 +79,7 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 		super(ctx);
 	}
 
-	private static Identifier tex(String name) {
+	private static ResourceLocation tex(String name) {
 		return Burmaldaholic.id("textures/entity/roulette/" + name + ".png");
 	}
 
@@ -482,7 +482,7 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 	/** The acting player hears the screen's sounds, not the table's. */
 	private static boolean viewingOwnScreen(RouletteTableBlockEntity be) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.gui.screen() instanceof MenuAccess<?> sc && sc.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
+		return mc.screen instanceof MenuAccess<?> sc && sc.getMenu() instanceof CasinoTableMenu m && m.pos().equals(be.getBlockPos());
 	}
 
 	// ---- drawing ----------------------------------------------------------------------------------------------------
@@ -503,19 +503,19 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 			int w = RouletteWorld.PRINT.width();
 			int h = RouletteWorld.PRINT.height();
 			int printLight = s.full ? s.feltLight : light;
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(PRINT[s.theme]), (p, vc) -> {
+			out.submitCustomGeometry(pose, RenderType.entityCutout(PRINT[s.theme]), (p, vc) -> {
 				WorldQuads.topRect(p, vc, x0, z0, x1, z1, Y + 0.002f, 0, 0, w, h, w, h, 0xFFFFFFFF, printLight);
 			});
 			if (s.winCell >= 0) {
 				var r = RouletteWorld.PRINT.cell(s.winCell);
 				float cx0 = x0 + r.x() / RouletteWorld.PX_PER_BLOCK, cz0 = z0 + r.y() / RouletteWorld.PX_PER_BLOCK;
 				float cx1 = cx0 + r.w() / RouletteWorld.PX_PER_BLOCK, cz1 = cz0 + r.h() / RouletteWorld.PX_PER_BLOCK;
-				out.submitCustomGeometry(pose, RenderTypes.entityCutout(BoardTextures.BACKING), (p, vc) -> frame(p, vc, cx0, cz0, cx1, cz1, 0.008f,
+				out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.BACKING), (p, vc) -> frame(p, vc, cx0, cz0, cx1, cz1, 0.008f,
 					Y + 0.004f));
 			}
 			if (s.stacks > 0) {
 				int n = s.stacks;
-				out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(BoardTextures.CHIPS), (p, vc) -> {
+				out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.CHIPS), (p, vc) -> {
 					int[] d = new int[RouletteWorld.MAX_DISCS];
 					for (int i = 0; i < n; i++) RouletteChips.stack(p, vc, s.sx[i], s.sz[i], s.sa[i], s.st[i], s.sAlpha[i], d, light, s.sy[i]);
 				});
@@ -535,12 +535,12 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 	/** The dolly: a gold pawn billboard on the winning cell, dropping onto it. */
 	private static void dolly(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera, int light) {
 		float[] at = RouletteWorld.cell(s.dolly);
-		Identifier bowl = BOWL[s.theme];
+		ResourceLocation bowl = BOWL[s.theme];
 		int a = (int) (s.dollyAlpha * 255) << 24 | 0xFFFFFF;
 		pose.pushPose();
 		pose.translate(0.5f + at[0], Y + 0.04f + s.dollyDrop, 0.5f + at[1]);
 		billboard(pose, s, camera);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(bowl), (p, vc) -> sprite(p, vc, 0.035f, 0.0525f, 0, 40, 16, 24, a, light));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(bowl), (p, vc) -> sprite(p, vc, 0.035f, 0.0525f, 0, 40, 16, 24, a, light));
 		pose.popPose();
 	}
 
@@ -567,7 +567,7 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 	private static void wheel3d(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera, int light) {
 		float rw = s.rw;
 		float k = s.bowlFull ? 1f : RouletteWorld.COMPACT_HEIGHT;
-		Identifier bowl = BOWL[s.theme];
+		ResourceLocation bowl = BOWL[s.theme];
 		float yRotor = RouletteWorld.Y_ROTOR * k;
 		float yFoot = RouletteWorld.Y_CONE_FOOT * k;
 		float yTrack = RouletteWorld.Y_TRACK * k;
@@ -578,7 +578,7 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 		// static bowl parts (cone, track, wall, diamonds)
 		int diamond = s.diamond;
 		float dAge = s.diamondAge;
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(bowl), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityCutout(bowl), (p, vc) -> {
 			for (int i = 0; i < SEGMENTS; i++) {
 				double a0 = Math.toRadians(i * 360.0 / SEGMENTS), a1 = Math.toRadians((i + 1) * 360.0 / SEGMENTS);
 				float u0 = (i % 8) * 8 / 64f, u1 = u0 + 8 / 64f;
@@ -603,10 +603,10 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 		});
 		// the rotor (the 208 head art with its digits) and the turret, turning
 		float rot = (float) s.rotor;
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(ROTOR[s.theme]), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityCutout(ROTOR[s.theme]), (p, vc) -> {
 			WorldQuads.topQuad(p, vc, 0, yRotor, 0, rRotor, rot, 0, 0, 152, 152, 152, 152, 0xFFFFFFFF, light);
 		});
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(bowl), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderType.entityCutout(bowl), (p, vc) -> {
 			float h = 0.012f * k;
 			WorldQuads.topQuad(p, vc, 0, yRotor + h, 0, 0.022f * k, rot, 16, 40, 8, 8, 64, 64, 0xFFFFFFFF, light);
 		});
@@ -615,7 +615,7 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 			double a = Math.toRadians(s.rotor + RouletteSpin.pocketAngle(s.glow));
 			float r = (float) (RouletteSpin.R_POCKET * rw);
 			int argb = ((int) (s.glowAlpha * 220) << 24) | 0xFFFFFF;
-			out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(bowl), (p, vc) -> WorldQuads.topQuad(p, vc, (float) (r * Math.sin(a)),
+			out.submitCustomGeometry(pose, RenderType.entityTranslucent(bowl), (p, vc) -> WorldQuads.topQuad(p, vc, (float) (r * Math.sin(a)),
 				yRotor + 0.003f * k, (float) (-r * Math.cos(a)), 0.034f * k, 0, 40, 24, 16, 16, 64, 64, argb, WorldQuads.FULL_BRIGHT));
 		}
 		if (!s.ball) return;
@@ -627,7 +627,7 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 		float lift = (float) (s.ballZ * RouletteWorld.ART_PX * rw);
 		float size = RouletteWorld.BALL_D * rw;
 		int sa = (int) (Math.max(0, 0.75 * (1 - s.ballZ / 8)) * s.ballAlpha * 255);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(bowl), (p, vc) -> WorldQuads.topQuad(p, vc, bx, ground + 0.0015f * k, bz,
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(bowl), (p, vc) -> WorldQuads.topQuad(p, vc, bx, ground + 0.0015f * k, bz,
 			size * 0.6f * (1 + (float) s.ballZ / 16), 0, 16, 24, 16, 16, 64, 64, sa << 24 | 0xFFFFFF, light));
 		for (int i = 0; i < s.trailCount; i++) {
 			double ta = Math.toRadians(s.trail[3 * i]);
@@ -638,14 +638,14 @@ public final class RouletteBoardRenderer extends BoardRenderer<RouletteTableBloc
 			pose.pushPose();
 			pose.translate(tx, ty, tz);
 			billboardWheel(pose, s, camera);
-			out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(bowl), (p, vc) -> sprite(p, vc, size * 0.85f, size * 0.85f, 0, 24, 16, 16, ta8, light));
+			out.submitCustomGeometry(pose, RenderType.entityTranslucent(bowl), (p, vc) -> sprite(p, vc, size * 0.85f, size * 0.85f, 0, 24, 16, 16, ta8, light));
 			pose.popPose();
 		}
 		int ba = (int) (s.ballAlpha * 255) << 24 | 0xFFFFFF;
 		pose.pushPose();
 		pose.translate(bx, ground + lift + size / 2, bz);
 		billboardWheel(pose, s, camera);
-		out.submitCustomGeometry(pose, RenderTypes.entityTranslucent(bowl), (p, vc) -> sprite(p, vc, size, size, 0, 24, 16, 16, ba, light));
+		out.submitCustomGeometry(pose, RenderType.entityTranslucent(bowl), (p, vc) -> sprite(p, vc, size, size, 0, 24, 16, 16, ba, light));
 		pose.popPose();
 	}
 

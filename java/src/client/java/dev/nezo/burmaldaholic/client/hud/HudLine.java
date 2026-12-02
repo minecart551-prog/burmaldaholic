@@ -1,7 +1,7 @@
 package dev.nezo.burmaldaholic.client.hud;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
  * colors win). {@code pulse} marks an urgent row (the loan in default): its icon animates, the text stays steady
  * (global.md §4.1.1: no blinking).
  */
-public record HudLine(@Nullable ItemStack icon, Component left, @Nullable Component right, int color, boolean pulse, @Nullable Identifier sprite) {
+public record HudLine(@Nullable ItemStack icon, Component left, @Nullable Component right, int color, boolean pulse, @Nullable ResourceLocation sprite) {
 	public HudLine(@Nullable ItemStack icon, Component left, @Nullable Component right, int color, boolean pulse) {
 		this(icon, left, right, color, pulse, null);
 	}
@@ -25,7 +25,7 @@ public record HudLine(@Nullable ItemStack icon, Component left, @Nullable Compon
 	}
 
 	/** A row with an 8 × 8 GUI sprite icon. */
-	public static HudLine sprite(Identifier sprite, Component left, int color) {
+	public static HudLine sprite(ResourceLocation sprite, Component left, int color) {
 		return new HudLine(null, left, null, color, false, sprite);
 	}
 }

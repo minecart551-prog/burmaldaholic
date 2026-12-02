@@ -39,6 +39,15 @@ public final class AnimClock {
 	}
 
 	/**
+	 * The frame's partial tick. 1.20.1 has no delta tracker to read it from, so the frame's delta time is used (it only
+	 * matters before the first level-time sync, see {@link #levelMs}).
+	 */
+	public static float partialTick() {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		return mc == null ? 0f : Math.min(1f, mc.getFrameTime());
+	}
+
+	/**
 	 * Wall-clock milliseconds for local-time beats: {@link SmoothClock#wallMs} (the same monotonic nano clock as
 	 * {@code Util.getMillis()} in production; a test {@link SmoothClock.Test#source} drives it).
 	 */

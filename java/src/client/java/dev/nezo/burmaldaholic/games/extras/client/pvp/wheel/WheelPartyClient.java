@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /** Client half of Wheel Party (task J-M2): the party panel, its button on the wheel screen, the live screen. */
 public final class WheelPartyClient {
@@ -20,7 +21,7 @@ public final class WheelPartyClient {
 	/** Called once from {@code ExtrasClientModule.registerClient}. */
 	public static void register() {
 		PvpScreens.register(WheelPartyMode.ID, WheelPartyScreen::new);
-		ClientPlayNetworking.registerGlobalReceiver(WheelPartyNet.Panel.TYPE, (payload, context) -> accept(context.client(), payload));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(WheelPartyNet.Panel.TYPE, (payload, context) -> accept(context.client(), payload));
 	}
 
 	/**
@@ -28,16 +29,16 @@ public final class WheelPartyClient {
 	 * Start a Wheel Party / Join the party: n/N / Add to my slice.
 	 */
 	public static @Nullable Component buttonLabel(CompoundTag party) {
-		if (!party.getBooleanOr("enabled", false)) {
+		if (!Tags.booleanOr(party, "enabled", false)) {
 			return null;
 		}
-		if (!party.getBooleanOr("open", false)) {
+		if (!Tags.booleanOr(party, "open", false)) {
 			return Component.translatable("gui.burmaldaholic.pvp.wheel.host");
 		}
-		if (party.getBooleanOr("joined", false)) {
+		if (Tags.booleanOr(party, "joined", false)) {
 			return Component.translatable("gui.burmaldaholic.pvp.wheel.add");
 		}
-		return Component.translatable("gui.burmaldaholic.pvp.wheel.join", Texts.number(party.getIntOr("players", 0)), Texts.number(party.getIntOr("max", 8)));
+		return Component.translatable("gui.burmaldaholic.pvp.wheel.join", Texts.number(Tags.intOr(party, "players", 0)), Texts.number(Tags.intOr(party, "max", 8)));
 	}
 
 	/** The wheel screen's party button: asks the server for the panel of the wheel at {@code pos}. */
@@ -50,19 +51,19 @@ public final class WheelPartyClient {
 	}
 
 	static void send(String action, CompoundTag args) {
-		ClientPlayNetworking.send(new WheelPartyNet.Action(action, args));
+		dev.nezo.burmaldaholic.client.net.ClientNet.send(new WheelPartyNet.Action(action, args));
 	}
 
 	private static void accept(Minecraft client, WheelPartyNet.Panel payload) {
-		Screen current = client.gui.screen();
+		Screen current = client.screen;
 		if (current instanceof WheelPartyPanel panel) {
 			if (!payload.state().isEmpty()) {
 				panel.accept(payload.state());
 			}
 		} else if (payload.open()) {
-			client.gui.setScreen(new WheelPartyPanel(payload.state()));
+			client.setScreen(new WheelPartyPanel(payload.state()));
 		}
-		Screen now = client.gui.screen();
+		Screen now = client.screen;
 		if (now instanceof PvpPanel p && !payload.message().getString().isEmpty()) {
 			p.showError(payload.message());
 		}

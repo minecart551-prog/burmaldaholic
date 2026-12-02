@@ -7,7 +7,7 @@ import dev.nezo.burmaldaholic.core.config.CasinoConfig;
 import dev.nezo.burmaldaholic.games.uth.UthModule;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.network.chat.Component;
 
 /** Client half of the "uth" module: the table screens and the table items' tooltips. */
@@ -22,9 +22,9 @@ public final class UthClientModule implements CasinoClientModule {
 		ctx.tableScreen(UthModule.TABLE, UthScreen::new);
 		ctx.tableScreen(UthModule.HIGH_ROLLER_TABLE, UthScreen::new);
 		ctx.tableScreen(UthModule.PLAYER_BANKED_TABLE, UthScreen::new);
-		EntityRenderers.register(UthModule.DEALER, UthDealerRenderer::new);
+		EntityRendererRegistry.register(UthModule.DEALER, UthDealerRenderer::new);
 		UthTableRenderer.register(); // J-C10: the round on the table top for spectators
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+		ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
 			if (UthModule.TABLE == null) {
 				return;
 			}

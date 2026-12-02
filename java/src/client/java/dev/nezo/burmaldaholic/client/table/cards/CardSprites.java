@@ -4,11 +4,11 @@ import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.client.fx.FxSprites;
 import dev.nezo.burmaldaholic.core.anim.cards.CardLayout;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
+
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Card art of the kit (docs/design/visual/cards.md §3): face atlases L / M / S (13 ranks × 4 suits, rows ♠♥♦♣, columns
@@ -27,9 +27,9 @@ public final class CardSprites {
 	/** Suit colours ♠♥♦♣: four-colour deck and the classic deck (§3.5). */
 	private static final int[] FOUR = {0xFF231C38, 0xFFD42A3A, 0xFF2A5ED8, 0xFF0F7E66};
 	private static final int[] CLASSIC = {0xFF231C38, 0xFFD42A3A, 0xFFD42A3A, 0xFF231C38};
-	public static final FontDescription INDEX_FONT = new FontDescription.Resource(Burmaldaholic.id("core/card_index"));
-	private static final Identifier BACKS = Burmaldaholic.id("textures/gui/core/cards/backs.png");
-	private static final Identifier[][] FACES = new Identifier[2][3];
+	public static final ResourceLocation INDEX_FONT = Burmaldaholic.id("core/card_index");
+	private static final ResourceLocation BACKS = Burmaldaholic.id("textures/gui/core/cards/backs.png");
+	private static final ResourceLocation[][] FACES = new ResourceLocation[2][3];
 	private static final Component[] RANK = new Component[13];
 
 	/** The classic two-colour deck (opt-in; the four-colour deck is the default). */
@@ -105,7 +105,7 @@ public final class CardSprites {
 		int a = Math.max(0, from);
 		int b = Math.min(h, to);
 		if (b <= a || code < 0 || code > 51) return;
-		Identifier atlas = FACES[classicDeck ? 1 : 0][size];
+		ResourceLocation atlas = FACES[classicDeck ? 1 : 0][size];
 		int col = rank(code) - 1;
 		int row = suit(code);
 		CardGfx.tex(g, atlas, x, y + a, w, b - a, col * w, row * h + a, w, b - a, 13 * w, 4 * h, argb);

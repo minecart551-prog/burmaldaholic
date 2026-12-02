@@ -14,7 +14,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Core world data ({@code <world>/data/burmaldaholic/core.dat}): chip ledger (balances, bankrolls),
@@ -35,7 +36,7 @@ public final class CasinoWorldData extends SavedData {
 	private long dormantTicks;
 
 	public static CasinoWorldData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public Ledger ledger() {
@@ -134,34 +135,34 @@ public final class CasinoWorldData extends SavedData {
 
 	private static CasinoWorldData load(CompoundTag root) {
 		CasinoWorldData data = new CasinoWorldData();
-		CompoundTag balances = root.getCompoundOrEmpty("balances");
-		for (String key : balances.keySet()) {
-			parse(key).ifPresent(id -> data.ledger.balances().put(id, Math.max(0, balances.getLongOr(key, 0))));
+		CompoundTag balances = Tags.compoundOrEmpty(root, "balances");
+		for (String key : balances.getAllKeys()) {
+			parse(key).ifPresent(id -> data.ledger.balances().put(id, Math.max(0, Tags.longOr(balances, key, 0))));
 		}
-		CompoundTag bankrolls = root.getCompoundOrEmpty("bankrolls");
-		for (String key : bankrolls.keySet()) {
-			CompoundTag t = bankrolls.getCompoundOrEmpty(key);
-			parse(t.getStringOr("owner", "")).ifPresent(owner ->
-				data.ledger.loadBankroll(key, owner, t.getLongOr("balance", 0), t.getLongOr("reserved", 0)));
+		CompoundTag bankrolls = Tags.compoundOrEmpty(root, "bankrolls");
+		for (String key : bankrolls.getAllKeys()) {
+			CompoundTag t = Tags.compoundOrEmpty(bankrolls, key);
+			parse(Tags.stringOr(t, "owner", "")).ifPresent(owner ->
+				data.ledger.loadBankroll(key, owner, Tags.longOr(t, "balance", 0), Tags.longOr(t, "reserved", 0)));
 		}
-		CompoundTag closed = root.getCompoundOrEmpty("bankrolls_closed");
-		for (String key : closed.keySet()) {
-			CompoundTag t = closed.getCompoundOrEmpty(key);
-			parse(t.getStringOr("owner", "")).ifPresent(owner -> data.ledger.loadTombstone(key, owner, t.getLongOr("touched", 0)));
+		CompoundTag closed = Tags.compoundOrEmpty(root, "bankrolls_closed");
+		for (String key : closed.getAllKeys()) {
+			CompoundTag t = Tags.compoundOrEmpty(closed, key);
+			parse(Tags.stringOr(t, "owner", "")).ifPresent(owner -> data.ledger.loadTombstone(key, owner, Tags.longOr(t, "touched", 0)));
 		}
-		CompoundTag playerTag = root.getCompoundOrEmpty("players");
-		for (String key : playerTag.keySet()) {
-			parse(key).ifPresent(id -> data.players.put(id, PlayerRecord.load(playerTag.getCompoundOrEmpty(key))));
+		CompoundTag playerTag = Tags.compoundOrEmpty(root, "players");
+		for (String key : playerTag.getAllKeys()) {
+			parse(key).ifPresent(id -> data.players.put(id, PlayerRecord.load(Tags.compoundOrEmpty(playerTag, key))));
 		}
-		CompoundTag debris = root.getCompoundOrEmpty("placed_debris");
-		for (String dim : debris.keySet()) {
-			for (long packed : debris.getLongArray(dim).orElse(new long[0])) {
+		CompoundTag debris = Tags.compoundOrEmpty(root, "placed_debris");
+		for (String dim : debris.getAllKeys()) {
+			for (long packed : java.util.Objects.requireNonNullElse(debris.getLongArray(dim), new long[0])) {
 				data.placedDebris.computeIfAbsent(dim, k -> new ArrayDeque<>()).addLast(packed);
 				data.placedDebrisIndex.computeIfAbsent(dim, k -> new HashSet<>()).add(packed);
 			}
 		}
-		data.dragonKilled = root.getBooleanOr("dragon_killed", false);
-		data.dormantTicks = root.getLongOr("dormant_ticks", 0);
+		data.dragonKilled = Tags.booleanOr(root, "dragon_killed", false);
+		data.dormantTicks = Tags.longOr(root, "dormant_ticks", 0);
 		return data;
 	}
 
@@ -171,5 +172,12 @@ public final class CasinoWorldData extends SavedData {
 		} catch (IllegalArgumentException e) {
 			return java.util.Optional.empty();
 		}
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
+		return tag;
 	}
 }

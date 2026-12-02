@@ -39,8 +39,8 @@ public final class StoreService {
 	public static AttachmentType<StoreLimits.Data> LIMITS;
 
 	public static void register(ModuleContext core) {
-		LIMITS = AttachmentRegistry.create(Burmaldaholic.id("store_limits"),
-			b -> b.persistent(StoreLimits.Data.CODEC).copyOnDeath().initializer(() -> StoreLimits.Data.EMPTY));
+		LIMITS = AttachmentRegistry.<StoreLimits.Data>builder().persistent(StoreLimits.Data.CODEC).copyOnDeath()
+			.initializer(() -> StoreLimits.Data.EMPTY).buildAndRegister(Burmaldaholic.id("store_limits"));
 		StoreSyncPayload.TYPE = core.payloads().clientbound("store_sync", StoreSyncPayload.CODEC);
 		StoreActionPayload.TYPE = core.payloads().serverbound("store_action", StoreActionPayload.CODEC,
 			(payload, context) -> receive(context.player(), payload));
@@ -90,9 +90,9 @@ public final class StoreService {
 	}
 
 	public static void sync(ServerPlayer player, CounterSessions.Session s) {
-		if (StoreSyncPayload.TYPE == null || !ServerPlayNetworking.canSend(player, StoreSyncPayload.TYPE)) return;
+		if (StoreSyncPayload.TYPE == null || !dev.nezo.burmaldaholic.core.network.Net.canSend(player, StoreSyncPayload.TYPE)) return;
 		int tier = CoreServices.vip().tier(player.level().getServer(), player.getUUID());
-		ServerPlayNetworking.send(player, new StoreSyncPayload(view(player, s), Economies.get().balance(player), tier));
+		dev.nezo.burmaldaholic.core.network.Net.send(player, new StoreSyncPayload(view(player, s), Economies.get().balance(player), tier));
 	}
 
 	public static StoreLimits.Data limits(ServerPlayer player) {

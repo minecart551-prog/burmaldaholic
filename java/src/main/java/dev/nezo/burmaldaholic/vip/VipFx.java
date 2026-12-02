@@ -23,7 +23,7 @@ final class VipFx {
 	private VipFx() {}
 
 	private static boolean canSend(ServerPlayer p) {
-		return FxPayload.TYPE != null && ServerPlayNetworking.canSend(p, FxPayload.TYPE);
+		return FxPayload.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(p, FxPayload.TYPE);
 	}
 
 	/**
@@ -34,14 +34,14 @@ final class VipFx {
 		if (!canSend(player)) {
 			return false;
 		}
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		FxPayload payload = new FxPayload(ServerFx.Kind.VIP_UP, fromTier, 0, 0, "vip", tier, 0, 0, player.getId(), Optional.of(player.position()),
 			Optional.of(player.getUUID()), Optional.of(player.getDisplayName()), Optional.empty());
-		ServerPlayNetworking.send(player, payload);
+		dev.nezo.burmaldaholic.core.network.Net.send(player, payload);
 		double r2 = SPECTATORS * SPECTATORS;
 		for (ServerPlayer other : level.players()) {
 			if (other != player && other.distanceToSqr(player) <= r2 && canSend(other)) {
-				ServerPlayNetworking.send(other, payload);
+				dev.nezo.burmaldaholic.core.network.Net.send(other, payload);
 			}
 		}
 		return true;
@@ -61,7 +61,7 @@ final class VipFx {
 
 	/** Win aura (§12 cosmetics): Gold+ a sparkle puff, Netherite soul fire + gold embers; ≤ 2 particle calls. */
 	static void winAura(ServerPlayer player, int tier) {
-		ServerLevel level = player.level();
+		ServerLevel level = (ServerLevel) player.level();
 		SimpleParticleType sparkle = CoreParticles.get("sparkle");
 		SimpleParticleType gold = CoreParticles.get("gold_burst");
 		if (tier >= VipRules.NETHERITE) {

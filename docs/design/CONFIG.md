@@ -108,7 +108,7 @@ forbidden item); a violating offer is left out with a warning. Scratch cards com
 
 | Key | Type | Default | Range | Description |
 |-----|------|---------|-------|-------------|
-| `store.enabled` | bool | true | — | Show the store. |
+| `store.enabled` | bool | false | — | Show the store. |
 | `store.offers.<id>.item` | string | catalog below | item id | Item sold. |
 | `store.offers.<id>.count` | int | 1 | 1–64 | Items per purchase. |
 | `store.offers.<id>.potion` | string | catalog below | potion id | Potion contents (potion items). |
@@ -188,19 +188,6 @@ shell 300 (End, Gold, L4), totem of undying 750 (Gold, L1), elytra 5000 (End, Pl
 | `vip.compRate.platinum` | double | 0.18 | 0.0–0.35 | |
 | `vip.compRate.diamond` | double | 0.22 | 0.0–0.35 | |
 | `vip.compRate.netherite` | double | 0.25 | 0.0–0.35 | |
-
-## comps
-
-Module section (comps module, EC-2; GAME_DESIGN §12.1). Shown on the VIP page of the config screen.
-
-| Key | Type | Default | Range | Description |
-|-----|------|---------|-------|-------------|
-| `comps.enabled` | bool | true | — | Comp points, redemptions, free-bet tokens and the daily bonus. |
-| `comps.daily.bronze` … `comps.daily.netherite` | long | 25 / 50 / 120 / 300 / 750 / 2000 | 0–10⁶ | Daily bonus chips per tier. |
-| `comps.daily.minLifetimeWager` | long | 1000 | 0–10⁹ | Lifetime chips wagered before the daily bonus unlocks. |
-| `comps.daily.minActiveMinutes` | int | 10 | 0–1200 | Active minutes today before the bonus can be claimed. |
-| `comps.daily.onePerIp` | bool | true | — | Dedicated servers: one claim per IP per in-game day. |
-| `comps.rentalMinutes` | int | 10 | 1–120 | Horse / strider rental duration. |
 
 ## blackjack
 
@@ -550,46 +537,11 @@ PVP.md's `pvp.bots.*` keys are superseded by the `bots` section (`bots.enabled`,
 Validation: `pvp.slots.spinChoices` / `ballChoices` sorted and de-duplicated on load; if
 `pvp.countsTowardVip` and `pvp.rakeBasisPoints` < 200 → warning (§3.12).
 
-## loan
-
-| Key | Type | Default | Range | Description |
-|-----|------|---------|-------|-------------|
-| `loan.enabled` | bool | true | — | |
-| `loan.products` | list<[principal,days,minTier]> | [[100,3,0],[500,3,0],[2000,5,1],[10000,7,2],[50000,7,4]] | principal 1–10⁹, days 1–100, tier 0–5 | |
-| `loan.rate.easy` | double | 0.15 | 0.0–5.0 | Also Peaceful. |
-| `loan.rate.normal` | double | 0.20 | 0.0–5.0 | |
-| `loan.rate.hard` | double | 0.25 | 0.0–5.0 | Also Hardcore. |
-| `loan.goodStandingDiscount` | double | 0.02 | 0.0–0.5 | Per on-time loan. |
-| `loan.goodStandingMaxSteps` | int | 5 | 0–50 | |
-| `loan.minRate` | double | 0.10 | 0.0–5.0 | |
-| `loan.platinumDiscount` | double | 0.02 | 0.0–0.5 | Extra VIP discount (Platinum+). |
-| `loan.lateFee.easy` | double | 0.05 | 0.0–1.0 | Per overdue MCD, of owed-at-deadline. |
-| `loan.lateFee.normal` | double | 0.10 | 0.0–1.0 | |
-| `loan.lateFee.hard` | double | 0.15 | 0.0–1.0 | |
-| `loan.lateFeeCapMultiplier` | double | 2.0 | 1.0–10.0 | Owed ≤ due × this. |
-| `loan.garnishPercent` | int | 50 | 0–100 | In default. |
-| `loan.defaultCooldownDays` | int | 5 | 0–100 | |
-| `loan.warningTicks` | list<int> | [24000, 2400] | each 0–240 000 | Warnings before deadline. |
-| `loan.collectors.enabled` | bool | true | — | False → Asset Freeze on all difficulties. |
-| `loan.firstWaveDelayTicks` | int | 600 | 0–24 000 | |
-| `loan.offlineWaveDelayTicks` | int | 1200 | 0–24 000 | After join. |
-| `loan.squadMax` | int | 10 | 1–20 | |
-| `loan.escalationMax` | int | 3 | 0–10 | Extra Collectors from later waves. |
-| `loan.approachTicks` | int | 600 | 100–6000 | |
-| `loan.negotiateTicks` | int | 200 | 100–2400 | |
-| `loan.hostileTicks` | int | 6000 | 600–48 000 | |
-| `loan.partialPaymentMin` | double | 0.5 | 0.0–1.0 | Share of owed to send a wave away. |
-| `loan.repossessBalancePercent` | int | 50 | 0–100 | |
-| `loan.repossessItem` | bool | true | — | Take the most valuable appraised item on death. |
-| `loan.collectorHealthMultiplier.easy` | double | 0.75 | 0.1–10 | |
-| `loan.collectorHealthMultiplier.hard` | double | 1.25 | 0.1–10 | |
-| `loan.peacefulSeizePercent` | int | 50 | 0–100 | Asset Freeze seizure per MCD. |
-
 ## chaos
 
 | Key | Type | Default | Range | Description |
 |-----|------|---------|-------|-------------|
-| `chaos.enabled` | bool | true | — | |
+| `chaos.enabled` | bool | false | — | |
 | `chaos.ambientIntervalTicks` | int | 6000 | 600–240 000 | |
 | `chaos.ambientChance` | double | 0.08 | 0.0–1.0 | |
 | `chaos.playerCooldownTicks` | int | 3000 | 0–240 000 | |
@@ -656,18 +608,6 @@ Validation: `pvp.slots.spinChoices` / `ballChoices` sorted and de-duplicated on 
 | `lastChance.hardcore.heartCost` | int | 2 | 1–10 | Permanent max-health HP removed. |
 | `lastChance.hardcore.minMaxHealth` | int | 8 | 2–20 | Not eligible below this max HP. |
 
-## worldgen
-
-| Key | Type | Default | Range | Description |
-|-----|------|---------|-------|-------------|
-| `worldgen.enabled` | bool | true | — | New chunks only. |
-| `worldgen.villageCasino.chance` | double | 0.50 | 0.0–1.0 | Share of villages that get a casino (v0.1.1: 0.35). |
-| `worldgen.piglinParlor.chance` | double | 0.60 | 0.0–1.0 | Share of bastions with a Piglin Parlor (v0.1.1: 0.30). |
-| `worldgen.highRoller.chance` | double | 0.50 | 0.0–1.0 | Share of End Cities with a High Roller Lounge (v0.1.1: 0.20). A global config file still holding exactly a v0.1.1 default (0.35 / 0.30 / 0.20) is upgraded to the new default on load; any other value is kept. |
-| `worldgen.standalone.enabled` | bool | true | — | New chunks only. v0.2 standalone casinos (structure set `burmaldaholic:casinos`) may start; village annexes, the Piglin Parlor and the High Roller Lounge are not affected. While off (or while `worldgen.enabled` / casino mode are off) `/locate` reports no standalone casino and caches nothing. New in v0.2.0; old config files get the default (no schema bump). |
-| `worldgen.loanSharkRespawnTicks` | int | 24000 | 0–240 000 | |
-| `worldgen.locateCooldownSeconds` | int | 30 | 0–3 600 | `/casino locate`: seconds between two searches of the same non-operator player (in memory, reset on restart). Operators and the singleplayer host are exempt. New in v0.1.3; old config files simply get the default (no schema bump). |
-
 ## multiplayer / ownership
 
 | Key | Type | Default | Range | Description |
@@ -690,7 +630,7 @@ BOTS.md §9.3 also changes existing poker keys (`poker.bot.regularSamples` 300, 
 
 | Key | Type | Default | Range | Description |
 |-----|------|---------|-------|-------------|
-| `bots.enabled` | bool | true | — | Master switch. Off → every table behaves as `HUMANS_ONLY`; seated bots leave at the next safe point. |
+| `bots.enabled` | bool | false | — | Master switch. Off → every table behaves as `HUMANS_ONLY`; seated bots leave at the next safe point. |
 | `bots.maxActiveTables` | int | 24 | 0–256 | Tables with bots at the same time, whole world (§7.5). |
 | `bots.maxActive` | int | 64 | 0–512 | Bots at the same time, whole world. |
 | `bots.maxConcurrentJobs` | int | 2 | 1–16 | Heavy bot jobs (Monte-Carlo, UTH river) running at once (jobs are split over ticks above it). |

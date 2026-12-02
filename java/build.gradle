@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'fabric-loom' version "${loom_version}"
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -35,6 +35,7 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
+	accessWidenerPath = file("src/main/resources/burmaldaholic.accesswidener")
 
 	mods {
 		"burmaldaholic" {
@@ -50,15 +51,36 @@ loom {
 	}
 }
 
-// Fabric GameTest: creates the `gametest` source set, `runGameTest` (headless server, part of `check`)
-// and `runClientGameTest` (real client; needs a display -> `xvfb-run ./gradlew runClientGameTest`).
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = "burmaldaholic-gametest"
-		enableGameTests = true
-		enableClientGameTests = true
-		eula = true
+// Fabric GameTest harness (src/gametest, ~200 test classes) is ported LAST: Loom 1.7 has no
+// `fabricApi.configureTests` and Fabric API 0.92.x has neither client game tests nor the 26.x
+// `GameTestHelper`/`@GameTest` shapes, so the source set is opt-in (`-PwithGameTests`) and stays out
+// of `check` until it compiles against 1.20.1.
+if (project.hasProperty('withGameTests')) {
+	sourceSets {
+		gametest {
+			compileClasspath += sourceSets.main.output + sourceSets.client.output
+			runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.main.runtimeClasspath
+		}
+	}
+	configurations {
+		gametestImplementation.extendsFrom implementation
+		gametestCompileOnly.extendsFrom compileOnly
+	}
+	loom {
+		mods {
+			"burmaldaholic-gametest" {
+				sourceSet sourceSets.gametest
+			}
+		}
+		runs {
+			gameTest {
+				server()
+				name = 'Game Test'
+				vmArg '-Dfabric-api.gametest'
+				vmArg "-Dfabric-api.gametest.report-file=${project.buildDir}/junit.xml"
+				runDir "run/${mcVersion}/gametest"
+			}
+		}
 	}
 }
 
@@ -95,21 +117,44 @@ tasks.matching { it.name in ['runClientGameTest', 'runGameTest'] }.configureEach
 
 dependencies {
 	minecraft "com.mojang:minecraft:${mcVersion}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${depVersion('fabric_api')}"
+	// 1.20.1 is still obfuscated: official Mojang mappings keep the class/method names of the
+	// unobfuscated 26.x sources (Block, Component, CompoundTag, GuiGraphics, ...).
+	mappings loom.officialMojangMappings()
+	// modImplementation (not implementation): on an obfuscated version every mod dependency has to go
+	// through Loom's intermediary -> Mojang remap, otherwise their Minecraft references stay as
+	// class_XXXX and cannot be resolved.
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${depVersion('fabric_api')}"
 
 	// Mod Menu is OPTIONAL at runtime: we only compile against its API. The `modmenu` entrypoint
 	// in fabric.mod.json is simply ignored when Mod Menu is absent.
-	clientCompileOnly "com.terraformersmc:modmenu:${depVersion('modmenu')}"
+	modCompileOnly "com.terraformersmc:modmenu:${depVersion('modmenu')}"
 	if (project.hasProperty('withModMenu')) {
-		clientRuntimeOnly "com.terraformersmc:modmenu:${depVersion('modmenu')}"
+		modRuntimeOnly "com.terraformersmc:modmenu:${depVersion('modmenu')}"
 	}
+
+	// Minecraft 26.x ships Mixin and MixinExtras through the loader; on 1.20.1 both must be declared.
+	// MixinExtras is jar-in-jar'd so the built mod runs without a separate download.
+	compileOnly 'net.fabricmc:sponge-mixin:0.15.5+mixin.0.8.7'
+	clientCompileOnly 'net.fabricmc:sponge-mixin:0.15.5+mixin.0.8.7'
+	modImplementation 'io.github.llamalad7:mixinextras-fabric:0.5.5'
+	include 'io.github.llamalad7:mixinextras-fabric:0.5.5'
+
+	// @Nullable / @NonNull annotations used throughout core (Minecraft 26.x bundles jspecify; 1.20.1 does not).
+	// Compile-time only: CLASS-retention annotations, never loaded at runtime.
+	compileOnly 'org.jspecify:jspecify:1.0.0'
+	clientCompileOnly 'org.jspecify:jspecify:1.0.0'
 
 	// Pure-logic unit tests (no Minecraft bootstrap). Game math, plural rules, odds, config parsing.
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+// Loom puts the remapped Minecraft (and the libraries it bundles, e.g. gson) only on the main classpath; the pure-logic
+// tests some of the world-gen/game tests still touch Minecraft types, so they inherit it.
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath + sourceSets.client.compileClasspath + sourceSets.client.output
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.client.runtimeClasspath + sourceSets.client.output
 
 test {
 	useJUnitPlatform()
@@ -138,54 +183,34 @@ processResources {
 }
 
 // ---------------------------------------------------------------------------------------------
-// v0.2 casino buildings: the data pack is GENERATED at build time from the pure-Java blueprints
-// (docs/architecture/casino-buildings.md §3.7). The v0.1 files in src/main/resources stay committed
-// and frozen; the generated tree never contains the same paths (PackFilesTest).
-//   -PcasinoPlaceholders   platform testing only: every style without real pieces gets placeholder
-//                          boxes (CasinoPack), for PackGen AND every run task. Never for a release.
+// v0.2 casino buildings: the data pack was GENERATED at build time from the pure-Java blueprints
+// (docs/architecture/casino-buildings.md §3.7). It is NOT part of the 1.20.1 port (owner decision):
+// PackGen writes 1.21+ data pack shapes (singular `structure`/`template_pool` dirs, 1.21 loot/recipe
+// formats) and needs its own backport. The committed v0.1 pack in src/main/resources stays.
 // ---------------------------------------------------------------------------------------------
-def casinoPlaceholders = project.hasProperty('casinoPlaceholders')
-def casinoPackDir = layout.buildDirectory.dir("generated/casino-pack")
-def generateCasinoPack = tasks.register("generateCasinoPack", JavaExec) {
-	group = 'build'
-	description = 'Generates the v0.2 casino data pack (templates, pools, structures, tags) + previews/manifest.json.'
-	dependsOn tasks.named("compileJava")
-	// NOT runtimeClasspath: it contains the processResources output -> circular dependency.
-	classpath = sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath
-	mainClass = "dev.nezo.burmaldaholic.worldgen.logic.PackGen"
-	args casinoPackDir.get().asFile.absolutePath
-	systemProperty 'burmaldaholic.casinoPlaceholders', casinoPlaceholders
-	inputs.files(sourceSets.main.output.classesDirs)
-	inputs.property('casinoPlaceholders', casinoPlaceholders)
-	outputs.dir(casinoPackDir)
-}
-sourceSets.main.resources.srcDir(files(casinoPackDir).builtBy(generateCasinoPack))
-processResources {
-	// The preview manifest is for docs/design/visual/render_structure.py, not for the jar.
-	exclude 'previews/**'
-}
 // Per-version shims of the worldgen GameTests (26.3 reworked RandomState / climate samplers).
 sourceSets.matching { it.name == 'gametest' }.configureEach {
 	it.java.srcDir("src/gametestCompat/mc${mcKey}")
-}
-if (casinoPlaceholders) {
-	loom.runs.configureEach { vmArg '-Dburmaldaholic.casinoPlaceholders=true' }
 }
 // `./gradlew runServer -PserverStdin` forwards stdin to the dev server console (scripted /locate checks).
 if (project.hasProperty('serverStdin')) {
 	tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }
 }
 
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+	tasks.withType(JavaCompile).configureEach {
+	// The unit tests never ship in the jar and run on the build JDK, so they may use its whole language level
+	// (the 26.x suite uses List#getFirst/getLast and Thread#threadId); the mod itself stays on Java 17.
+	it.options.release = it.name == 'compileTestJava' ? 21 : 17
 	it.options.encoding = 'UTF-8'
-	it.options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
+			// The port is verified by compiling the whole source set at once; javac's default stop at 100
+		// errors hides most of the remaining surface.
+		it.options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked', '-Xmaxerrs', '4000']
 }
 
 java {
 	withSourcesJar()
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 }
 
 jar {

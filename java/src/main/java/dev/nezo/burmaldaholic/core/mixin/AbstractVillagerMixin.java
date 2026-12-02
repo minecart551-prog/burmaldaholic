@@ -2,7 +2,7 @@ package dev.nezo.burmaldaholic.core.mixin;
 
 import dev.nezo.burmaldaholic.core.earnings.Earnings;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.trading.MerchantOffer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

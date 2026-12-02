@@ -6,7 +6,8 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Persisted matches ({@code <world>/data/burmaldaholic/pvp.dat}, PVP.md §3.6): one JSON string per match
@@ -30,7 +31,7 @@ public final class PvpMatchData extends SavedData {
 	private final Map<String, String> quarantine = new LinkedHashMap<>();
 
 	public static PvpMatchData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public Map<String, String> raw() {
@@ -84,17 +85,17 @@ public final class PvpMatchData extends SavedData {
 
 	private static PvpMatchData load(CompoundTag tag) {
 		PvpMatchData d = new PvpMatchData();
-		CompoundTag m = tag.getCompoundOrEmpty("matches");
-		for (String id : m.keySet()) {
-			m.getString(id).ifPresent(json -> d.matches.put(id, json));
+		CompoundTag m = Tags.compoundOrEmpty(tag, "matches");
+		for (String id : m.getAllKeys()) {
+			Tags.optString(m, id).ifPresent(json -> d.matches.put(id, json));
 		}
-		CompoundTag e = tag.getCompoundOrEmpty("escrow");
-		for (String id : e.keySet()) {
-			e.getString(id).ifPresent(json -> d.escrow.put(id, json));
+		CompoundTag e = Tags.compoundOrEmpty(tag, "escrow");
+		for (String id : e.getAllKeys()) {
+			Tags.optString(e, id).ifPresent(json -> d.escrow.put(id, json));
 		}
-		CompoundTag q = tag.getCompoundOrEmpty("quarantine");
-		for (String id : q.keySet()) {
-			q.getString(id).ifPresent(json -> d.quarantine.put(id, json));
+		CompoundTag q = Tags.compoundOrEmpty(tag, "quarantine");
+		for (String id : q.getAllKeys()) {
+			Tags.optString(q, id).ifPresent(json -> d.quarantine.put(id, json));
 		}
 		return d;
 	}
@@ -111,6 +112,13 @@ public final class PvpMatchData extends SavedData {
 		quarantine.forEach(q::putString);
 		tag.put("quarantine", q);
 		tag.putInt("format", 1);
+		return tag;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
 		return tag;
 	}
 }

@@ -6,7 +6,7 @@ import dev.nezo.burmaldaholic.core.mode.CasinoMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,7 +25,7 @@ public final class ModeAdvancements {
 
 	private ModeAdvancements() {}
 
-	public static net.minecraft.resources.Identifier key(String id) {
+	public static net.minecraft.resources.ResourceLocation key(String id) {
 		return Burmaldaholic.id("pvp/" + id);
 	}
 
@@ -39,7 +39,7 @@ public final class ModeAdvancements {
 			return false;
 		}
 		CasinoAdvancements.grant(online, "root");
-		AdvancementHolder holder = server.getAdvancements().get(key(id));
+		Advancement holder = server.getAdvancements().getAdvancement(key(id));
 		if (holder == null) {
 			return false;
 		}

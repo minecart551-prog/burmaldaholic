@@ -35,8 +35,9 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Wheel of Fortune machine (GAME_DESIGN.md §11.2, UI.md §9). Single bet 1…tier max × {@code extras.wheel.maxBetFraction};
@@ -111,8 +112,8 @@ public class WheelBlockEntity extends CasinoTableBlockEntity {
 		}
 		Wheel wheel = wheel();
 		long max = maxFor(player);
-		String kind = args.getStringOr("stake", "chips");
-		long amount = args.getLongOr("amount", 0);
+		String kind = Tags.stringOr(args, "stake", "chips");
+		long amount = Tags.longOr(args, "amount", 0);
 		Stake pawn = null;
 		long value;
 		long token = kind.equals("chips") || kind.equals("token") ? tokenOffer(player) : 0;
@@ -174,7 +175,7 @@ public class WheelBlockEntity extends CasinoTableBlockEntity {
 		Component segment = Component.translatable(Wheel.segmentKey(spin.code()));
 		pending.add(new Pending(player.getUUID(), start + SPIN_TICKS, Component.translatable("gui.burmaldaholic.extras.wheel.result", segment, ExtrasGames.resultLine(net)),
 			spin.creeper(), value, ret, pawn == null));
-		lastName = dev.nezo.burmaldaholic.games.extras.present.MachinePub.wheel(player.getGameProfile().name()).name();
+		lastName = dev.nezo.burmaldaholic.games.extras.present.MachinePub.wheel(player.getGameProfile().getName()).name();
 		publish(new WheelSync(seq, start, spin.index(), sync == null ? -1 : sync.index(), sync == null ? -1 : sync.seq(), SPIN_TICKS,
 			String.join("", wheel.segments())));
 		syncViewers();
@@ -201,7 +202,7 @@ public class WheelBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		if (sync != null) {
 			t.putIntArray(SYNC_KEY, sync.encode());
@@ -216,11 +217,12 @@ public class WheelBlockEntity extends CasinoTableBlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		if (level != null && level.isClientSide()) {
-			sync = input.getIntArray(SYNC_KEY).map(WheelBlockEntity::decode).orElse(sync);
-			lastName = input.getStringOr(NAME_KEY, lastName);
+			sync = input.optIntArray(SYNC_KEY).map(WheelBlockEntity::decode).orElse(sync);
+			lastName = Tags.stringOr(input, NAME_KEY, lastName);
 		}
 	}
 
@@ -282,7 +284,7 @@ public class WheelBlockEntity extends CasinoTableBlockEntity {
 	@Override
 	public CompoundTag writeClientState(ServerPlayer viewer) {
 		CompoundTag tag = baseState(viewer);
-		tag.putLong("max", Math.min(tag.getLongOr("max", 1), maxFor(viewer)));
+		tag.putLong("max", Math.min(Tags.longOr(tag, "max", 1), maxFor(viewer)));
 		// T-SYW D1: this viewer's busy gate end (syncedState stamps the game_time it was written at), so the screen never
 		// enables a press the server would refuse
 		long busy = busyUntil.getOrDefault(viewer.getUUID(), 0L);

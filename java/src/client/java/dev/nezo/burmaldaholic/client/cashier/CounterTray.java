@@ -13,12 +13,13 @@ import dev.nezo.burmaldaholic.core.ui.ChipColumns;
 import dev.nezo.burmaldaholic.core.ui.CountingTray;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * The counting tray of the Exchange tab (extras.md §8.3, lane J-L2; carried over from the v0.1 cashier screen): every
@@ -31,8 +32,8 @@ import org.jspecify.annotations.Nullable;
  */
 final class CounterTray {
 	private static final int N = ChipColumns.DENOMS.length;
-	private static final Identifier[] CHIP = new Identifier[N];
-	private static final Identifier[] CHIP_SIDE = new Identifier[N];
+	private static final ResourceLocation[] CHIP = new ResourceLocation[N];
+	private static final ResourceLocation[] CHIP_SIDE = new ResourceLocation[N];
 	private static final String[] DENOM_LABEL = new String[N];
 	private static final Component IDLE = Component.translatable("gui.burmaldaholic.cashier.tray");
 	private static final Component COUNTING = Component.translatable("gui.burmaldaholic.cashier.counting");
@@ -64,17 +65,17 @@ final class CounterTray {
 	/** Feeds the cashier state; starts a replay when the move sequence changed. */
 	void accept(CompoundTag state) {
 		if (!state.contains("balance")) return; // placeholder before the first server state
-		CompoundTag move = state.getCompoundOrEmpty("tray");
-		int s = move.getIntOr("seq", 0);
+		CompoundTag move = Tags.compoundOrEmpty(state, "tray");
+		int s = Tags.intOr(move, "seq", 0);
 		if (seq != Integer.MIN_VALUE && s != seq && s != 0) start(move);
 		seq = s;
 	}
 
 	private void start(CompoundTag move) {
 		long[] counts = new long[N];
-		for (int i = 0; i < N; i++) counts[i] = Math.max(0, move.getLongOr(Integer.toString(ChipColumns.DENOMS[i]), 0));
-		String kind = move.getStringOr("kind", "deposit");
-		long amount = Math.max(0, move.getLongOr("amount", 0));
+		for (int i = 0; i < N; i++) counts[i] = Math.max(0, Tags.longOr(move, Integer.toString(ChipColumns.DENOMS[i]), 0));
+		String kind = Tags.stringOr(move, "kind", "deposit");
+		long amount = Math.max(0, Tags.longOr(move, "amount", 0));
 		tray = new CountingTray(counts);
 		startedAt = Util.getMillis();
 		soundsPlayed = 0;

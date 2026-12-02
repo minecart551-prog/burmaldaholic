@@ -46,7 +46,7 @@ class BetCapTest {
 		BetCap c = BetCap.infer(500, 25, 0, 0, 0, 500, 1, 2000);
 		CompoundTag t = new CompoundTag();
 		c.write(t);
-		assertEquals("vip", t.getStringOr("cap_source", ""));
+		assertEquals("vip", dev.nezo.burmaldaholic.core.nbt.Tags.stringOr(t, "cap_source", ""));
 		assertEquals(c, BetCap.read(t));
 		assertEquals(BetCap.NONE, BetCap.read(new CompoundTag()));
 	}

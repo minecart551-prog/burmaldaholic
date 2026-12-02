@@ -1,7 +1,6 @@
 package dev.nezo.burmaldaholic.core.table;
 
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.minecraft.core.BlockPos;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -15,14 +14,14 @@ public final class TableType<BE extends CasinoTableBlockEntity> {
 	private CasinoTableBlock block;
 	private Item item;
 	private BlockEntityType<BE> blockEntityType;
-	private ExtendedMenuType<CasinoTableMenu, BlockPos> menuType;
+	private ExtendedScreenHandlerType<CasinoTableMenu> menuType;
 
 	TableType(String name, String moduleId) {
 		this.name = name;
 		this.moduleId = moduleId;
 	}
 
-	void bind(CasinoTableBlock block, Item item, BlockEntityType<BE> beType, ExtendedMenuType<CasinoTableMenu, BlockPos> menuType) {
+	void bind(CasinoTableBlock block, Item item, BlockEntityType<BE> beType, ExtendedScreenHandlerType<CasinoTableMenu> menuType) {
 		this.block = block;
 		this.item = item;
 		this.blockEntityType = beType;
@@ -51,7 +50,7 @@ public final class TableType<BE extends CasinoTableBlockEntity> {
 		return blockEntityType;
 	}
 
-	public ExtendedMenuType<CasinoTableMenu, BlockPos> menuType() {
+	public ExtendedScreenHandlerType<CasinoTableMenu> menuType() {
 		return menuType;
 	}
 }

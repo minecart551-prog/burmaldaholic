@@ -55,10 +55,6 @@ public final class BlackjackBoardRenderer extends CardTableRenderer<BlackjackTab
 		return new State();
 	}
 
-	@Override
-	public boolean shouldRenderOffScreen() {
-		return true; // the felt and the board overhang the block
-	}
 
 	@Override
 	protected int theme(BlackjackTableBlockEntity be) {

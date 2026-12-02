@@ -12,12 +12,13 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import dev.nezo.burmaldaholic.core.util.Modifiers;
 
 /**
  * Temporary max-health penalties from lost heart wagers (§4.3.3). Stored as a persistent player
@@ -42,7 +43,7 @@ public final class HeartPenalties {
 			return expiresAt + Math.max(0, dormantNow - dormantBase);
 		}
 
-		Identifier modifierId() {
+		ResourceLocation modifierId() {
 			return Burmaldaholic.id("heart_wager_" + n);
 		}
 	}
@@ -52,11 +53,12 @@ public final class HeartPenalties {
 	private HeartPenalties() {}
 
 	public static void register() {
-		type = AttachmentRegistry.create(Burmaldaholic.id("heart_wager"), builder -> builder
+		type = AttachmentRegistry.<List<Penalty>>builder()
 			.persistent(Penalty.CODEC.listOf())
 			.copyOnDeath()
-			.initializer(List::of));
-		ServerPlayerEvents.JOIN.register(HeartPenalties::refresh);
+			.initializer(List::of)
+			.buildAndRegister(Burmaldaholic.id("heart_wager"));
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> HeartPenalties.refresh(handler.player));
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> refresh(newPlayer));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (!CasinoMode.isEnabled(server)) {
@@ -94,7 +96,7 @@ public final class HeartPenalties {
 		AttributeInstance attr = player.getAttribute(Attributes.MAX_HEALTH);
 		for (Penalty p : active(player)) {
 			if (attr != null) {
-				attr.removeModifier(p.modifierId());
+				attr.removeModifier(Modifiers.id(p.modifierId()));
 			}
 		}
 		player.setAttached(type, List.of());
@@ -113,7 +115,7 @@ public final class HeartPenalties {
 		MinecraftServer server = player.level().getServer();
 		if (!CasinoMode.isEnabled(server)) {
 			for (Penalty p : list) {
-				attr.removeModifier(p.modifierId());
+				attr.removeModifier(Modifiers.id(p.modifierId()));
 			}
 			return;
 		}
@@ -123,12 +125,12 @@ public final class HeartPenalties {
 		boolean expired = false;
 		for (Penalty p : list) {
 			if (p.effectiveExpiry(dormant) <= now) {
-				attr.removeModifier(p.modifierId());
+				attr.removeModifier(Modifiers.id(p.modifierId()));
 				expired = true;
 			} else {
 				keep.add(p);
-				if (attr.getModifier(p.modifierId()) == null) {
-					attr.addTransientModifier(new AttributeModifier(p.modifierId(), -2.0 * p.hearts(), AttributeModifier.Operation.ADD_VALUE));
+				if (attr.getModifier(Modifiers.id(p.modifierId())) == null) {
+					attr.addTransientModifier(new AttributeModifier(Modifiers.id(p.modifierId()), p.modifierId().toString(), -2.0 * p.hearts(), AttributeModifier.Operation.ADDITION));
 				}
 			}
 		}

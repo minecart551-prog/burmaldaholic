@@ -59,8 +59,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Server-authoritative blackjack table (GAME_DESIGN §6). The rules live in {@link BlackjackRound}
@@ -338,9 +339,9 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 			return;
 		}
 		switch (action) {
-			case "bet" -> bet(player, args.getLongOr("amount", 0));
-			case "insurance" -> insurance(player, args.getLongOr("amount", -1));
-			case "even_money" -> evenMoney(player, args.getBooleanOr("take", false));
+			case "bet" -> bet(player, Tags.longOr(args, "amount", 0));
+			case "insurance" -> insurance(player, Tags.longOr(args, "amount", -1));
+			case "even_money" -> evenMoney(player, Tags.booleanOr(args, "take", false));
 			default -> {
 				Action a = Action.byId(action);
 				if (a != null) {
@@ -749,7 +750,7 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 					lastTurnSeat = t.seat().seat;
 					ServerPlayer p = online(t.seat().player);
 					if (p != null) {
-						p.sendOverlayMessage(Component.translatable("gui.burmaldaholic.blackjack.your_turn"));
+						p.displayClientMessage(Component.translatable("gui.burmaldaholic.blackjack.your_turn"), true);
 					}
 				}
 			}
@@ -769,7 +770,7 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 			boolean natural = s.hands.stream().anyMatch(h -> h.outcome == Outcome.BLACKJACK || h.outcome == Outcome.EVEN_MONEY);
 			boolean splits = s.hands.size() > 1;
 			// the free-bet token (if any) belongs to the original hand only (T-EC2 D1): split hands and insurance are chips
-			Hand first = s.hands.isEmpty() ? null : s.hands.getFirst();
+			Hand first = s.hands.isEmpty() ? null : s.hands.get(0);
 			settle(s.player, ret, first == null ? -1 : first.bet, first == null ? -1 : first.ret, r -> r.withTags(natural ? "natural" : "", splits ? "split" : "", s.insurance > 0 ? "insurance" : ""));
 			if (level instanceof ServerLevel sl) {
 				if (natural) {
@@ -873,7 +874,7 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 		}
 		boolean take = false;
 		try {
-			var view = new BlackjackBotPolicy.View.Insurance(offer, List.copyOf(seat.hands.getFirst().cards), round.upCard());
+			var view = new BlackjackBotPolicy.View.Insurance(offer, List.copyOf(seat.hands.get(0).cards), round.upCard());
 			take = BlackjackBotPolicy.INSTANCE.act(bot.profile(), view, null, bots.rng()) instanceof BlackjackBotPolicy.Act.Insure i && i.take();
 		} catch (RuntimeException e) {
 			Burmaldaholic.LOGGER.error("blackjack bot insurance failed", e);
@@ -958,16 +959,17 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 
 	/** The table is broken: the round was played out by core; now every bot leaves (BOTS.md §3.5). */
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-		super.preRemoveSideEffects(pos, state);
+	public void setRemoved() {
+		super.setRemoved();
 		if (level instanceof ServerLevel sl) {
 			bots.endSession(sl);
 		}
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		bots.save(output);
 		if (shoe != null) {
 			// E5: the shoe survives a reload (order + position); saved data only, never in the update tag
@@ -986,14 +988,15 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 	public static final String SHOE_KEY = "burmaldaholic_blackjack_shoe";
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
 		bots.load(input);
 		input.read(SHOE_KEY, CompoundTag.CODEC).ifPresent(t -> {
 			// saved for another table (a copied block entity): a known order must not travel, so this table shuffles anew
-			if (t.getLongOr("table", worldPosition.asLong()) != worldPosition.asLong()) return;
-			Shoe s = Shoe.restore(shoeRng(), t.getIntOr("decks", 0), t.getIntArray("cards").orElse(new int[0]), t.getIntOr("pos", 0),
-				t.getIntOr("round_start", 0), t.getBooleanOr("refilled", false));
+			if (Tags.longOr(t, "table", worldPosition.asLong()) != worldPosition.asLong()) return;
+			Shoe s = Shoe.restore(shoeRng(), Tags.intOr(t, "decks", 0), java.util.Objects.requireNonNullElse(t.getIntArray("cards"), new int[0]), Tags.intOr(t, "pos", 0),
+				Tags.intOr(t, "round_start", 0), Tags.booleanOr(t, "refilled", false));
 			if (s != null) shoe = s;
 		});
 		input.read(PUB_KEY, CompoundTag.CODEC).ifPresent(t -> {
@@ -1081,7 +1084,7 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 		tag.putLong("round_tick", start);
 		tag.putBoolean("busy", busy);
 		if (busy) {
-			CompoundTag timers = tag.getCompoundOrEmpty("timers");
+			CompoundTag timers = Tags.compoundOrEmpty(tag, "timers");
 			for (String t : List.of("turn", "insurance", "bot", "result")) {
 				timers.remove(t);
 			}
@@ -1267,7 +1270,7 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 	public BlackjackPub clientPub() {
 		BlackjackPub p = clientPubDecoded;
 		if (p == null) {
-			p = BlackjackPub.decode(clientPub.getIntArray("d").orElse(new int[0]));
+			p = BlackjackPub.decode(java.util.Objects.requireNonNullElse(clientPub.getIntArray("d"), new int[0]));
 			clientPubDecoded = p;
 		}
 		return p;
@@ -1385,8 +1388,8 @@ public class BlackjackTableBlockEntity extends CasinoTableBlockEntity implements
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
-		CompoundTag t = super.getUpdateTag(registries);
+	public CompoundTag getUpdateTag() {
+		CompoundTag t = super.getUpdateTag();
 		t.put(PUB_KEY, pubTag());
 		return t;
 	}

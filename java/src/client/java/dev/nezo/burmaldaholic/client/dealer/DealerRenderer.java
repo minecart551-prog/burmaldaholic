@@ -1,15 +1,17 @@
 package dev.nezo.burmaldaholic.client.dealer;
 
-import dev.nezo.burmaldaholic.core.anim.cards.DealerGesture;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.nezo.burmaldaholic.client.anim.AnimClock;
 import dev.nezo.burmaldaholic.client.fx.FxSettings;
+import dev.nezo.burmaldaholic.core.anim.cards.DealerGesture;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,56 +20,56 @@ import org.jspecify.annotations.Nullable;
 /**
  * Base renderer of the dealer NPCs (blackjack, baccarat, Ultimate Texas Hold'em; task J-C11): the dealer skin on the
  * {@link DealerModel}, gesturing with the nearest table that is a {@link DealerCueSource} (≤ 3 blocks, the same rule as
- * "open the nearest table") — or with its own synced gesture data when the entity is a {@link GesturingDealer}. The lookup runs at most once per second per dealer; the pose is sampled every frame on
- * the shared clock, so the arm moves on the same tick as the cards. Reduce motion halves the arm amplitude.
+ * "open the nearest table") — or with its own synced gesture data when the entity is a {@link GesturingDealer}. The
+ * lookup runs at most once per second per dealer; the pose is sampled every frame on the shared clock, so the arm moves
+ * on the same tick as the cards. Reduce motion halves the arm amplitude.
  */
-public class DealerRenderer<T extends Mob> extends HumanoidMobRenderer<T, DealerRenderState, DealerModel> {
+public class DealerRenderer<T extends Mob> extends HumanoidMobRenderer<T, DealerModel<T>> {
 	private static final int RADIUS = 3;
 	private static final Map<Mob, Lookup> TABLES = new WeakHashMap<>();
-	private final Identifier texture;
+	private final ResourceLocation texture;
 
 	private static final class Lookup {
 		@Nullable BlockPos table;
 		long checkedAt = Long.MIN_VALUE;
 	}
 
-	public DealerRenderer(EntityRendererProvider.Context context, Identifier texture) {
-		super(context, new DealerModel(context.bakeLayer(ModelLayers.PLAYER)), 0.5f);
+	public DealerRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+		super(context, new DealerModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5f);
 		this.texture = texture;
 	}
 
 	@Override
-	public DealerRenderState createRenderState() {
-		return new DealerRenderState();
-	}
-
-	@Override
-	public Identifier getTextureLocation(DealerRenderState state) {
+	public ResourceLocation getTextureLocation(T entity) {
 		return texture;
 	}
 
 	@Override
-	public void extractRenderState(T entity, DealerRenderState state, float partialTicks) {
-		super.extractRenderState(entity, state, partialTicks);
+	public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffers,
+			int packedLight) {
+		// 1.20.1 samples the pose while rendering: write this frame's arms into the model, then draw it.
+		DealerCueSource.Cue cue = cue(entity, partialTicks);
+		double idle = AnimClock.levelMs(partialTicks) + entity.getId() * 731.0;
+		if (cue == null) {
+			model.setPose(DealerMotion.pose(DealerGesture.NONE, 0, 0, false, idle), false);
+		} else {
+			model.setPose(
+					DealerMotion.pose(cue.gesture(), cue.ageMs(), cue.towardSeat(), FxSettings.reduceMotion(), idle), true);
+		}
+		super.render(entity, entityYaw, partialTicks, poseStack, buffers, packedLight);
+	}
+
+	private static DealerCueSource.@Nullable Cue cue(Mob entity, float partialTicks) {
 		Level level = entity.level();
-		DealerCueSource.Cue cue = null;
 		if (entity instanceof GesturingDealer d && d.dealerGesture() != DealerGesture.NONE) {
 			// synced entity data set by the table on its beats (lane J-L4's blackjack / baccarat dealers)
 			double age = (level.getGameTime() - d.dealerGestureTick() + partialTicks) * 50.0;
-			if (age >= 0 && age < d.dealerGesture().ms) cue = new DealerCueSource.Cue(d.dealerGesture(), age, d.dealerGestureSeat());
+			if (age >= 0 && age < d.dealerGesture().ms) {
+				return new DealerCueSource.Cue(d.dealerGesture(), age, d.dealerGestureSeat());
+			}
 		}
-		if (cue == null) {
-			DealerCueSource source = source(entity, level);
-			cue = source == null ? null : source.dealerCue(level.getGameTime(), partialTicks);
-		}
-		double idle = AnimClock.levelMs(partialTicks) + entity.getId() * 731.0;
-		if (cue == null) {
-			state.gesturing = false;
-			state.pose = DealerMotion.pose(DealerGesture.NONE, 0, 0, false, idle);
-		} else {
-			state.gesturing = true;
-			state.pose = DealerMotion.pose(cue.gesture(), cue.ageMs(), cue.towardSeat(), FxSettings.reduceMotion(), idle);
-		}
+		DealerCueSource source = source(entity, level);
+		return source == null ? null : source.dealerCue(level.getGameTime(), partialTicks);
 	}
 
 	private static @Nullable DealerCueSource source(Mob entity, Level level) {

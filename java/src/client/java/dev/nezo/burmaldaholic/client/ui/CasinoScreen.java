@@ -8,10 +8,10 @@ import dev.nezo.burmaldaholic.core.ui.BalanceTicker;
 import dev.nezo.burmaldaholic.core.ui.NarrationThrottle;
 import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import java.util.function.Consumer;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -171,10 +171,6 @@ public abstract class CasinoScreen extends Screen implements FitScaled {
 		return false;
 	}
 
-	@Override
-	public boolean isInGameUi() {
-		return true;
-	}
 
 	/** Shows {@code message} under the content for 3 s, sliding in from below (reduce motion: in place). */
 	public void showError(Component message) {
@@ -201,8 +197,11 @@ public abstract class CasinoScreen extends Screen implements FitScaled {
 	// ---- drawing ---------------------------------------------------------------------------------------------------
 
 	@Override
-	public final void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		super.extractBackground(g, mouseX, mouseY, a);
+	public final void renderBackground(net.minecraft.client.gui.GuiGraphics gg) {
+		int mouseX = 0, mouseY = 0;
+		float a = dev.nezo.burmaldaholic.client.anim.AnimClock.partialTick();
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		super.renderBackground(gg);
 		extractScene(g, mouseX, mouseY, a);
 	}
 
@@ -229,9 +228,12 @@ public abstract class CasinoScreen extends Screen implements FitScaled {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void render(net.minecraft.client.gui.GuiGraphics gg, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(gg);
+		// 1.20.1 Screen#render never calls renderBackground (26.x called the extract hooks itself): draw it here
+		renderBackground(gg);
 		extractPanel(g, mouseX, mouseY, a);
-		super.extractRenderState(g, mouseX, mouseY, a);
+		super.render(gg, mouseX, mouseY, a);
 		extractOverlay(g, mouseX, mouseY, a);
 		extractError(g);
 	}

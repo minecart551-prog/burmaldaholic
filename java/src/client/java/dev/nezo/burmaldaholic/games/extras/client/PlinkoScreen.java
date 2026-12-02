@@ -29,12 +29,14 @@ import dev.nezo.burmaldaholic.games.extras.present.LocalBets;
 import dev.nezo.burmaldaholic.games.extras.present.MachinePub;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import dev.nezo.burmaldaholic.client.anim.AnimClock;
 import net.minecraft.world.entity.player.Inventory;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
 
 /**
  * Plinko, table UI v2 (REDESIGN.md §7.7, mockup {@code v2_plinko_480.png}; ui-v2.md lane E): the kit's TopBar and Dock
@@ -86,29 +88,29 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	 * server). Gating on the machine-wide minimum let the screen send bets the server refuses on Medium / High.
 	 */
 	private static long minFor(CompoundTag s, Plinko.Risk r) {
-		ListTag tables = s.getListOrEmpty("tables");
+		ListTag tables = Tags.listOrEmpty(s, "tables");
 		for (int i = 0; i < tables.size(); i++) {
-			CompoundTag t = tables.getCompoundOrEmpty(i);
-			if (r.id().equals(t.getStringOr("risk", "")) && t.contains("min")) {
-				return Math.max(1, t.getLongOr("min", 1));
+			CompoundTag t = Tags.compoundOrEmpty(tables, i);
+			if (r.id().equals(Tags.stringOr(t, "risk", "")) && t.contains("min")) {
+				return Math.max(1, Tags.longOr(t, "min", 1));
 			}
 		}
-		return Math.max(1, s.getLongOr("min", 1));
+		return Math.max(1, Tags.longOr(s, "min", 1));
 	}
 
 	/** After a risk change: a bet below the new risk's minimum is raised to it (when the balance allows). */
 	private void topUpToMin() {
 		long min = minFor(state(), risk);
-		if (bet.amount() > 0 && bet.amount() < min) bet.add(min - bet.amount(), state().getLongOr("max", 0), shownBalance());
+		if (bet.amount() > 0 && bet.amount() < min) bet.add(min - bet.amount(), Tags.longOr(state(), "max", 0), shownBalance());
 	}
 
 	@Override
 	protected ExtrasView view(CompoundTag s) {
 		long bal = shownBalance();
-		bet.clamp(s.getLongOr("max", 0), s.getLongOr("balance", 0));
+		bet.clamp(Tags.longOr(s, "max", 0), Tags.longOr(s, "balance", 0));
 		boolean busy = dropping() || serverBusy();
 		double top = top(table(risk));
-		return ExtrasView.chips(bet.view(minFor(s, risk), s.getLongOr("max", 0), bal, busy), busy, null, (long) Math.floor(bet.amount() * top));
+		return ExtrasView.chips(bet.view(minFor(s, risk), Tags.longOr(s, "max", 0), bal, busy), busy, null, (long) Math.floor(bet.amount() * top));
 	}
 
 	@Override
@@ -127,7 +129,7 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 		return new BetPort() {
 			@Override
 			public void add(long denom) {
-				if (bet.add(denom, state().getLongOr("max", 0), shownBalance())) Kit.vanilla("block.stone_button.click_on", 0.4f, 1.4f);
+				if (bet.add(denom, Tags.longOr(state(), "max", 0), shownBalance())) Kit.vanilla("block.stone_button.click_on", 0.4f, 1.4f);
 				local();
 			}
 
@@ -138,7 +140,7 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 
 			@Override
 			public boolean amount(long amount) { // the bet-entry control's OK (lane HR)
-				bet.set(amount, state().getLongOr("max", 0), shownBalance());
+				bet.set(amount, Tags.longOr(state(), "max", 0), shownBalance());
 				local();
 				return true;
 			}
@@ -151,7 +153,7 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 
 			@Override
 			public void tool(String id) {
-				long max = state().getLongOr("max", 0);
+				long max = Tags.longOr(state(), "max", 0);
 				long bal = shownBalance();
 				switch (id) {
 					case BetGates.UNDO -> bet.undo();
@@ -182,11 +184,11 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	// ---- state and the drop -----------------------------------------------------------------------------------------
 
 	private int rowMs() {
-		return Math.max(1, state().getIntOr("step_ticks", 4)) * 50;
+		return Math.max(1, Tags.intOr(state(), "step_ticks", 4)) * 50;
 	}
 
 	private CompoundTag result() {
-		return state().getCompoundOrEmpty("result");
+		return Tags.compoundOrEmpty(state(), "result");
 	}
 
 	/**
@@ -212,14 +214,14 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	}
 
 	private void readServerBusy(CompoundTag s) {
-		long until = s.getLongOr("busy_until", -1);
+		long until = Tags.longOr(s, "busy_until", -1);
 		if (until < 0) {
 			serverBusyUntil = -1;
 			serverBusyEndMs = -1;
 			return;
 		}
-		double msPerTick = minecraft != null && minecraft.level != null ? minecraft.level.tickRateManager().millisecondsPerTick() : 50.0;
-		double end = AnimClock.localMs() + (until - s.getLongOr("game_time", until) + 1) * msPerTick;
+		double msPerTick = minecraft != null && minecraft.level != null ? 50.0 : 50.0;
+		double end = AnimClock.localMs() + (until - Tags.longOr(s, "game_time", until) + 1) * msPerTick;
 		serverBusyEndMs = until == serverBusyUntil ? Math.min(serverBusyEndMs, end) : end;
 		serverBusyUntil = until;
 	}
@@ -229,12 +231,12 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	}
 
 	private double[] table(Plinko.Risk r) {
-		ListTag tables = state().getListOrEmpty("tables");
+		ListTag tables = Tags.listOrEmpty(state(), "tables");
 		for (int i = 0; i < tables.size(); i++) {
-			CompoundTag t = tables.getCompoundOrEmpty(i);
-			if (r.id().equals(t.getStringOr("risk", ""))) {
+			CompoundTag t = Tags.compoundOrEmpty(tables, i);
+			if (r.id().equals(Tags.stringOr(t, "risk", ""))) {
 				double[] out = new double[Plinko.BINS];
-				for (int b = 0; b < Plinko.BINS; b++) out[b] = t.getDoubleOr("m" + b, 0);
+				for (int b = 0; b < Plinko.BINS; b++) out[b] = Tags.doubleOr(t, "m" + b, 0);
 				return out;
 			}
 		}
@@ -248,7 +250,7 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	}
 
 	private long shownBalance() {
-		return heldBalance >= 0 ? heldBalance : state().getLongOr("balance", 0);
+		return heldBalance >= 0 ? heldBalance : Tags.longOr(state(), "balance", 0);
 	}
 
 	@Override
@@ -258,14 +260,14 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 
 	@Override
 	protected void onStateChanged(CompoundTag newState) {
-		CompoundTag r = newState.getCompoundOrEmpty("result");
-		int seq = r.getIntOr("seq", -1);
+		CompoundTag r = Tags.compoundOrEmpty(newState, "result");
+		int seq = Tags.intOr(r, "seq", -1);
 		if (!seenState) {
 			if (!newState.isEmpty()) {
 				// the screen (re)opened: the last result at rest, no replay
 				seenState = true;
 				shownSeq = seq;
-				if (bet.amount() <= 0) bet.add(minFor(newState, risk), newState.getLongOr("max", 0), newState.getLongOr("balance", 0));
+				if (bet.amount() <= 0) bet.add(minFor(newState, risk), Tags.longOr(newState, "max", 0), Tags.longOr(newState, "balance", 0));
 			}
 		} else {
 			if (seq < 0) shownSeq = -1;
@@ -278,7 +280,7 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 				landedAt = -1;
 				skipAt = -1;
 				lastRowSound = -1;
-				heldBalance = newState.getLongOr("balance", 0) - r.getLongOr("net", 0);
+				heldBalance = Tags.longOr(newState, "balance", 0) - Tags.longOr(r, "net", 0);
 				ClientCasinoState.holdBalanceDelta((int) (durationMs() + 300));
 				Kit.vanilla("block.wooden_button.click_on", 0.4f, 1f);
 			}
@@ -293,10 +295,10 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	 */
 	public double[] poseProbe() {
 		CompoundTag r = result();
-		int path = r.getIntOr("path", 0);
+		int path = Tags.intOr(r, "path", 0);
 		double ms = dropping() ? dropMs() : -1;
 		PlinkoAnim.Ball b = ms < 0 || Kit.reduceMotion() ? null : PlinkoAnim.sample(path, rowMs(), ms);
-		return new double[] {ms, b == null ? Double.NaN : b.x(), b == null ? Double.NaN : b.y(), landed ? 1 : 0, r.getIntOr("bin", -1), path, rowMs()};
+		return new double[] {ms, b == null ? Double.NaN : b.x(), b == null ? Double.NaN : b.y(), landed ? 1 : 0, Tags.intOr(r, "bin", -1), path, rowMs()};
 	}
 
 	private double durationMs() {
@@ -327,15 +329,15 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 		landed = true;
 		landedAt = AnimClock.localMs();
 		heldBalance = -1;
-		double mult = result().getDoubleOr("mult", 0);
+		double mult = Tags.doubleOr(result(), "mult", 0);
 		last.add(mult);
-		while (last.size() > 4) last.removeFirst();
+		while (last.size() > 4) last.remove(0);
 		FxSounds.play("plinko_bin", 1f, PlinkoAnim.binPitch(mult));
-		long net = result().getLongOr("net", 0);
-		long stake = result().getLongOr("stake", 0);
+		long net = Tags.longOr(result(), "net", 0);
+		long stake = Tags.longOr(result(), "stake", 0);
 		if (stake > 0) chrome.banner.show(net);
 		dev.nezo.burmaldaholic.client.fx.ClientFx.releaseCelebration();
-		if (stake > 0) bet.clamp(state().getLongOr("max", 0), state().getLongOr("balance", 0));
+		if (stake > 0) bet.clamp(Tags.longOr(state(), "max", 0), Tags.longOr(state(), "balance", 0));
 		local();
 	}
 
@@ -345,7 +347,7 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 		serverBusyTick();
 		if (!dropping()) return;
 		double ms = dropMs();
-		int path = result().getIntOr("path", 0);
+		int path = Tags.intOr(result(), "path", 0);
 		if (!Kit.reduceMotion()) {
 			for (int row = lastRowSound + 1; row < PlinkoAnim.ROWS && ms >= PlinkoAnim.contactMs(rowMs(), row); row++) {
 				lastRowSound = row;
@@ -362,9 +364,10 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 	}
 
 	@Override
-	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (event.isSelection() && dropping() && skip()) return true; // Space / Enter / keypad Enter, resolved by the running version
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	// ---- layout -------------------------------------------------------------------------------------------------------
@@ -443,12 +446,12 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 		SceneKit.fill(g, grid.play, "plinko");
 		Box o = scene.object();
 		CompoundTag r = result();
-		boolean have = r.getIntOr("seq", -1) >= 0;
+		boolean have = Tags.intOr(r, "seq", -1) >= 0;
 		boolean anim = dropping();
-		Plinko.Risk shownRisk = have && (anim || landed && landedAt >= 0) ? Plinko.Risk.parse(r.getStringOr("risk", risk.id())) : risk;
+		Plinko.Risk shownRisk = have && (anim || landed && landedAt >= 0) ? Plinko.Risk.parse(Tags.stringOr(r, "risk", risk.id())) : risk;
 		if (shownRisk == null) shownRisk = risk;
 		double[] table = table(shownRisk);
-		int path = r.getIntOr("path", 0);
+		int path = Tags.intOr(r, "path", 0);
 		int rowMs = rowMs();
 		double ms = anim ? dropMs() : -1;
 		boolean rm = Kit.reduceMotion();
@@ -458,8 +461,8 @@ final class PlinkoScreen extends V2TableScreen<ExtrasView> implements dev.nezo.b
 		PlinkoDraw.board(g, 0, 0);
 		PlinkoDraw.pegs(g, 0, 0, anim && !rm && Kit.flashes() ? (row, j) -> PlinkoAnim.pegState(path, rowMs, ms, row, j) : null);
 		PlinkoDraw.chute(g, 0, 0, anim && ms < PlinkoAnim.RELEASE_MS + rowMs);
-		boolean showLanded = have && shownRisk.id().equals(r.getStringOr("risk", "")) && (landed && landedAt >= 0 || !anim && shownSeq >= 0 && dropStart < 0);
-		int lit = showLanded ? r.getIntOr("bin", -1) : -1;
+		boolean showLanded = have && shownRisk.id().equals(Tags.stringOr(r, "risk", "")) && (landed && landedAt >= 0 || !anim && shownSeq >= 0 && dropStart < 0);
+		int lit = showLanded ? Tags.intOr(r, "bin", -1) : -1;
 		double press = 0;
 		double pop = -1;
 		if (landed && landedAt >= 0) {

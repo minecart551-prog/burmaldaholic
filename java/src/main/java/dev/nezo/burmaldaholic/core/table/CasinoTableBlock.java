@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.world.InteractionHand;
 
 /**
  * Generic table block: horizontal {@link #FACING} (faces the placer), server ticker for the block
@@ -75,13 +77,20 @@ public class CasinoTableBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected BlockState rotate(BlockState state, Rotation rotation) {
+	public BlockState rotate(BlockState state, Rotation rotation) {
 		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
 	}
 
 	@Override
-	protected BlockState mirror(BlockState state, Mirror mirror) {
+	public BlockState mirror(BlockState state, Mirror mirror) {
 		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
+	@Override
+	public RenderShape getRenderShape(BlockState state) {
+		// 1.20.1's BaseEntityBlock defaults to ENTITYBLOCK_ANIMATED (model skipped, only the BE
+		// renderer draws). The cabinet body is a normal block model, so render it as a model too.
+		return RenderShape.MODEL;
 	}
 
 	@Override
@@ -98,7 +107,7 @@ public class CasinoTableBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		return openAt(level, pos, player);
 	}
 
@@ -108,7 +117,7 @@ public class CasinoTableBlock extends BaseEntityBlock {
 			return InteractionResult.SUCCESS;
 		}
 		if (!CasinoMode.isEnabled(level)) {
-			player.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.casino_off"));
+			player.displayClientMessage(Component.translatable("gui.burmaldaholic.error.casino_off"), true);
 			return InteractionResult.CONSUME;
 		}
 		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof CasinoTableBlockEntity table) {

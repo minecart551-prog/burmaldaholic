@@ -9,11 +9,12 @@ import dev.nezo.burmaldaholic.games.extras.client.pvp.coin.TauntScreen;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Wheel Party panel at a Wheel of Fortune (PVP.md §6.5; task J-M2). Three faces, from the server's panel state:
@@ -45,8 +46,8 @@ public final class WheelPartyPanel extends PvpPanel {
 	public WheelPartyPanel(CompoundTag state) {
 		super(Component.translatable("gui.burmaldaholic.pvp.wheel.title"), 280, 180);
 		this.state = state;
-		long min = state.getLongOr("min", 1);
-		this.cap = lastCap > 0 ? lastCap : state.getLongOr("default_cap", min);
+		long min = Tags.longOr(state, "min", 1);
+		this.cap = lastCap > 0 ? lastCap : Tags.longOr(state, "default_cap", min);
 		this.stake = lastStake > 0 ? lastStake : min;
 	}
 
@@ -62,19 +63,19 @@ public final class WheelPartyPanel extends PvpPanel {
 	}
 
 	private CompoundTag party() {
-		return state.getCompoundOrEmpty("party");
+		return Tags.compoundOrEmpty(state, "party");
 	}
 
 	private boolean hasParty() {
-		return !party().getStringOr("id", "").isEmpty();
+		return !Tags.stringOr(party(), "id", "").isEmpty();
 	}
 
 	private boolean inParty() {
-		return party().getIntOr("you", -1) >= 0;
+		return Tags.intOr(party(), "you", -1) >= 0;
 	}
 
 	private boolean betsOpen() {
-		return "LOBBY".equals(party().getStringOr("state", ""));
+		return "LOBBY".equals(Tags.stringOr(party(), "state", ""));
 	}
 
 	private void send(String action, CompoundTag args) {
@@ -86,39 +87,39 @@ public final class WheelPartyPanel extends PvpPanel {
 		out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.rules").withStyle(ChatFormatting.GRAY));
 		if (hasParty()) {
 			CompoundTag p = party();
-			out.add(Component.translatable("gui.burmaldaholic.pvp.lobby.pot", Texts.chips(p.getLongOr("pot", 0))).append(" · ")
-				.append(Component.translatable("gui.burmaldaholic.pvp.lobby.rake", CoinDuelSetupScreen.percent(state.getIntOr("rake_bp", 300)))));
-			out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.cap").append(": ").append(Texts.chips(p.getLongOr("cap", 0))));
+			out.add(Component.translatable("gui.burmaldaholic.pvp.lobby.pot", Texts.chips(Tags.longOr(p, "pot", 0))).append(" · ")
+				.append(Component.translatable("gui.burmaldaholic.pvp.lobby.rake", CoinDuelSetupScreen.percent(Tags.intOr(state, "rake_bp", 300)))));
+			out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.cap").append(": ").append(Texts.chips(Tags.longOr(p, "cap", 0))));
 			if (inParty()) {
-				out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.chance", WheelArt.share(p.getLongOr("your_stake", 0), p.getLongOr("pot", 0)))
+				out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.chance", WheelArt.share(Tags.longOr(p, "your_stake", 0), Tags.longOr(p, "pot", 0)))
 					.withStyle(ChatFormatting.GOLD));
 			}
 		}
-		out.add(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(state.getLongOr("balance", 0))).withStyle(ChatFormatting.GRAY));
+		out.add(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(Tags.longOr(state, "balance", 0))).withStyle(ChatFormatting.GRAY));
 		return out;
 	}
 
 	private List<Component> legend() {
 		List<Component> out = new ArrayList<>();
 		CompoundTag p = party();
-		ListTag slices = p.getListOrEmpty("slices");
-		long pot = Math.max(1, p.getLongOr("pot", 1));
+		ListTag slices = Tags.listOrEmpty(p, "slices");
+		long pot = Math.max(1, Tags.longOr(p, "pot", 1));
 		for (int i = 0; i < slices.size(); i++) {
-			CompoundTag s = slices.getCompoundOrEmpty(i);
-			Component name = WheelPartyScreen.name(s.getStringOr("name", "?"), s.getBooleanOr("bot", false), s.getStringOr("level", ""));
-			if (s.getBooleanOr("host", false)) {
+			CompoundTag s = Tags.compoundOrEmpty(slices, i);
+			Component name = WheelPartyScreen.name(Tags.stringOr(s, "name", "?"), Tags.booleanOr(s, "bot", false), Tags.stringOr(s, "level", ""));
+			if (Tags.booleanOr(s, "host", false)) {
 				name = Component.translatable("gui.burmaldaholic.pvp.lobby.host", name);
 			}
-			out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.slice", name, Texts.chips(s.getLongOr("stake", 0)), WheelArt.share(s.getLongOr("stake", 0), pot)));
+			out.add(Component.translatable("gui.burmaldaholic.pvp.wheel.slice", name, Texts.chips(Tags.longOr(s, "stake", 0)), WheelArt.share(Tags.longOr(s, "stake", 0), pot)));
 		}
 		return out;
 	}
 
 	private long[] stakes() {
-		ListTag slices = party().getListOrEmpty("slices");
+		ListTag slices = Tags.listOrEmpty(party(), "slices");
 		long[] out = new long[slices.size()];
 		for (int i = 0; i < out.length; i++) {
-			out[i] = slices.getCompoundOrEmpty(i).getLongOr("stake", 0);
+			out[i] = Tags.longOr(Tags.compoundOrEmpty(slices, i), "stake", 0);
 		}
 		return out;
 	}
@@ -157,7 +158,7 @@ public final class WheelPartyPanel extends PvpPanel {
 			flow.newRow();
 			stakeBox = amountBox(labelled(flow, Component.translatable("gui.burmaldaholic.pvp.wheel.your_stake")), flow.y(), 80, stake);
 			flow.newRow();
-			if (state.getBooleanOr("bots", false)) {
+			if (Tags.booleanOr(state, "bots", false)) {
 				flow.button(Component.translatable("gui.burmaldaholic.pvp.bots.seats").append(": ").append(Component.translatable(POLICIES[policy].translationKey())), 80, b -> {
 					keepTyped();
 					policy = (policy + 1) % POLICIES.length;
@@ -171,7 +172,7 @@ public final class WheelPartyPanel extends PvpPanel {
 						lastStyle = style;
 						rebuild();
 					});
-					int max = Math.max(2, Math.min(state.getIntOr("max_players", 8), state.getIntOr("max_bots", 3) + 1));
+					int max = Math.max(2, Math.min(Tags.intOr(state, "max_players", 8), Tags.intOr(state, "max_bots", 3) + 1));
 					size = Math.max(2, Math.min(max, size));
 					flow.button(Component.translatable("gui.burmaldaholic.pvp.bots.table_size_value", Texts.number(size)), 60, b -> {
 						keepTyped();
@@ -196,8 +197,8 @@ public final class WheelPartyPanel extends PvpPanel {
 			});
 		} else if (betsOpen() && !inParty()) {
 			stakeBox = amountBox(flow.reserve(80), flow.y(), 80, stake);
-			int players = p.getListOrEmpty("slices").size();
-			flow.button(Component.translatable("gui.burmaldaholic.pvp.wheel.join", Texts.number(players), Texts.number(state.getIntOr("max_players", 8)))
+			int players = Tags.listOrEmpty(p, "slices").size();
+			flow.button(Component.translatable("gui.burmaldaholic.pvp.wheel.join", Texts.number(players), Texts.number(Tags.intOr(state, "max_players", 8)))
 				.withStyle(ChatFormatting.BOLD), 80, b -> {
 					keepTyped();
 					lastStake = stake;
@@ -206,7 +207,7 @@ public final class WheelPartyPanel extends PvpPanel {
 					send("join", a);
 				});
 		} else if (betsOpen()) {
-			stakeBox = amountBox(flow.reserve(80), flow.y(), 80, Math.max(state.getLongOr("min", 1), stake));
+			stakeBox = amountBox(flow.reserve(80), flow.y(), 80, Math.max(Tags.longOr(state, "min", 1), stake));
 			flow.button(Component.translatable("gui.burmaldaholic.pvp.wheel.add"), 80, b -> {
 				keepTyped();
 				CompoundTag a = new CompoundTag();
@@ -214,7 +215,7 @@ public final class WheelPartyPanel extends PvpPanel {
 				send("top_up", a);
 			});
 			flow.newRow();
-			if (p.getBooleanOr("is_host", false) && p.getListOrEmpty("slices").size() >= 2) {
+			if (Tags.booleanOr(p, "is_host", false) && Tags.listOrEmpty(p, "slices").size() >= 2) {
 				flow.button(Component.translatable("gui.burmaldaholic.pvp.wheel.spin_now").withStyle(ChatFormatting.GOLD), 80, b -> send("spin", new CompoundTag()));
 			}
 			flow.button(Component.translatable("gui.burmaldaholic.pvp.lobby.leave"), 60, b -> send("leave", new CompoundTag()));
@@ -222,7 +223,7 @@ public final class WheelPartyPanel extends PvpPanel {
 		if (inParty()) {
 			flow.button(Component.translatable("gui.burmaldaholic.pvp.taunt.button"), 50, b -> {
 				if (minecraft != null) {
-					minecraft.gui.setScreen(new TauntScreen(this, line -> {
+					minecraft.setScreen(new TauntScreen(this, line -> {
 						CompoundTag a = new CompoundTag();
 						a.putInt("line", line);
 						send("taunt", a);
@@ -251,7 +252,7 @@ public final class WheelPartyPanel extends PvpPanel {
 		List<Component> legend = legend();
 		for (int i = 0; i < legend.size(); i++) {
 			g.fill(x0, y + 1, x0 + 7, y + 8, WheelArt.color(i));
-			y = wrap(g, legend.get(i), x0 + 10, y, w - 10, i == party().getIntOr("you", -1) ? GOLD : TEXT) + 1;
+			y = wrap(g, legend.get(i), x0 + 10, y, w - 10, i == Tags.intOr(party(), "you", -1) ? GOLD : TEXT) + 1;
 		}
 	}
 

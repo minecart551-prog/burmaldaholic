@@ -12,11 +12,9 @@ import dev.nezo.burmaldaholic.games.roulette.client.RouletteClientModule;
 import dev.nezo.burmaldaholic.games.slots.client.SlotsClientModule;
 import dev.nezo.burmaldaholic.games.uth.client.UthClientModule;
 import dev.nezo.burmaldaholic.lastchance.client.LastChanceClientModule;
-import dev.nezo.burmaldaholic.loan.client.LoanClientModule;
 import dev.nezo.burmaldaholic.multiplayer.client.MultiplayerClientModule;
 import dev.nezo.burmaldaholic.pvp.client.PvpClientModule;
 import dev.nezo.burmaldaholic.vip.client.VipClientModule;
-import dev.nezo.burmaldaholic.worldgen.client.WorldgenClientModule;
 import java.util.List;
 
 /** Client counterpart of {@code ModuleList}. Pre-populated; nobody needs to edit it. */
@@ -32,17 +30,14 @@ public final class ClientModuleList {
 			new RouletteClientModule(),
 			new CrapsClientModule(),
 			new ExtrasClientModule(),
-			new LoanClientModule(),
 			new ChaosClientModule(),
 			new LastChanceClientModule(),
-			new WorldgenClientModule(),
 			new VipClientModule(),
 			new MultiplayerClientModule(),
 			new BaccaratClientModule(),
 			new UthClientModule(),
 			new PvpClientModule(),
-			new BotsClientModule(),
-			new dev.nezo.burmaldaholic.client.comps.CompsClient()
+			new BotsClientModule()
 		);
 	}
 }

@@ -1,5 +1,6 @@
 package dev.nezo.burmaldaholic.pvp;
 
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import dev.nezo.burmaldaholic.Burmaldaholic;
@@ -33,14 +34,13 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -164,7 +164,7 @@ public final class PvpUi {
 	}
 
 	private static boolean canSend(ServerPlayer p) {
-		return PvpSyncPayload.TYPE != null && !p.hasDisconnected() && ServerPlayNetworking.canSend(p, PvpSyncPayload.TYPE);
+		return PvpSyncPayload.TYPE != null && !p.hasDisconnected() && dev.nezo.burmaldaholic.core.network.Net.canSend(p, PvpSyncPayload.TYPE);
 	}
 
 	/**
@@ -194,7 +194,7 @@ public final class PvpUi {
 			OPENED.computeIfAbsent(p.getUUID(), k -> ConcurrentHashMap.newKeySet()).add(viewKey(m));
 		}
 		if (canSend(p)) {
-			ServerPlayNetworking.send(p, new PvpSyncPayload(kind, open, view.toString()));
+			dev.nezo.burmaldaholic.core.network.Net.send(p, new PvpSyncPayload(kind, open, view.toString()));
 		}
 	}
 
@@ -219,7 +219,7 @@ public final class PvpUi {
 		if (sent != null && sent.id().equals(matchId)) {
 			SENT.remove(id);
 			if (canSend(p)) {
-				ServerPlayNetworking.send(p, new PvpSyncPayload("clear", false, "{}"));
+				dev.nezo.burmaldaholic.core.network.Net.send(p, new PvpSyncPayload("clear", false, "{}"));
 			}
 		}
 	}
@@ -233,20 +233,20 @@ public final class PvpUi {
 	public static void clear(ServerPlayer p) {
 		SENT.remove(p.getUUID());
 		if (canSend(p)) {
-			ServerPlayNetworking.send(p, new PvpSyncPayload("clear", false, "{}"));
+			dev.nezo.burmaldaholic.core.network.Net.send(p, new PvpSyncPayload("clear", false, "{}"));
 		}
 	}
 
 	/** Red line in the open PvP screen + action bar. */
 	public static void error(ServerPlayer p, Component error) {
-		p.sendOverlayMessage(error.copy().withStyle(ChatFormatting.RED));
+		p.displayClientMessage(error.copy().withStyle(ChatFormatting.RED), true);
 		if (!canSend(p)) {
 			return;
 		}
 		JsonObject o = new JsonObject();
-		ComponentSerialization.CODEC.encodeStart(p.level().registryAccess().createSerializationContext(JsonOps.INSTANCE), error).result()
+		Components.CODEC.encodeStart(net.minecraft.resources.RegistryOps.create(JsonOps.INSTANCE, p.level().registryAccess()), error).result()
 			.ifPresent(j -> o.add("error", j));
-		ServerPlayNetworking.send(p, new PvpSyncPayload("error", false, o.toString()));
+		dev.nezo.burmaldaholic.core.network.Net.send(p, new PvpSyncPayload("error", false, o.toString()));
 	}
 
 	// ---- titles, sounds, particles -----------------------------------------------------------
@@ -261,22 +261,22 @@ public final class PvpUi {
 
 	/** Plays a sound event id (vanilla or {@code burmaldaholic:…}) to one player at their position. */
 	static void sound(ServerPlayer p, String soundId, float volume, float pitch) {
-		Identifier id = Identifier.tryParse(soundId);
+		ResourceLocation id = ResourceLocation.tryParse(soundId);
 		if (id == null) {
 			return;
 		}
-		Holder<SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.get(id).<Holder<SoundEvent>>map(h -> h)
-			.orElseGet(() -> Holder.direct(SoundEvent.createVariableRangeEvent(id)));
+		SoundEvent event = BuiltInRegistries.SOUND_EVENT.get(id);
+		Holder<SoundEvent> holder = Holder.direct(event != null ? event : SoundEvent.createVariableRangeEvent(id));
 		p.connection.send(new ClientboundSoundPacket(holder, SoundSource.PLAYERS, p.getX(), p.getY(), p.getZ(), volume, pitch,
 			p.level().getRandom().nextLong()));
 	}
 
 	static void particles(ServerLevel level, String particleId, double x, double y, double z, int count) {
-		Identifier id = Identifier.tryParse(particleId);
+		ResourceLocation id = ResourceLocation.tryParse(particleId);
 		if (id == null) {
 			return;
 		}
-		ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(id);
+		ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(id);
 		if (type instanceof SimpleParticleType simple) {
 			level.sendParticles(simple, x, y, z, count, 0.5, 0.6, 0.5, 0.1);
 		}
@@ -345,7 +345,7 @@ public final class PvpUi {
 	static @Nullable Participant challenger(PvpMatch m) {
 		int host = PvpMatchView.hostIndex(m);
 		Participant p = PvpMatchView.participant(m, host);
-		return p != null ? p : m.participants().isEmpty() ? null : m.participants().getFirst();
+		return p != null ? p : m.participants().isEmpty() ? null : m.participants().get(0);
 	}
 
 	/** The side the TARGET plays in a Coin Flip Duel invite (params {@code heads} = the challenger's side), else null. */
@@ -388,15 +388,15 @@ public final class PvpUi {
 		line.append(Texts.raw(" ")).append(button("gui.burmaldaholic.pvp.invite.accept_button", "accept", m.id, ChatFormatting.GREEN));
 		line.append(Texts.raw(" ")).append(button("gui.burmaldaholic.pvp.invite.decline_button", "decline", m.id, ChatFormatting.RED));
 		target.sendSystemMessage(line);
-		target.sendOverlayMessage(Component.translatable("msg.burmaldaholic.pvp.invite.received", name, game, Texts.chips(from.stake())));
+		target.displayClientMessage(Component.translatable("msg.burmaldaholic.pvp.invite.received", name, game, Texts.chips(from.stake())), true);
 		sound(target, "minecraft:item.goat_horn.sound.0", 0.6f, 1.0f);
 	}
 
 	private static Component button(String key, String verb, String matchId, ChatFormatting color) {
 		String command = "/casino pvp " + verb + " " + matchId;
 		return Component.translatable(key).withStyle(s -> s.withColor(color).withBold(true)
-			.withClickEvent(new ClickEvent.RunCommand(command))
-			.withHoverEvent(new HoverEvent.ShowText(Texts.raw(command))));
+			.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
+			.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Texts.raw(command))));
 	}
 
 	// ---- actions from the screens ------------------------------------------------------------

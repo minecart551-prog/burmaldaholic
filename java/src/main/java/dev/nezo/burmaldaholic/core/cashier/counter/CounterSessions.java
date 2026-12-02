@@ -108,8 +108,8 @@ public final class CounterSessions {
 		Session s = open(player, source);
 		List<String> tabs = new ArrayList<>(tabsFor(source));
 		if (!source.isCashier()) tabs.remove(TAB_EXCHANGE);
-		if (CounterOpenPayload.TYPE != null && ServerPlayNetworking.canSend(player, CounterOpenPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new CounterOpenPayload(source, tabs, s.dim()));
+		if (CounterOpenPayload.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(player, CounterOpenPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new CounterOpenPayload(source, tabs, s.dim()));
 		}
 		return s;
 	}
@@ -162,8 +162,8 @@ public final class CounterSessions {
 
 	/** Sends the result line to the player's counter screen (no-op for mock players without a connection). */
 	public static void result(ServerPlayer player, boolean ok, Component message) {
-		if (CounterResultPayload.TYPE != null && ServerPlayNetworking.canSend(player, CounterResultPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new CounterResultPayload(ok, message));
+		if (CounterResultPayload.TYPE != null && dev.nezo.burmaldaholic.core.network.Net.canSend(player, CounterResultPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new CounterResultPayload(ok, message));
 		}
 	}
 

@@ -32,11 +32,10 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,6 +53,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import dev.nezo.burmaldaholic.core.util.Modifiers;
 
 /**
  * Last Chance (GAME_DESIGN §15), server side.
@@ -72,11 +72,11 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class LastChance {
 	public static final String GAME_ID = LastChanceModule.ID;
-	private static final Identifier LATE_PHASE = Burmaldaholic.id("last_chance_late");
+	private static final ResourceLocation LATE_PHASE = Burmaldaholic.id("last_chance_late");
 	private static final int TOTEM_PARTICLES = 60;
 
 	private static AttachmentType<LastChanceState> stateType;
-	private static Identifier scarId;
+	private static ResourceLocation scarId;
 	private static SoundEvent sound;
 	/** GameTest hook: pretend the world is (not) Hardcore. {@code null} = ask the server. */
 	private static volatile Boolean hardcoreOverride;
@@ -91,17 +91,18 @@ public final class LastChance {
 	}
 
 	static void register(dev.nezo.burmaldaholic.core.module.ModuleContext ctx) {
-		stateType = AttachmentRegistry.create(ctx.id("last_chance_state"), builder -> builder
+		stateType = AttachmentRegistry.<LastChanceState>builder()
 			.persistent(LastChanceState.CODEC)
 			.copyOnDeath()
-			.initializer(() -> LastChanceState.EMPTY));
+			.initializer(() -> LastChanceState.EMPTY)
+			.buildAndRegister(ctx.id("last_chance_state"));
 		scarId = ctx.id("last_chance_scar");
 		sound = ctx.registry().sound("last_chance");
 		CoinFlipPayload.TYPE = ctx.payloads().clientbound("last_chance_flip", CoinFlipPayload.CODEC);
 
 		ServerLivingEntityEvents.ALLOW_DEATH.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(LATE_PHASE, LastChance::allowDeath);
-		ServerPlayerEvents.JOIN.register(LastChance::refreshScar);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> LastChance.refreshScar(handler.player));
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> refreshScar(newPlayer));
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			runLandings(server);
@@ -168,7 +169,7 @@ public final class LastChance {
 			return new Status(null, 0, 0, 0, st.scarHp());
 		}
 		int cd = LastChanceRules.cooldownFor(mode, s);
-		double chance = mode == Mode.HIGH_STAKES ? LastChanceRules.clamp01(s.hardcoreChance()) : LastChanceRules.chanceFor(difficulty(player.level()), s);
+		double chance = mode == Mode.HIGH_STAKES ? LastChanceRules.clamp01(s.hardcoreChance()) : LastChanceRules.chanceFor(difficulty(((ServerLevel) player.level())), s);
 		return new Status(mode, chance, cd, LastChanceRules.cooldownRemaining(now(server), st.used(), st.usedAt(), cd), st.scarHp());
 	}
 
@@ -203,7 +204,7 @@ public final class LastChance {
 				source.is(Stakes.SOUL_WAGER),
 				attackerTypes(source)),
 			new LastChanceRules.PlayerFacts(balance, chipsCarried(player), player.getMaxHealth(), holdsTotem(player), st.used(), st.usedAt()),
-			new LastChanceRules.WorldFacts(CasinoMode.isEnabled(server), hardcore, difficulty(player.level()), now(server)),
+			new LastChanceRules.WorldFacts(CasinoMode.isEnabled(server), hardcore, difficulty(((ServerLevel) player.level())), now(server)),
 			s);
 		if (!d.flips()) {
 			if (d.skip() == SkipReason.NOT_ELIGIBLE) {
@@ -214,8 +215,8 @@ public final class LastChance {
 		boolean heads = roll(player, d);
 		// §15.1: the cooldown starts on either outcome.
 		setState(player, st.flipped(now(server)));
-		if (ServerPlayNetworking.canSend(player, CoinFlipPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new CoinFlipPayload(heads, d.mode() == Mode.HIGH_STAKES));
+		if (dev.nezo.burmaldaholic.core.network.Net.canSend(player, CoinFlipPayload.TYPE)) {
+			dev.nezo.burmaldaholic.core.network.Net.send(player, new CoinFlipPayload(heads, d.mode() == Mode.HIGH_STAKES));
 		}
 		if (heads) {
 			revive(player, d, s);
@@ -261,7 +262,7 @@ public final class LastChance {
 		player.setHealth(LastChanceRules.reviveHealth(player.getMaxHealth()));
 		player.clearFire();
 		player.resetFallDistance();
-		player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 60, 4));
+		player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4));
 		player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
 		// the world agrees with the coin: totem burst + sound when the coin lands on heads (global §4.8, +1 300 ms)
 		scheduleLanding(player, server);
@@ -308,7 +309,7 @@ public final class LastChance {
 			if (player == null || !player.isAlive()) {
 				continue; // presentation only: the revive already happened on the damage event
 			}
-			ServerLevel level = player.level();
+			ServerLevel level = (ServerLevel) player.level();
 			level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0, player.getZ(), TOTEM_PARTICLES, 0.4, 0.8, 0.4, 0.5);
 			var sparkle = dev.nezo.burmaldaholic.core.fx.CoreParticles.get("sparkle");
 			if (sparkle != null) {
@@ -349,7 +350,7 @@ public final class LastChance {
 
 	private static boolean holdsTotem(ServerPlayer player) {
 		for (InteractionHand hand : InteractionHand.values()) {
-			if (player.getItemInHand(hand).get(DataComponents.DEATH_PROTECTION) != null) {
+			if (player.getItemInHand(hand).is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) {
 				return true;
 			}
 		}
@@ -407,15 +408,15 @@ public final class LastChance {
 			return;
 		}
 		int scar = CasinoMode.isEnabled(player) ? state(player).scarHp() : 0;
-		AttributeModifier current = attr.getModifier(scarId);
+		AttributeModifier current = attr.getModifier(Modifiers.id(scarId));
 		if (scar <= 0) {
 			if (current != null) {
-				attr.removeModifier(scarId);
+				attr.removeModifier(Modifiers.id(scarId));
 			}
 			return;
 		}
-		if (current == null || current.amount() != -scar || current.operation() != AttributeModifier.Operation.ADD_VALUE) {
-			attr.addOrReplacePermanentModifier(new AttributeModifier(scarId, -scar, AttributeModifier.Operation.ADD_VALUE));
+		if (current == null || current.getAmount() != -scar || current.getOperation() != AttributeModifier.Operation.ADDITION) {
+			dev.nezo.burmaldaholic.core.util.Modifiers.setPermanent(attr, new AttributeModifier(Modifiers.id(scarId), scarId.toString(), -scar, AttributeModifier.Operation.ADDITION));
 		}
 		if (player.getHealth() > player.getMaxHealth()) {
 			player.setHealth(player.getMaxHealth());

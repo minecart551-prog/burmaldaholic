@@ -159,18 +159,4 @@ class UiKitTest {
 		assertArrayEquals(new int[] {5, 2}, ChipColumns.scaled(new long[] {5, 2}, 12));
 	}
 
-	@Test
-	void loanLook() {
-		assertEquals(LoanLook.Mood.DEFAULT, LoanLook.mood("default"));
-		assertEquals(LoanLook.Mood.NONE, LoanLook.mood("weird"));
-		assertEquals(LoanLook.Mood.ACTIVE, LoanLook.mood(10, false));
-		assertEquals(LoanLook.Mood.NONE, LoanLook.mood(0, true));
-		assertEquals("gui.burmaldaholic.loan.shark.cooldown", LoanLook.Mood.COOLDOWN.key());
-		assertEquals(0.0, LoanLook.debtFill(0, 100), 1e-9);
-		assertEquals(1.0, LoanLook.debtFill(5250, 2500), 1e-9);
-		assertEquals(0.5, LoanLook.debtFill(75, 100), 1e-9);
-		assertEquals(0, LoanLook.overdueDays(0));
-		assertEquals(1, LoanLook.overdueDays(5));
-		assertEquals(2, LoanLook.overdueDays(48_000));
-	}
 }

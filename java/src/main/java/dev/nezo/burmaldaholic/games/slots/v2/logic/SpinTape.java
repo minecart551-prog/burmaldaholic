@@ -2,6 +2,8 @@ package dev.nezo.burmaldaholic.games.slots.v2.logic;
 
 import java.util.Arrays;
 import java.util.List;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /**
  * The drawn "tape" of one spin (SLOTS.md §1.2): every random value of the spin, fixed at CONFIRM, persisted
@@ -44,7 +46,7 @@ public record SpinTape(Machine machine, long bet, boolean bought, int[] stops, F
 
 	/** The jackpot gem's award (the last jackpot), or {@code null}. */
 	public JackpotAward gemAward() {
-		return gem > 0 && !jackpots.isEmpty() ? jackpots.getLast() : null;
+		return gem > 0 && !jackpots.isEmpty() ? Lists.last(jackpots) : null;
 	}
 
 	@Override

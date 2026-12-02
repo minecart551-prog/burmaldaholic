@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.client.ui.v2;
 import dev.nezo.burmaldaholic.client.fx.CasinoPalette;
 import dev.nezo.burmaldaholic.client.ui.CasinoTheme;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The felt of the PlayArea, full bleed (REDESIGN §3.2 "TableFrame"): a tiled felt sprite per theme ({@code core/v2/felt_<θ>})
@@ -36,7 +36,7 @@ public final class V2Felt {
 		};
 	}
 
-	public static Identifier sprite(CasinoTheme t) {
+	public static ResourceLocation sprite(CasinoTheme t) {
 		return V2Sprites.v2("felt_" + (t == CasinoTheme.BASTION || t == CasinoTheme.END ? t.name().toLowerCase(java.util.Locale.ROOT) : "village"));
 	}
 

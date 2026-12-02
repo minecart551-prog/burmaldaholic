@@ -66,7 +66,7 @@ public interface BotTable {
 	default String botTableKey() {
 		if (this instanceof BlockEntity be && be.getLevel() != null) {
 			BlockPos p = be.getBlockPos();
-			return be.getLevel().dimension().identifier() + "@" + p.getX() + "," + p.getY() + "," + p.getZ();
+			return be.getLevel().dimension().location() + "@" + p.getX() + "," + p.getY() + "," + p.getZ();
 		}
 		return getClass().getSimpleName() + "@" + System.identityHashCode(this);
 	}

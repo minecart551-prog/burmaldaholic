@@ -9,10 +9,10 @@ import dev.nezo.burmaldaholic.core.ui.UiLayout;
 import dev.nezo.burmaldaholic.core.ui.v2.Viewport;
 import java.util.List;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.CharacterEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
@@ -131,33 +131,37 @@ public class CounterSceneScreen extends CasinoScreen implements CounterShell.Hos
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		if (shell.click(event.x(), event.y(), event.button(), event.modifiers())) return true;
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		if (event.isEscape()) shell.trackKey(event.key(), true);
 		else if (shell.key(event.key(), event.modifiers())) return true;
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double dx, double dy) {
+	public boolean mouseScrolled(double x, double y, double dy) {
 		if (shell.scroll(x, y, dy)) return true;
-		return super.mouseScrolled(x, y, dx, dy);
+		return super.mouseScrolled(x, y, dy);
 	}
 
 	@Override
-	public boolean keyReleased(KeyEvent event) {
+	public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		shell.trackKey(event.key(), false);
-		return super.keyReleased(event);
+		return super.keyReleased(event.key(), event.scancode(), event.modifiers());
 	}
 
 	@Override
-	public boolean charTyped(CharacterEvent event) {
+	public boolean charTyped(char codePoint, int modifiers) {
+		CharacterEvent event = new CharacterEvent(codePoint);
 		if (shell.charTyped(event.codepoint())) return true;
-		return super.charTyped(event);
+		return super.charTyped((char) event.codepoint(), 0);
 	}
 }

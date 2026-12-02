@@ -1,0 +1,23 @@
+{
+  "parent": "burmaldaholic:item/core/chip_25",
+  "overrides": [
+    {
+      "predicate": {
+        "count": 32
+      },
+      "model": "burmaldaholic:item/core/chip_25_tower"
+    },
+    {
+      "predicate": {
+        "count": 8
+      },
+      "model": "burmaldaholic:item/core/chip_25_stack"
+    },
+    {
+      "predicate": {
+        "count": 2
+      },
+      "model": "burmaldaholic:item/core/chip_25_few"
+    }
+  ]
+}

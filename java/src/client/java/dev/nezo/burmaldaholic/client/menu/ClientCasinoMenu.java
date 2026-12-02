@@ -9,12 +9,13 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Client state of the Casino Menu's server pages ({@code core.menu.CasinoMenu}). The screen itself
@@ -42,7 +43,7 @@ public final class ClientCasinoMenu {
 	private ClientCasinoMenu() {}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(MenuPayload.TYPE, (payload, context) -> accept(payload));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(MenuPayload.TYPE, (payload, context) -> accept(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			tabs = List.of();
 			lines = List.of();
@@ -96,8 +97,8 @@ public final class ClientCasinoMenu {
 	}
 
 	private static void send(String id, String action, long amount) {
-		if (MenuRequestPayload.TYPE != null && ClientPlayNetworking.canSend(MenuRequestPayload.TYPE)) {
-			ClientPlayNetworking.send(new MenuRequestPayload(id, action, amount));
+		if (MenuRequestPayload.TYPE != null && dev.nezo.burmaldaholic.client.net.ClientNet.canSend(MenuRequestPayload.TYPE)) {
+			dev.nezo.burmaldaholic.client.net.ClientNet.send(new MenuRequestPayload(id, action, amount));
 		}
 	}
 
@@ -112,20 +113,20 @@ public final class ClientCasinoMenu {
 		DynamicOps<Tag> ops = ops();
 		CompoundTag d = payload.data();
 		List<Tab> t = new ArrayList<>();
-		d.getListOrEmpty("tabs").forEach(tag -> tag.asCompound().ifPresent(c ->
-			t.add(new Tab(c.getStringOr("id", ""), c.getIntOr("order", 0), component(ops, c.get("label"))))));
+		Tags.listOrEmpty(d, "tabs").forEach(tag -> Tags.asCompound(tag).ifPresent(c ->
+			t.add(new Tab(Tags.stringOr(c, "id", ""), Tags.intOr(c, "order", 0), component(ops, c.get("label"))))));
 		tabs = List.copyOf(t);
-		String p = d.getStringOr("page", "");
+		String p = Tags.stringOr(d, "page", "");
 		if (!p.isEmpty() || payload.open()) {
 			page = p;
 			List<Line> l = new ArrayList<>();
-			d.getListOrEmpty("lines").forEach(tag -> tag.asCompound().ifPresent(c ->
-				l.add(new Line(component(ops, c.get("text")), c.getIntOr("color", 0xFFFFFF)))));
+			Tags.listOrEmpty(d, "lines").forEach(tag -> Tags.asCompound(tag).ifPresent(c ->
+				l.add(new Line(component(ops, c.get("text")), Tags.intOr(c, "color", 0xFFFFFF)))));
 			lines = List.copyOf(l);
 			List<Button> b = new ArrayList<>();
-			d.getListOrEmpty("buttons").forEach(tag -> tag.asCompound().ifPresent(c ->
-				b.add(new Button(c.getStringOr("action", ""), component(ops, c.get("label")), c.getBooleanOr("active", true),
-					c.getBooleanOr("amount", false), c.getLongOr("suggested", 0)))));
+			Tags.listOrEmpty(d, "buttons").forEach(tag -> Tags.asCompound(tag).ifPresent(c ->
+				b.add(new Button(Tags.stringOr(c, "action", ""), component(ops, c.get("label")), Tags.booleanOr(c, "active", true),
+					Tags.booleanOr(c, "amount", false), Tags.longOr(c, "suggested", 0)))));
 			buttons = List.copyOf(b);
 		}
 		error = d.contains("error") ? component(ops, d.get("error")) : null;
@@ -149,13 +150,13 @@ public final class ClientCasinoMenu {
 
 	private static DynamicOps<Tag> ops() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.level != null ? mc.level.registryAccess().createSerializationContext(NbtOps.INSTANCE) : NbtOps.INSTANCE;
+		return mc.level != null ? net.minecraft.resources.RegistryOps.create(NbtOps.INSTANCE, mc.level.registryAccess()) : NbtOps.INSTANCE;
 	}
 
 	private static Component component(DynamicOps<Tag> ops, @Nullable Tag tag) {
 		if (tag == null) {
 			return Component.empty();
 		}
-		return ComponentSerialization.CODEC.parse(ops, tag).result().orElse(Component.empty());
+		return Components.CODEC.parse(ops, tag).result().orElse(Component.empty());
 	}
 }

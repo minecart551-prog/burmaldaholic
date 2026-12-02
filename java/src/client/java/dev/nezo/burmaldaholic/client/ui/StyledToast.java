@@ -5,11 +5,12 @@ import dev.nezo.burmaldaholic.client.fx.FxSounds;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.client.gui.components.toasts.ToastComponent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -27,10 +28,10 @@ public class StyledToast implements Toast {
 		PVP(UiSprites.TOAST_PVP, CasinoPalette.GOLD),
 		LOAN(UiSprites.TOAST_LOAN, CasinoPalette.CHIP_RED_LIGHT);
 
-		final Identifier background;
+		final ResourceLocation background;
 		final int title;
 
-		Style(Identifier background, int title) {
+		Style(ResourceLocation background, int title) {
 			this.background = background;
 			this.title = title;
 		}
@@ -63,7 +64,7 @@ public class StyledToast implements Toast {
 	public static void show(Style style, Component title, @Nullable Component body, UiSprites.@Nullable TabIcon icon) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc == null || mc.gui == null) return;
-		mc.gui.toastManager().addToast(new StyledToast(style, title, body, icon, null, 5000));
+		mc.getToasts().addToast(new StyledToast(style, title, body, icon, null, 5000));
 	}
 
 	/** Fraction (1 → 0) of the depleting bar along the bottom; negative = no bar. PvP challenge toasts override. */
@@ -72,22 +73,18 @@ public class StyledToast implements Toast {
 	}
 
 	@Override
-	public Visibility getWantedVisibility() {
-		return visibility;
-	}
-
-	@Override
-	public void update(ToastManager manager, long visibleMs) {
+	public Visibility render(GuiGraphics graphics, ToastComponent manager, long visibleMs) {
 		visible = visibleMs;
 		if (!sounded) {
 			sounded = true;
 			FxSounds.play("toast", 1f);
 		}
+		draw(GuiGraphicsExtractor.of(graphics), Minecraft.getInstance().font, visibleMs);
 		visibility = visibleMs >= showMs * manager.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
+		return visibility;
 	}
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, Font font, long visibleMs) {
+	private void draw(GuiGraphicsExtractor g, Font font, long visibleMs) {
 		if (!CasinoUi.sprite(g, style.background, 0, 0, W, H)) {
 			g.fill(0, 0, W, H, CasinoPalette.BG_DEEP);
 			g.outline(0, 0, W, H, style == Style.LOAN ? CasinoPalette.CHIP_RED : CasinoPalette.GOLD);

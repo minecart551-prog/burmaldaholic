@@ -9,7 +9,7 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -28,12 +28,12 @@ public final class SlotSounds {
 	/** The event of a slots id (registered by the module when it is, else resolved by id from sounds.json). */
 	public static SoundEvent event(String id) {
 		SoundEvent registered = CasinoSounds.get(id);
-		return registered != null ? registered : SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("burmaldaholic", id));
+		return registered != null ? registered : SoundEvent.createVariableRangeEvent(new ResourceLocation("burmaldaholic", id));
 	}
 
 	private static boolean allowed() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc != null && FxSettings.volume() > 0 && BUDGET.tryFire(net.minecraft.util.Util.getMillis());
+		return mc != null && FxSettings.volume() > 0 && BUDGET.tryFire(net.minecraft.Util.getMillis());
 	}
 
 	public static void play(String id, float pitch, float volume) {
@@ -163,7 +163,7 @@ public final class SlotSounds {
 		private boolean released;
 
 		private Loop(SoundEvent event, float fadePerTick) {
-			super(event, SoundSource.UI, SoundInstance.createUnseededRandom());
+			super(event, SoundSource.MASTER, SoundInstance.createUnseededRandom());
 			this.looping = true;
 			this.delay = 0;
 			this.relative = true;

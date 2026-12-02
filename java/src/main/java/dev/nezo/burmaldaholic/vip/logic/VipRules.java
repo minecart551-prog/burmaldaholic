@@ -117,30 +117,6 @@ public final class VipRules {
 		return base + (tier >= DIAMOND ? 2 : tier >= PLATINUM ? 1 : 0);
 	}
 
-	/** Largest loan principal available at {@code tier}; {@code products} = [principal, days, minTier]. */
-	public static long maxLoanFor(int tier, int[][] products) {
-		long best = 0;
-		if (products == null) {
-			return 0;
-		}
-		for (int[] p : products) {
-			if (p == null || p.length == 0) {
-				continue;
-			}
-			int minTier = p.length > 2 ? p[2] : 0;
-			if (minTier <= tier && p[0] > best) {
-				best = p[0];
-			}
-		}
-		return best;
-	}
-
-	/** Loan principal first unlocked at exactly {@code tier}, or 0. */
-	public static long loanUnlockedAt(int tier, int[][] products) {
-		long at = maxLoanFor(tier, products);
-		return at > 0 && (tier == BRONZE || at > maxLoanFor(tier - 1, products)) ? at : 0;
-	}
-
 	/** How a perk's single argument is rendered. */
 	public enum ArgKind {
 		NONE, CHIPS, PERCENT, COUNT
@@ -149,31 +125,7 @@ public final class VipRules {
 	/** A perk line: translation key + one optional argument ({@code value}; percent in tenths of a percent). */
 	public record Perk(String key, ArgKind kind, long value) {}
 
-	/** @param comps comp-point rate per tier Bronze..Netherite (EC-2), null = no comps line */
-	public record PerkParams(int[][] loanProducts, double contractBonusSilver, double contractBonusGold, int baseSlots, double[] cashback,
-		double[] comps) {
-		public PerkParams(int[][] loanProducts, double contractBonusSilver, double contractBonusGold, int baseSlots, double[] cashback) {
-			this(loanProducts, contractBonusSilver, contractBonusGold, baseSlots, cashback, null);
-		}
-	}
-
-	/** EC-2 default comp-point rates (fraction of theoretical loss), Bronze..Netherite (EC-SPEC §4.1). */
-	public static final double[] DEFAULT_COMP_RATES = {0.10, 0.12, 0.15, 0.18, 0.22, 0.25};
-
-	/** Combined cap of comp rate + cashback rate per tier (EC-SPEC §4.1: ≥ 65 % of the edge always stays). */
-	public static final double COMPS_PLUS_CASHBACK_CAP = dev.nezo.burmaldaholic.core.economy.RebateCaps.MAX_COMP_PLUS_CASHBACK;
-
-	/**
-	 * EC-2: comp-point rate of a tier, clamped so {@code comp + cashback ≤ 0.35}. {@code rates} = Bronze..Netherite.
-	 */
-	public static double compRate(int tier, double[] rates, double[] cashback) {
-		if (rates == null || rates.length == 0) {
-			return 0;
-		}
-		int t = clamp(tier);
-		double r = t < rates.length ? rates[t] : rates[rates.length - 1];
-		return dev.nezo.burmaldaholic.core.economy.RebateCaps.comp(r, cashbackRate(t, cashback));
-	}
+	public record PerkParams(double contractBonusSilver, double contractBonusGold, int baseSlots, double[] cashback) {}
 
 	private static final String P = "gui.burmaldaholic.vip.perk.";
 	private static final String[] COSMETIC = {"", "cosmetic_name", "cosmetic_particles", "cosmetic_title", "cosmetic_card", "cosmetic_aura"};
@@ -198,14 +150,11 @@ public final class VipRules {
 				out.add(new Perk(P + "poker_mid", ArgKind.NONE, 0));
 				out.add(new Perk(P + "store_gold_shelf", ArgKind.NONE, 0)); // EC-SPEC §2: replaces the emerald-rate perk
 			}
-			case PLATINUM -> out.add(new Perk(P + "loan_discount", ArgKind.NONE, 0));
+			case PLATINUM -> {
+			}
 			case DIAMOND -> out.add(new Perk(P + "poker_high", ArgKind.NONE, 0));
 			default -> {
 			}
-		}
-		long loan = loanUnlockedAt(tier, c.loanProducts());
-		if (loan > 0) {
-			out.add(new Perk(P + "loan", ArgKind.CHIPS, loan));
 		}
 		double bonus = contractBonus(tier, c.contractBonusSilver(), c.contractBonusGold());
 		if (bonus > 0 && bonus != contractBonus(tier - 1, c.contractBonusSilver(), c.contractBonusGold())) {
@@ -218,12 +167,6 @@ public final class VipRules {
 		double cb = cashbackRate(tier, c.cashback());
 		if (cb > 0) {
 			out.add(new Perk(P + "cashback", ArgKind.PERCENT, tenthsOfPercent(cb)));
-		}
-		if (c.comps() != null) {
-			double comp = compRate(tier, c.comps(), c.cashback());
-			if (comp > 0 && (tier == BRONZE || comp != compRate(tier - 1, c.comps(), c.cashback()))) {
-				out.add(new Perk(P + "comps", ArgKind.PERCENT, tenthsOfPercent(comp)));
-			}
 		}
 		if (tier >= SILVER && tier <= MAX_TIER) {
 			out.add(new Perk(P + COSMETIC[tier], ArgKind.NONE, 0));

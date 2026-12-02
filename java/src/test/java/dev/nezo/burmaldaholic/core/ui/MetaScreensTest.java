@@ -108,22 +108,4 @@ class MetaScreensTest {
 		assertEquals(800 - 40 - HudPlacement.MARGIN - HudPlacement.BOTTOM_LIFT, HudPlacement.bottom(1156, 120, 40, 1280, 800));
 	}
 
-	// ---- loan ---------------------------------------------------------------------------------------------------------------
-
-	@Test
-	void dueInIsDaysAndHours() {
-		assertArrayEquals(new long[] {2, 5}, LoanLook.dueIn(2 * 24_000 + 5_000 + 999));
-		assertArrayEquals(new long[] {0, 23}, LoanLook.dueIn(23_999));
-		assertArrayEquals(new long[] {1, 0}, LoanLook.dueIn(24_000));
-		assertArrayEquals(new long[] {0, 0}, LoanLook.dueIn(999));
-		assertArrayEquals(new long[] {0, 0}, LoanLook.dueIn(-5_000));
-	}
-
-	@Test
-	void debtMeterFollowsRepaymentsAndFees() {
-		assertEquals(575 / 750.0, LoanLook.debtFill(575, 500), 1e-9);
-		assertTrue(LoanLook.debtFill(300, 500) < LoanLook.debtFill(575, 500), "repaying empties it");
-		assertEquals(1, LoanLook.debtFill(900, 500), 1e-9);
-		assertEquals(0, LoanLook.debtFill(0, 500), 1e-9);
-	}
 }

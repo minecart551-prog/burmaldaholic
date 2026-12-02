@@ -7,7 +7,8 @@ import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Per-player PvP records ({@code <world>/data/burmaldaholic/pvp_records.dat}, PVP.md §3.8): one JSON
@@ -21,7 +22,7 @@ public final class PvpRecordData extends SavedData {
 	private final Map<UUID, String> records = new HashMap<>();
 
 	public static PvpRecordData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return dev.nezo.burmaldaholic.core.nbt.DataStorage.get(server, TYPE);
 	}
 
 	public String json(UUID player) {
@@ -35,11 +36,11 @@ public final class PvpRecordData extends SavedData {
 
 	private static PvpRecordData load(CompoundTag tag) {
 		PvpRecordData d = new PvpRecordData();
-		CompoundTag r = tag.getCompoundOrEmpty("records");
-		for (String k : r.keySet()) {
+		CompoundTag r = Tags.compoundOrEmpty(tag, "records");
+		for (String k : r.getAllKeys()) {
 			try {
 				UUID id = UUID.fromString(k);
-				r.getString(k).ifPresent(json -> d.records.put(id, json));
+				Tags.optString(r, k).ifPresent(json -> d.records.put(id, json));
 			} catch (IllegalArgumentException ignored) {
 				// skip a corrupt key
 			}
@@ -53,6 +54,13 @@ public final class PvpRecordData extends SavedData {
 		records.forEach((k, v) -> r.putString(k.toString(), v));
 		tag.put("records", r);
 		tag.putInt("format", 1);
+		return tag;
+	}
+
+	/** 1.20.1 has no codec-driven save: encode through the codec the data type declares. */
+	@Override
+	public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag) {
+		TYPE.save(this, tag);
 		return tag;
 	}
 }

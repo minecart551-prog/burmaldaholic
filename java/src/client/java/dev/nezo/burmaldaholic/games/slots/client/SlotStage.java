@@ -23,7 +23,7 @@ import dev.nezo.burmaldaholic.games.slots.v2.present.SlotScript;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 
 /**
  * The animated heart of the slot screen (lane J-L9): plays ONE spin's {@link Timeline} over the reel window —

@@ -7,9 +7,9 @@ import dev.nezo.burmaldaholic.client.ui.v2.V2Draw;
 import dev.nezo.burmaldaholic.client.ui.v2.V2Sprites;
 import dev.nezo.burmaldaholic.core.ui.v2.Box;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Shared drawing of the v2 extras and PvP scenes (REDESIGN.md §7.7, mockup {@code v2_plinko_480.png}) on top of the
@@ -23,7 +23,7 @@ public final class SceneKit {
 
 	/** The tiled 64² fill ({@code gui/extras/fill_<name>}) over {@code area}, clipped to it. */
 	public static void fill(GuiGraphicsExtractor g, Box area, String name) {
-		Identifier tex = Kit.sheet("extras/fill_" + name);
+		ResourceLocation tex = Kit.sheet("extras/fill_" + name);
 		g.enableScissor(area.x(), area.y(), area.right(), area.bottom());
 		for (int y = area.y(); y < area.bottom(); y += FILL) {
 			for (int x = area.x(); x < area.right(); x += FILL) {

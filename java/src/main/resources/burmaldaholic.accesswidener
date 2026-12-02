@@ -1,0 +1,6 @@
+accessWidener	v2	named
+
+# Mixin targets that are package-private inner classes; class literals remap reliably,
+# string @Mixin(targets = "...") targets do not survive production remapping.
+accessible	class	net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$GameTab
+accessible	class	net/minecraft/world/level/levelgen/structure/pools/JigsawPlacement$Placer

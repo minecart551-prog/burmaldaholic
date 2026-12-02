@@ -58,7 +58,7 @@ public final class SeatingMath {
 		if (keeper != null && seatedOrder.contains(keeper)) {
 			return keeper;
 		}
-		return seatedOrder.isEmpty() ? null : seatedOrder.getFirst();
+		return seatedOrder.isEmpty() ? null : seatedOrder.get(0);
 	}
 
 	/**

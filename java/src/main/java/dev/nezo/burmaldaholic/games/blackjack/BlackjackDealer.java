@@ -45,10 +45,10 @@ public class BlackjackDealer extends PathfinderMob implements GesturingDealer, d
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder entityData) {
-		super.defineSynchedData(entityData);
-		entityData.define(GESTURE, (byte) 0);
-		entityData.define(GESTURE_TICK, 0);
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(GESTURE, (byte) 0);
+		this.entityData.define(GESTURE_TICK, 0);
 	}
 
 	/** Plays {@code gesture} now (one synced-data change per beat, cards.md §0.8). */
@@ -99,16 +99,16 @@ public class BlackjackDealer extends PathfinderMob implements GesturingDealer, d
 			return InteractionResult.SUCCESS;
 		}
 		if (!CasinoMode.isEnabled(serverLevel)) {
-			serverPlayer.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.casino_off"));
+			serverPlayer.displayClientMessage(Component.translatable("gui.burmaldaholic.error.casino_off"), true);
 			return InteractionResult.CONSUME;
 		}
 		if (!CasinoConfig.blackjack().enabled) {
-			serverPlayer.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.disabled"));
+			serverPlayer.displayClientMessage(Component.translatable("gui.burmaldaholic.error.disabled"), true);
 			return InteractionResult.CONSUME;
 		}
 		BlackjackTableBlockEntity table = nearestTable(serverLevel);
 		if (table == null) {
-			serverPlayer.sendOverlayMessage(Component.translatable("msg.burmaldaholic.blackjack.no_table"));
+			serverPlayer.displayClientMessage(Component.translatable("msg.burmaldaholic.blackjack.no_table"), true);
 			return InteractionResult.CONSUME;
 		}
 		serverPlayer.openMenu(table);
@@ -134,10 +134,11 @@ public class BlackjackDealer extends PathfinderMob implements GesturingDealer, d
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+	public boolean hurt(DamageSource source, float damage) {
+		ServerLevel level = (ServerLevel) this.level();
 		// Only creative players and /kill-style damage remove the dealer.
 		if (source.isCreativePlayer() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurtServer(level, source, damage);
+			return super.hurt(source, damage);
 		}
 		return false;
 	}
@@ -156,7 +157,7 @@ public class BlackjackDealer extends PathfinderMob implements GesturingDealer, d
 	}
 
 	@Override
-	public boolean canBeLeashed() {
+	public boolean canBeLeashed(Player player) {
 		return false;
 	}
 }

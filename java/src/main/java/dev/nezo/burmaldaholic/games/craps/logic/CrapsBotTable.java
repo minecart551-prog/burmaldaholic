@@ -45,13 +45,12 @@ public final class CrapsBotTable {
 	/** Applies a bot's (legalized) actions. */
 	public void apply(UUID owner, List<CrapsBettor.Action> actions) {
 		for (CrapsBettor.Action a : actions) {
-			switch (a) {
-				case CrapsBettor.Action.Flat f -> {
-					if (shadow.placeError(owner, f.kind()) == null && f.amount() > 0) {
-						shadow.addBet(owner, f.kind(), f.amount());
-					}
+			if (a instanceof CrapsBettor.Action.Flat f) {
+				if (shadow.placeError(owner, f.kind()) == null && f.amount() > 0) {
+					shadow.addBet(owner, f.kind(), f.amount());
 				}
-				case CrapsBettor.Action.Odds o -> {
+			} else if (a instanceof CrapsBettor.Action.Odds o) {
+				{
 					Bet b = shadow.bet(o.betId());
 					if (b != null && b.owner().equals(owner) && shadow.oddsError(b, o.amount()) == null) {
 						shadow.addOdds(b.id(), o.amount());

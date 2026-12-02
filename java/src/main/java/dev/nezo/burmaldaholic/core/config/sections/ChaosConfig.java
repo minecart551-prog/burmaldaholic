@@ -10,7 +10,7 @@ import java.util.Map;
 
 /** Config section `chaos` — keys, defaults and ranges from docs/design/CONFIG.md. */
 public final class ChaosConfig implements Validatable {
-	public boolean enabled = true;
+	public boolean enabled = false;
 	@Range(min = 600, max = 240000) public int ambientIntervalTicks = 6000;
 	@Range(min = 0, max = 1) public double ambientChance = 0.08;
 	@Range(min = 0, max = 240000) public int playerCooldownTicks = 3000;

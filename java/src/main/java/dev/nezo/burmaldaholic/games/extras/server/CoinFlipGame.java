@@ -20,6 +20,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * Coin Flip with the Lucky Coin (GAME_DESIGN.md §11.1, UI.md §9): chips or a pawn stake (§4.3), and the
@@ -104,7 +105,7 @@ public final class CoinFlipGame {
 	}
 
 	private static void flip(ServerPlayer player, CompoundTag args) {
-		CoinFlip.Side pick = CoinFlip.Side.parse(args.getStringOr("side", ""));
+		CoinFlip.Side pick = CoinFlip.Side.parse(Tags.stringOr(args, "side", ""));
 		if (pick == null) {
 			ExtrasGames.sendError(player, ExtrasGames.error("invalid_bet_position"));
 			return;
@@ -136,7 +137,7 @@ public final class CoinFlipGame {
 			ExtrasGames.sendError(player, Component.translatable("gui.burmaldaholic.extras.soul.hold"));
 			return;
 		}
-		CoinFlip.Side pick = CoinFlip.Side.parse(args.getStringOr("side", ""));
+		CoinFlip.Side pick = CoinFlip.Side.parse(Tags.stringOr(args, "side", ""));
 		if (pick == null) {
 			ExtrasGames.sendError(player, ExtrasGames.error("invalid_bet_position"));
 			return;

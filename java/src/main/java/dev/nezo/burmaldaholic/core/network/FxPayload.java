@@ -1,16 +1,16 @@
 package dev.nezo.burmaldaholic.core.network;
 
+import dev.nezo.burmaldaholic.core.nbt.Components;
 import dev.nezo.burmaldaholic.core.fx.ServerFx;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -35,11 +35,11 @@ import net.minecraft.world.phys.Vec3;
  * @param text      kind-specific text (TOAST: body; the title is {@code game} as a lang key), if any
  */
 public record FxPayload(ServerFx.Kind kind, int tier, long amount, long stake, String game, int arg, int flags, int holdMs, int seed,
-		Optional<Vec3> pos, Optional<UUID> actor, Optional<Component> actorName, Optional<Component> text) implements CustomPacketPayload {
+		Optional<Vec3> pos, Optional<UUID> actor, Optional<Component> actorName, Optional<Component> text) implements Payload {
 	public static final int FLAG_MAX_WIN = 1;
 	private static final int MAX_GAME = 64;
 
-	public static CustomPacketPayload.Type<FxPayload> TYPE;
+	public static Payload.Type<FxPayload> TYPE;
 
 	private static final StreamCodec<ByteBuf, Vec3> VEC3 = new StreamCodec<>() {
 		@Override
@@ -55,12 +55,12 @@ public record FxPayload(ServerFx.Kind kind, int tier, long amount, long stake, S
 		}
 	};
 	private static final StreamCodec<ByteBuf, Optional<Vec3>> OPT_POS = ByteBufCodecs.optional(VEC3);
-	private static final StreamCodec<ByteBuf, Optional<UUID>> OPT_UUID = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
-	private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Component>> OPT_TEXT = ComponentSerialization.OPTIONAL_STREAM_CODEC;
+	private static final StreamCodec<ByteBuf, Optional<UUID>> OPT_UUID = ByteBufCodecs.optional(dev.nezo.burmaldaholic.core.net.compat.NetCodecs.UUID);
+	private static final StreamCodec<FriendlyByteBuf, Optional<Component>> OPT_TEXT = Components.OPTIONAL_STREAM_CODEC;
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, FxPayload> CODEC = new StreamCodec<>() {
+	public static final StreamCodec<FriendlyByteBuf, FxPayload> CODEC = new StreamCodec<>() {
 		@Override
-		public FxPayload decode(RegistryFriendlyByteBuf buf) {
+		public FxPayload decode(FriendlyByteBuf buf) {
 			int k = ByteBufCodecs.VAR_INT.decode(buf);
 			ServerFx.Kind[] kinds = ServerFx.Kind.values();
 			ServerFx.Kind kind = k >= 0 && k < kinds.length ? kinds[k] : ServerFx.Kind.TOAST;
@@ -71,7 +71,7 @@ public record FxPayload(ServerFx.Kind kind, int tier, long amount, long stake, S
 		}
 
 		@Override
-		public void encode(RegistryFriendlyByteBuf buf, FxPayload p) {
+		public void encode(FriendlyByteBuf buf, FxPayload p) {
 			ByteBufCodecs.VAR_INT.encode(buf, p.kind.ordinal());
 			ByteBufCodecs.VAR_INT.encode(buf, p.tier);
 			ByteBufCodecs.VAR_LONG.encode(buf, p.amount);

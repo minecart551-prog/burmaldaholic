@@ -61,9 +61,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import dev.nezo.burmaldaholic.core.nbt.ValueInput;
+import dev.nezo.burmaldaholic.core.nbt.ValueOutput;
 import org.jspecify.annotations.Nullable;
+import dev.nezo.burmaldaholic.core.nbt.Tags;
 
 /**
  * One roulette table (normal or High-Roller). Server-authoritative shared spin (GAME_DESIGN.md §9):
@@ -217,9 +218,9 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 	public void onAction(ServerPlayer player, String action, CompoundTag args) {
 		switch (action) {
 			case "bet" -> {
-				Optional<BetType> type = BetType.byId(args.getStringOr("type", ""));
-				int[] nums = args.getIntArray("nums").orElse(new int[0]);
-				long amount = args.getLongOr("amount", 0);
+				Optional<BetType> type = BetType.byId(Tags.stringOr(args, "type", ""));
+				int[] nums = java.util.Objects.requireNonNullElse(args.getIntArray("nums"), new int[0]);
+				long amount = Tags.longOr(args, "amount", 0);
 				if (type.isEmpty() || nums.length == 0 || nums.length > 18) {
 					sendError(player, Component.translatable("gui.burmaldaholic.error.invalid_bet_position"));
 					return;
@@ -240,8 +241,8 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 				addBets(player, mine);
 			}
 			case "call" -> {
-				Optional<Racetrack.Section> section = Racetrack.Section.byId(args.getStringOr("section", ""));
-				long unit = args.getLongOr("amount", 0);
+				Optional<Racetrack.Section> section = Racetrack.Section.byId(Tags.stringOr(args, "section", ""));
+				long unit = Tags.longOr(args, "amount", 0);
 				if (section.isEmpty() || unit <= 0) {
 					sendError(player, Component.translatable("gui.burmaldaholic.error.invalid_bet_position"));
 					return;
@@ -249,8 +250,8 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 				addBets(player, Racetrack.bets(section.get(), unit));
 			}
 			case "neighbours" -> {
-				int n = args.getIntOr("n", -1);
-				long unit = args.getLongOr("amount", 0);
+				int n = Tags.intOr(args, "n", -1);
+				long unit = Tags.longOr(args, "amount", 0);
 				if (!Wheel.isPocket(n) || unit <= 0) {
 					sendError(player, Component.translatable("gui.burmaldaholic.error.invalid_bet_position"));
 					return;
@@ -549,8 +550,8 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 		if (t == null) {
 			return;
 		}
-		switch (t) {
-			case Transition.NoMoreBets<UUID> n -> {
+		if (t instanceof Transition.NoMoreBets<UUID> n) {
+			{
 				placeBotBets(true); // bots are always ready: whoever has not bet yet bets now
 				refundDropped(level, n.dropped());
 				// RO: seed + launch at NO_MORE_BETS (cosmetic; no RNG / money involved — the result is drawn at SPIN)
@@ -558,17 +559,21 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 				spinSeq = l.seq();
 				spinSeed = l.seed();
 			}
-			case Transition.Abandoned<UUID> a -> refundDropped(level, a.dropped());
-			case Transition.Spin<UUID> s -> {
+		} else if (t instanceof Transition.Abandoned<UUID> a) {
+			refundDropped(level, a.dropped());
+		} else if (t instanceof Transition.Spin<UUID>) {
+			{
 				// the ball and its sounds are played by every client from the shared RouletteSpin (seeded at the launch)
 				spinStart = gameTime();
 				addLog.clear();
 			}
-			case Transition.Result<UUID> r -> {
+		} else if (t instanceof Transition.Result<UUID> r) {
+			{
 				settleBots(level, r.result());
 				settleAll(level, r.result(), r.slips());
 			}
-			case Transition.Reset<UUID> x -> {
+		} else if (t instanceof Transition.Reset<UUID>) {
+			{
 				outcomes.clear();
 				addLog.clear();
 				// Safe point: start of BETTING. Virtual slips vanish; new bet moments.
@@ -711,8 +716,8 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 
 	/** The table is broken: its spin was played out by core; now every bot leaves (BOTS.md §3.5). */
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-		super.preRemoveSideEffects(pos, state);
+	public void setRemoved() {
+		super.setRemoved();
 		if (level instanceof ServerLevel sl) {
 			bots.endSession(sl);
 		}
@@ -759,7 +764,7 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 			if (p == null) {
 				continue;
 			}
-			p.sendOverlayMessage(resultLine(result, staked, ret));
+			p.displayClientMessage(resultLine(result, staked, ret), true);
 			reportRedWins(p, redWins);
 			if (result == 0) {
 				boolean zeroWon = bets.stream().anyMatch(b -> b.spot().covers(0));
@@ -1006,7 +1011,7 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag() {
 		CompoundTag t = new CompoundTag();
 		writePublic(t); // the seat header for the board's plates (ui-v2.md §7.2)
 		t.putIntArray(SYNC_KEY, sync().encode());
@@ -1085,8 +1090,9 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 	// ---- persistence (history only; open stakes are core's and refunded on reload) --------------
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+		ValueOutput output = new dev.nezo.burmaldaholic.core.nbt.TagValueOutput(tag);
+		super.saveAdditional(tag);
 		bots.save(output);
 		if (!round.history().isEmpty()) {
 			output.store(HISTORY_KEY, Codec.INT.listOf(), round.history());
@@ -1094,9 +1100,10 @@ public class RouletteTableBlockEntity extends CasinoTableBlockEntity implements 
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
-		input.getIntArray(SYNC_KEY).ifPresent(a -> {
+	public void load(net.minecraft.nbt.CompoundTag tag) {
+		ValueInput input = new dev.nezo.burmaldaholic.core.nbt.TagValueInput(tag);
+		super.load(tag);
+		input.optIntArray(SYNC_KEY).ifPresent(a -> {
 			try {
 				clientSync = RouletteSync.decode(a);
 			} catch (IllegalArgumentException e) {

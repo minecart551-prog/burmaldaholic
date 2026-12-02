@@ -2,8 +2,8 @@ package dev.nezo.burmaldaholic.core.cashier.counter;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
 
 /**
  * Who serves a counter session (EC-SPEC §3): a cashier block ({@link #pos}), a merchant NPC ({@link #entityId}) or the
@@ -32,7 +32,7 @@ public record CounterSource(Kind kind, BlockPos pos, int entityId) {
 
 	public static final StreamCodec<ByteBuf, CounterSource> STREAM_CODEC = StreamCodec.composite(
 		ByteBufCodecs.VAR_INT.map(i -> Kind.values()[Math.floorMod(i, Kind.values().length)], Kind::ordinal), CounterSource::kind,
-		BlockPos.STREAM_CODEC, CounterSource::pos,
+		dev.nezo.burmaldaholic.core.net.compat.NetCodecs.BLOCK_POS, CounterSource::pos,
 		ByteBufCodecs.VAR_INT, CounterSource::entityId,
 		CounterSource::new);
 }

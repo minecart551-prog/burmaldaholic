@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,7 +77,7 @@ final class ShowdownAdvancements {
 			return false;
 		}
 		CasinoAdvancements.grant(player, "root");
-		AdvancementHolder holder = server.getAdvancements().get(Burmaldaholic.id("pvp/" + PHOENIX));
+		Advancement holder = server.getAdvancements().getAdvancement(Burmaldaholic.id("pvp/" + PHOENIX));
 		if (holder == null) {
 			return false;
 		}

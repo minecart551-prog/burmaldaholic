@@ -3,7 +3,7 @@ package dev.nezo.burmaldaholic.games.extras.client.pvp.wheel;
 import dev.nezo.burmaldaholic.core.pvp.logic.PvpMath;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.games.extras.pvp.wheel.WheelMath;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /** Wheel Party drawing: proportional slices in join order, one of the 16 dye colours each (PVP.md §6.1, §6.5). */

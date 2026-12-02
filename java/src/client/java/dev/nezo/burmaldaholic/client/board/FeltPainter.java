@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nezo.burmaldaholic.core.ui.v2.board.BoardGeometry;
 import dev.nezo.burmaldaholic.core.ui.v2.board.BoardGeometry.Felt;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import dev.nezo.burmaldaholic.client.render.compat.SubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * The felt (ui-v2.md §7.1, MT-DESIGN §2). A full multi-block table: the furniture model is baked (legs, apron, rail,
@@ -45,7 +45,7 @@ public final class FeltPainter {
 			float z0 = (float) (frame.cz() - frame.d() / 2), z1 = (float) (frame.cz() + frame.d() / 2);
 			float y = dev.nezo.burmaldaholic.core.ui.v2.board.FullTableMap.decalY(frame);
 			int fl = s.feltLight;
-			out.submitCustomGeometry(pose, RenderTypes.entityCutout(BoardTextures.print(game, s.furniture)), (p, vc) -> {
+			out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.print(game, s.furniture)), (p, vc) -> {
 				int c = 0xFFFFFFFF;
 				Quads.v(p, vc, x0, y, z1, 0, 1, c, fl, 0, 1, 0);
 				Quads.v(p, vc, x1, y, z1, 1, 1, c, fl, 0, 1, 0);
@@ -55,8 +55,8 @@ public final class FeltPainter {
 			return;
 		}
 		Felt f = s.drawnFelt;
-		out.submitCustomGeometry(pose, RenderTypes.entityCutout(BoardTextures.felt(f, s.theme)), (p, vc) -> top(p, vc, f, light));
-		if (f != Felt.FALLBACK) out.submitCustomGeometry(pose, RenderTypes.entityCutout(BoardTextures.rail(s.theme)), (p, vc) -> apron(p, vc, f, light));
+		out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.felt(f, s.theme)), (p, vc) -> top(p, vc, f, light));
+		if (f != Felt.FALLBACK) out.submitCustomGeometry(pose, RenderType.entityCutout(BoardTextures.rail(s.theme)), (p, vc) -> apron(p, vc, f, light));
 	}
 
 	private static void top(PoseStack.Pose p, VertexConsumer vc, Felt f, int light) {

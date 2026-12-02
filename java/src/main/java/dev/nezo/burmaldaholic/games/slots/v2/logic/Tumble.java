@@ -2,6 +2,8 @@ package dev.nezo.burmaldaholic.games.slots.v2.logic;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.nezo.burmaldaholic.core.util.Lists;
+import dev.nezo.burmaldaholic.core.util.Lists;
 
 /** Nether tumbling reels (SLOTS.md §3.2, exact algorithm). The chain is a pure function of the stops. */
 public final class Tumble {
@@ -58,8 +60,8 @@ public final class Tumble {
 			if (step + 1 >= MAX_STEPS) break;
 			refill(def, cells, top, res.winMask());
 		}
-		if (ladder.length == 0) total = steps.getFirst().payFifths();
-		return new Chain(List.copyOf(steps), steps.getLast().window(), total, ladder.length == 0 ? 0 : steps.size() - 1);
+		if (ladder.length == 0) total = steps.get(0).payFifths();
+		return new Chain(List.copyOf(steps), Lists.last(steps).window(), total, ladder.length == 0 ? 0 : steps.size() - 1);
 	}
 
 	/**

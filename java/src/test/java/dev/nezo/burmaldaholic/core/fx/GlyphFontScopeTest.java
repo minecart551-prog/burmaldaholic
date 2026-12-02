@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.LiteralContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
@@ -34,17 +34,17 @@ class GlyphFontScopeTest {
 	 * Violations of "only glyph nodes carry {@code ours}": text nodes in our font that are not glyphs, glyph
 	 * nodes not in our font, and translatable nodes (words) in our font.
 	 */
-	static List<String> violations(Component root, FontDescription ours) {
+	static List<String> violations(Component root, ResourceLocation ours) {
 		List<String> out = new ArrayList<>();
 		walk(root, Style.EMPTY, ours, "root", out);
 		return out;
 	}
 
-	private static void walk(Component c, Style inherited, FontDescription ours, String path, List<String> out) {
+	private static void walk(Component c, Style inherited, ResourceLocation ours, String path, List<String> out) {
 		// the renderer's rule: a node's unset style fields come from its parent
 		Style style = c.getStyle().applyTo(inherited);
 		boolean inOurs = ours.equals(style.getFont());
-		if (c.getContents() instanceof PlainTextContents plain) {
+		if (c.getContents() instanceof LiteralContents plain) {
 			String text = plain.text();
 			if (isGlyphText(text) && !inOurs) out.add(path + ": glyph '" + text + "' not in " + ours);
 			if (!text.isEmpty() && !isGlyphText(text) && inOurs) out.add(path + ": text '" + text + "' inherits " + ours);
@@ -66,7 +66,7 @@ class GlyphFontScopeTest {
 		assertTrue(v.isEmpty(), String.join("\n", v));
 		// the chip glyph is still there, in our font
 		long glyphs = line.getSiblings().stream()
-			.filter(s -> s.getContents() instanceof PlainTextContents p && isGlyphText(p.text()))
+			.filter(s -> s.getContents() instanceof LiteralContents p && isGlyphText(p.text()))
 			.filter(s -> BigWinBroadcast.GLYPHS.equals(s.getStyle().getFont())).count();
 		assertEquals(1, glyphs, "exactly one chip glyph in the glyph font");
 	}

@@ -7,7 +7,7 @@ import dev.nezo.burmaldaholic.lastchance.net.CoinFlipPayload;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
 
 /** Client half of Last Chance: the coin-flip overlay shown when the server flips for this player. */
 public final class LastChanceClientModule implements CasinoClientModule {
@@ -18,7 +18,7 @@ public final class LastChanceClientModule implements CasinoClientModule {
 
 	@Override
 	public void registerClient(ClientModuleContext ctx) {
-		ClientPlayNetworking.registerGlobalReceiver(CoinFlipPayload.TYPE, (payload, context) -> CoinFlipOverlay.start(payload));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(CoinFlipPayload.TYPE, (payload, context) -> CoinFlipOverlay.start(payload));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> CoinFlipOverlay.tick());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CoinFlipOverlay.reset());
 		HudElementRegistry.addLast(Burmaldaholic.id("last_chance_flip"), CoinFlipOverlay::extract);

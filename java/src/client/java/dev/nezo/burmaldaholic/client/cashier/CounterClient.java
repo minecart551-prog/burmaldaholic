@@ -13,9 +13,9 @@ public final class CounterClient {
 		CounterTabs.register(ExchangeTab.ID, ExchangeTab::new);
 		CounterTabs.register(StoreTab.ID, StoreTab::new);
 		ClientStore.register();
-		ClientPlayNetworking.registerGlobalReceiver(CounterOpenPayload.TYPE, (payload, context) ->
-			Minecraft.getInstance().gui.setScreen(new CounterSceneScreen(payload.source(), payload.tabs(), payload.dimension())));
-		ClientPlayNetworking.registerGlobalReceiver(CounterResultPayload.TYPE, (payload, context) ->
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(CounterOpenPayload.TYPE, (payload, context) ->
+			Minecraft.getInstance().setScreen(new CounterSceneScreen(payload.source(), payload.tabs(), payload.dimension())));
+		dev.nezo.burmaldaholic.client.net.ClientNet.receive(CounterResultPayload.TYPE, (payload, context) ->
 			CounterShell.current().ifPresent(s -> s.result(payload.ok(), payload.message())));
 	}
 }

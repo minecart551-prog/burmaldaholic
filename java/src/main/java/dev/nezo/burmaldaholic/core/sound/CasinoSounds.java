@@ -39,7 +39,7 @@ public final class CasinoSounds {
 	public static SoundEvent get(String id) {
 		SoundEvent e = EVENTS.get(id);
 		if (e != null) return e;
-		e = BuiltInRegistries.SOUND_EVENT.getValue(Burmaldaholic.id(id));
+		e = BuiltInRegistries.SOUND_EVENT.get(Burmaldaholic.id(id));
 		if (e != null) EVENTS.put(id, e);
 		return e;
 	}

@@ -13,7 +13,7 @@ import dev.nezo.burmaldaholic.games.slots.client.panels.SidePanels;
 import dev.nezo.burmaldaholic.client.ui.CasinoButton;
 import dev.nezo.burmaldaholic.games.slots.client.panels.SlotButton;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import dev.nezo.burmaldaholic.games.slots.client.panels.SlotLayout;
 import dev.nezo.burmaldaholic.games.slots.client.panels.SlotModel;
 import dev.nezo.burmaldaholic.games.slots.v2.logic.SlotTimeline;
@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -166,9 +166,15 @@ public final class SlotBody implements StageHost {
 		int bh = l.rowH;
 		// bet group: "BET" over a value plate between − and + (the value never shrinks: EN and RU fit, slots.md §4.14)
 		betDown = iconButton(Component.translatable("gui.burmaldaholic.slots.bet_down"), SlotSprites.ICON_MINUS_ID, b -> changeBet(-1));
-		betDown.setRectangle(l.betButton, l.betButton, l.betMinusX, l.betRowY);
+		betDown.setWidth(l.betButton);
+		((dev.nezo.burmaldaholic.core.mixin.client.AbstractWidgetAccessor) betDown).burmaldaholic$setHeight(l.betButton);
+		betDown.setX(l.betMinusX);
+		betDown.setY(l.betRowY);
 		betUp = iconButton(Component.translatable("gui.burmaldaholic.slots.bet_up"), SlotSprites.ICON_PLUS_ID, b -> changeBet(1));
-		betUp.setRectangle(l.betButton, l.betButton, l.betPlusX, l.betRowY);
+		betUp.setWidth(l.betButton);
+		((dev.nezo.burmaldaholic.core.mixin.client.AbstractWidgetAccessor) betUp).burmaldaholic$setHeight(l.betButton);
+		betUp.setX(l.betPlusX);
+		betUp.setY(l.betRowY);
 		// the other buttons (J-L2 CasinoButton kit) flow into ≤ 2 rows between the bet group and the SPIN button
 		List<AbstractButton> flow = new ArrayList<>();
 		if (model.canBuy()) {
@@ -196,7 +202,13 @@ public final class SlotBody implements StageHost {
 			widths = widths(flow, font);
 		}
 		SlotLayout.Rect[] rects = l.flow(widths);
-		for (int i = 0; i < flow.size(); i++) flow.get(i).setRectangle(rects[i].w(), rects[i].h(), rects[i].x(), rects[i].y());
+		for (int i = 0; i < flow.size(); i++) {
+			AbstractButton widget = flow.get(i);
+			widget.setWidth(rects[i].w());
+			((dev.nezo.burmaldaholic.core.mixin.client.AbstractWidgetAccessor) widget).burmaldaholic$setHeight(rects[i].h());
+			widget.setX(rects[i].x());
+			widget.setY(rects[i].y());
+		}
 		spin = new SlotButton(l.spinX, l.spinY, l.spinW, l.spinH, spinLabel(), SlotButton.Style.SPIN, b -> spinPressed());
 		buttons.add(betDown);
 		buttons.add(betUp);
@@ -206,13 +218,13 @@ public final class SlotBody implements StageHost {
 		refreshButtons();
 	}
 
-	private static CasinoButton.Icon icon(Identifier sprite) {
+	private static CasinoButton.Icon icon(ResourceLocation sprite) {
 		int size = sprite == SlotSprites.TURBO_ON_ID || sprite == SlotSprites.TURBO_OFF_ID ? 16 : SlotButton.ICON; // the turbo disc is 16 px art
 		return CasinoButton.Icon.sprite(sprite, size, size);
 	}
 
 	/** An icon-only kit button: no drawn label, the words are its tooltip. */
-	private CasinoButton iconButton(Component words, Identifier sprite, java.util.function.Consumer<CasinoButton> press) {
+	private CasinoButton iconButton(Component words, ResourceLocation sprite, java.util.function.Consumer<CasinoButton> press) {
 		CasinoButton b = CasinoButton.builder(Component.empty(), press).icon(icon(sprite)).tooltip(words).build();
 		iconic.add(b);
 		return b;

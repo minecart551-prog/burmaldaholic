@@ -8,6 +8,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 /**
  * Bot nameplates (BOTS.md §7.2, global.md §4.12): billboard, view range and the interpolated transformation (join /
  * leave scale, "acted" pulse) of a display entity (private in vanilla).
+ *
+ * <p>1.20.1 calls the interpolation window {@code setPosRotInterpolationDuration} and has no separate
+ * delay: the window starts immediately, which is what the delay of 0 in the 26.x call sites asked for.
  */
 @Mixin(Display.class)
 public interface DisplayAccessor {
@@ -19,10 +22,4 @@ public interface DisplayAccessor {
 
 	@Invoker("setTransformation")
 	void burmaldaholic$setTransformation(Transformation transformation);
-
-	@Invoker("setTransformationInterpolationDuration")
-	void burmaldaholic$setTransformationInterpolationDuration(int ticks);
-
-	@Invoker("setTransformationInterpolationDelay")
-	void burmaldaholic$setTransformationInterpolationDelay(int ticks);
 }

@@ -74,9 +74,9 @@ public final class BaccaratModule implements CasinoModule {
 
 		ResourceKey<EntityType<?>> dealerKey = ResourceKey.create(Registries.ENTITY_TYPE, ctx.id("baccarat_dealer"));
 		DEALER = Registry.register(BuiltInRegistries.ENTITY_TYPE, dealerKey,
-			EntityType.Builder.of(BaccaratDealer::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10).build(dealerKey));
+			EntityType.Builder.of(BaccaratDealer::new, MobCategory.MISC).sized(0.6f, 1.95f).clientTrackingRange(10).build(dealerKey.location().toString()));
 		FabricDefaultAttributeRegistry.register(DEALER, BaccaratDealer.createAttributes());
-		DEALER_SPAWN_EGG = ctx.registry().item("baccarat_dealer_spawn_egg", SpawnEggItem::new, new Item.Properties().spawnEgg(DEALER));
+		DEALER_SPAWN_EGG = ctx.registry().item("baccarat_dealer_spawn_egg", p -> new SpawnEggItem(DEALER, 0x2F2F2F, 0xF5F5F5, p), new Item.Properties());
 
 		BaccaratPresets.install(); // after worldgen (module order): baccarat tables in generated casinos
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> checkConfig());

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.world.InteractionHand;
 
 /**
  * Casino Charter (§18.2). Placing it claims a casino (license fee from the balance, refused if the claim
@@ -48,12 +49,12 @@ public class CharterBlock extends Block {
 	}
 
 	@Override
-	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
 		if (!CasinoMode.isEnabled(level)) {
-			player.sendOverlayMessage(Component.translatable("gui.burmaldaholic.error.casino_off"));
+			player.displayClientMessage(Component.translatable("gui.burmaldaholic.error.casino_off"), true);
 			return InteractionResult.CONSUME;
 		}
 		if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel serverLevel) {

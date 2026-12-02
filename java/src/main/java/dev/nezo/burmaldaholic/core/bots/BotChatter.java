@@ -138,7 +138,7 @@ public final class BotChatter {
 	 */
 	public static void event(ServerLevel level, BlockPos pos, BotProfile bot, String event, @Nullable String human) {
 		try {
-			String key = "at:" + level.dimension().identifier() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+			String key = "at:" + level.dimension().location() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
 			if (eventRng == null) {
 				eventRng = Bots.newRng();
 			}

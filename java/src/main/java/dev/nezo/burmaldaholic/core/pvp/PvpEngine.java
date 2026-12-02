@@ -285,11 +285,8 @@ final class PvpEngine implements PvpService {
 		}
 		JsonArray unpaid = new JsonArray();
 		String why = null;
-		switch (sv) {
-			case EscrowRecord.Salvage.Nothing n -> Burmaldaholic.LOGGER.warn("PvP: unreadable match {} held no escrow (settled / cancelled) — removed", id);
-			case EscrowRecord.Salvage.Unknown u -> why = u.why();
-			case EscrowRecord.Salvage.Refund r -> {
-				for (EscrowRecord.Entry en : r.entries()) {
+		if (sv instanceof EscrowRecord.Salvage.Refund r) {
+			for (EscrowRecord.Entry en : r.entries()) {
 					if (en.amount() <= 0) {
 						continue;
 					}
@@ -309,10 +306,13 @@ final class PvpEngine implements PvpService {
 						unpaid.add(t);
 					}
 				}
-				if (!unpaid.isEmpty()) {
-					why = "refund failed for some entries";
-				}
+			if (!unpaid.isEmpty()) {
+				why = "refund failed for some entries";
 			}
+		} else if (sv instanceof EscrowRecord.Salvage.Unknown u) {
+			why = u.why();
+		} else {
+			Burmaldaholic.LOGGER.warn("PvP: unreadable match {} held no escrow (settled / cancelled) — removed", id);
 		}
 		if (why != null) {
 			JsonObject q = new JsonObject();
@@ -515,9 +515,8 @@ final class PvpEngine implements PvpService {
 		m.phase = Phase.INVITE;
 		m.phaseEnd = now + CasinoConfig.pvp().inviteTimeoutTicks;
 		m.participants.add(new Participant(0, human(challenger), stake));
-		switch (opponent) {
-			case Opponent.PlayerTarget pt -> {
-				ServerPlayer target = s.getPlayerList().getPlayer(pt.player());
+		if (opponent instanceof Opponent.PlayerTarget pt) {
+			ServerPlayer target = s.getPlayerList().getPlayer(pt.player());
 				if (target == null) {
 					return Result.fail(Component.translatable("gui.burmaldaholic.pvp.error.target_unavailable", Texts.raw("?")));
 				}
@@ -540,10 +539,9 @@ final class PvpEngine implements PvpService {
 				m.participants.add(new Participant(1, human(target), stake));
 				matches.put(m.id, m);
 				// Invite chat lines (clickable [Accept] / [Decline]) are sent by the pvp module's presenter (lobbyChanged).
-				presenter().sound(m, "minecraft:item.goat_horn.sound.0", 1);
-			}
-			case Opponent.BotTarget bt -> {
-				if (!Bots.enabled()) {
+			presenter().sound(m, "minecraft:item.goat_horn.sound.0", 1);
+		} else if (opponent instanceof Opponent.BotTarget bt) {
+			if (!Bots.enabled()) {
 					return fail("gui.burmaldaholic.bots.error.disabled");
 				}
 				Component e = eligibility(challenger, md, m, null, stake, Role.CHALLENGER, null, true, true);
@@ -555,10 +553,9 @@ final class PvpEngine implements PvpService {
 				}
 				m.botsAcquired = 1;
 				Participant bot = new Participant(1, newBot(m, bt.difficulty(), Purse.BANK), stake);
-				bot.botActAt = now + PvpBotRules.acceptTicks(rng, BotSpeed.NORMAL);
-				m.participants.add(bot);
-				matches.put(m.id, m);
-			}
+			bot.botActAt = now + PvpBotRules.acceptTicks(rng, BotSpeed.NORMAL);
+			m.participants.add(bot);
+			matches.put(m.id, m);
 		}
 		presenter().lobbyChanged(m);
 		return Result.ok(m);
@@ -839,7 +836,7 @@ final class PvpEngine implements PvpService {
 			return fail("gui.burmaldaholic.pvp.error.self");
 		}
 		if (m.inviteOnly && CasinoConfig.bots().privateTables.enabled && !m.guests.contains(player.getUUID()) && !player.getUUID().equals(m.host)
-				&& !net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(player.permissions())) {
+				&& !player.hasPermissions(2)) {
 			return Result.fail(Component.translatable("gui.burmaldaholic.bots.error.private_table", hostName(s, m)));
 		}
 		// a full lobby with bots: the last bot to join yields its seat, after the human's escrow succeeded (m7)
@@ -1011,8 +1008,8 @@ final class PvpEngine implements PvpService {
 			Texts.raw(at.getX() + " " + at.getY() + " " + at.getZ())).withStyle(ChatFormatting.GOLD);
 		String cmd = "/casino pvp join " + m.id;
 		line.append(Texts.raw(" ")).append(Component.translatable("gui.burmaldaholic.pvp.invite.accept_button").withStyle(st -> st
-			.withColor(ChatFormatting.GREEN).withBold(true).withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand(cmd))
-			.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Texts.raw(cmd)))));
+			.withColor(ChatFormatting.GREEN).withBold(true).withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, cmd))
+			.withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Texts.raw(cmd)))));
 		g.sendSystemMessage(line);
 		presenter().lobbyChanged(m);
 		return Result.ok(true);

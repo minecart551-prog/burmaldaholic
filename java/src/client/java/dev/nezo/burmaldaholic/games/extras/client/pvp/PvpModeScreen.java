@@ -13,7 +13,7 @@ import dev.nezo.burmaldaholic.games.extras.net.ExtrasActionPayload;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.nbt.CompoundTag;
@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -222,8 +222,8 @@ public abstract class PvpModeScreen extends dev.nezo.burmaldaholic.client.ui.v2.
 	}
 
 	protected static void send(String action, CompoundTag args) {
-		if (ClientPlayNetworking.canSend(ExtrasActionPayload.TYPE)) {
-			ClientPlayNetworking.send(new ExtrasActionPayload("pvp", action, args));
+		if (dev.nezo.burmaldaholic.client.net.ClientNet.canSend(ExtrasActionPayload.TYPE)) {
+			dev.nezo.burmaldaholic.client.net.ClientNet.send(new ExtrasActionPayload("pvp", action, args));
 		}
 	}
 

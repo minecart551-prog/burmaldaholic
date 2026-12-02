@@ -5,13 +5,13 @@ import dev.nezo.burmaldaholic.client.fx.FxSounds;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.InputWithModifiers;
+import dev.nezo.burmaldaholic.client.ui.compat.InputWithModifiers;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 
 /**
  * The table kit's casino buttons (docs/design/visual/tables.md §2.2), real widgets (focus, keyboard, narration):
@@ -83,7 +83,7 @@ public final class TableButton extends AbstractButton {
 	}
 
 	@Override
-	public void onPress(InputWithModifiers input) {
+	public void onPress() {
 		pressedAt = Util.getMillis();
 		onPress.accept(this);
 	}
@@ -99,7 +99,8 @@ public final class TableButton extends AbstractButton {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	protected void renderWidget(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float a) {
+		GuiGraphicsExtractor g = GuiGraphicsExtractor.of(graphics);
 		long now = Util.getMillis();
 		boolean pressed = pressedAt >= 0 && now - pressedAt < 90;
 		int x = getX();

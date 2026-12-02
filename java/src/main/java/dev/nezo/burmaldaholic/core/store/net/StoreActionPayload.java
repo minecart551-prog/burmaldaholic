@@ -1,17 +1,17 @@
 package dev.nezo.burmaldaholic.core.store.net;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.nezo.burmaldaholic.core.net.compat.ByteBufCodecs;
+import dev.nezo.burmaldaholic.core.net.compat.StreamCodec;
+import dev.nezo.burmaldaholic.core.net.compat.Payload;
 
 /**
  * Client → server: {@code sync} (send the store) or {@code buy} offer {@code id} × {@code qty} ({@code all} = as many as
  * balance, room and limits allow, computed by the server). Validated by {@code CounterSessions}.
  */
-public record StoreActionPayload(String action, String id, int qty, boolean all) implements CustomPacketPayload {
-	public static CustomPacketPayload.Type<StoreActionPayload> TYPE;
-	public static final StreamCodec<RegistryFriendlyByteBuf, StoreActionPayload> CODEC = StreamCodec.composite(
+public record StoreActionPayload(String action, String id, int qty, boolean all) implements Payload {
+	public static Payload.Type<StoreActionPayload> TYPE;
+	public static final StreamCodec<FriendlyByteBuf, StoreActionPayload> CODEC = StreamCodec.composite(
 		ByteBufCodecs.stringUtf8(16), StoreActionPayload::action,
 		ByteBufCodecs.stringUtf8(64), StoreActionPayload::id,
 		ByteBufCodecs.VAR_INT, StoreActionPayload::qty,

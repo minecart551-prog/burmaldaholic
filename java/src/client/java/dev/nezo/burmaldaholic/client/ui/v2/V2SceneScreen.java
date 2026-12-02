@@ -10,9 +10,9 @@ import dev.nezo.burmaldaholic.core.ui.v2.KeyMap;
 import dev.nezo.burmaldaholic.core.ui.v2.TableGrid;
 import dev.nezo.burmaldaholic.core.ui.v2.Viewport;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import dev.nezo.burmaldaholic.client.ui.compat.KeyEvent;
+import dev.nezo.burmaldaholic.client.ui.compat.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -130,7 +130,7 @@ public abstract class V2SceneScreen<V> extends CasinoScreen implements V2Chrome.
 		switch (id) {
 			case KeyMap.Ids.TOP_LEAVE -> onClose();
 			case KeyMap.Ids.TOP_SETTINGS -> {
-				if (minecraft != null) minecraft.gui.setScreen(new CasinoConfigScreen(this));
+				if (minecraft != null) minecraft.setScreen(new CasinoConfigScreen(this));
 			}
 			case KeyMap.Ids.TOP_RULES -> openRules();
 			default -> {}
@@ -161,7 +161,8 @@ public abstract class V2SceneScreen<V> extends CasinoScreen implements V2Chrome.
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button, 0);
 		// a celebration running over the screen: a click skips it; a click on an enabled kit target ALSO does what it
 		// says (the gold Rebet after a big win used to need two clicks; review T-C2 V3)
 		var fx = dev.nezo.burmaldaholic.client.fx.CelebrationOverlay.get();
@@ -170,7 +171,7 @@ public abstract class V2SceneScreen<V> extends CasinoScreen implements V2Chrome.
 			if (!actsThroughCelebration(event.x(), event.y())) return true;
 		}
 		if (chrome.click(event.x(), event.y(), event.button())) return true;
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(event.x(), event.y(), event.button());
 	}
 
 	/**
@@ -182,27 +183,29 @@ public abstract class V2SceneScreen<V> extends CasinoScreen implements V2Chrome.
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		var fx = dev.nezo.burmaldaholic.client.fx.CelebrationOverlay.get();
 		if (fx.skippable()) { // the same for keys: a kit key (Space = the primary, 1–5 chips, …) skips AND acts
-			if (!chrome.keyHitsEnabled(event.key())) return fx.onKey(event) || super.keyPressed(event);
+			if (!chrome.keyHitsEnabled(event.key())) return fx.onKey(event) || super.keyPressed(event.key(), event.scancode(), event.modifiers());
 			fx.skip();
 		}
 		if (chrome.key(event.key())) return true;
-		return super.keyPressed(event);
+		return super.keyPressed(event.key(), event.scancode(), event.modifiers());
 	}
 
 	/** Ends a held key (the chrome swallows its auto-repeat until then; review R-KW M5). */
 	@Override
-	public boolean keyReleased(KeyEvent event) {
+	public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 		chrome.keyReleased(event.key());
-		return super.keyReleased(event);
+		return super.keyReleased(event.key(), event.scancode(), event.modifiers());
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double dx, double dy) {
+	public boolean mouseScrolled(double x, double y, double dy) {
 		if (chrome.scroll(x, y, dy)) return true;
-		return super.mouseScrolled(x, y, dx, dy);
+		return super.mouseScrolled(x, y, dy);
 	}
 
 	/** The shared celebration, over the screen and outside its frame (this screen is its {@code Host}). */

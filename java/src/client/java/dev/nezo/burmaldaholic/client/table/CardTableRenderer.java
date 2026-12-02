@@ -91,7 +91,7 @@ public abstract class CardTableRenderer<T extends BlockEntity, S extends CardTab
 	/** The local player has this table's screen open (it plays its own sounds). */
 	protected static boolean viewingOwnScreen(BlockPos pos) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.gui.screen() instanceof MenuAccess<?> s && s.getMenu() instanceof CasinoTableMenu m && m.pos().equals(pos);
+		return mc.screen instanceof MenuAccess<?> s && s.getMenu() instanceof CasinoTableMenu m && m.pos().equals(pos);
 	}
 
 	/** Plays a table sound at the table top for a spectator (never for a viewer of the screen, never far away). */

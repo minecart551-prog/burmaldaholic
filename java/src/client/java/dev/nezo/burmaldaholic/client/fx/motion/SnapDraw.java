@@ -3,8 +3,8 @@ package dev.nezo.burmaldaholic.client.fx.motion;
 import dev.nezo.burmaldaholic.client.fx.FxSprites;
 import dev.nezo.burmaldaholic.client.table.fx.TableGfx;
 import dev.nezo.burmaldaholic.core.anim.motion.PixelSnap;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+import dev.nezo.burmaldaholic.client.ui.compat.GuiGraphicsExtractor;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Float-position drawing of MOVING sprites (PHASE2B §2.2.4, PL §3.1, RO §3.1): the position is snapped to
@@ -28,12 +28,12 @@ public final class SnapDraw {
 	private SnapDraw() {}
 
 	/** Atlas sprite {@code sprite} at float (x, y), {@code w × h}, snapped to {@code 1/k}. */
-	public static void blitF(GuiGraphicsExtractor g, Identifier sprite, double x, double y, int w, int h, int k) {
+	public static void blitF(GuiGraphicsExtractor g, ResourceLocation sprite, double x, double y, int w, int h, int k) {
 		blitF(g, sprite, x, y, w, h, 0xFFFFFFFF, k);
 	}
 
 	/** Tinted / faded atlas sprite at float (x, y): {@code (..., argb, k)} like {@link #regionF} / {@link #frameF}. */
-	public static void blitF(GuiGraphicsExtractor g, Identifier sprite, double x, double y, int w, int h, int argb, int k) {
+	public static void blitF(GuiGraphicsExtractor g, ResourceLocation sprite, double x, double y, int w, int h, int argb, int k) {
 		if (legacySwapped(argb, k)) {
 			int t = argb;
 			argb = k;
@@ -46,7 +46,7 @@ public final class SnapDraw {
 	}
 
 	/** Atlas sprite of {@code w × h} ART px at float (x, y), scaled by {@code scale} layout px per art px. */
-	public static void blitF(GuiGraphicsExtractor g, Identifier sprite, double x, double y, int w, int h, int argb, double scale, int k) {
+	public static void blitF(GuiGraphicsExtractor g, ResourceLocation sprite, double x, double y, int w, int h, int argb, double scale, int k) {
 		if ((argb >>> 24) == 0) return;
 		if (!push(g, x, y, scale, k)) return;
 		FxSprites.blit(g, sprite, 0, 0, w, h, argb);
@@ -54,7 +54,7 @@ public final class SnapDraw {
 	}
 
 	/** Region of {@code w × h} ART px at float (x, y), scaled by {@code scale} layout px per art px. */
-	public static void regionF(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, double x, double y, int argb, double scale,
+	public static void regionF(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, double x, double y, int argb, double scale,
 			int k) {
 		if (w <= 0 || h <= 0 || (argb >>> 24) == 0) return;
 		if (!push(g, x, y, scale, k)) return;
@@ -72,7 +72,7 @@ public final class SnapDraw {
 	}
 
 	/** Region {@code (u, v, w, h)} of texture {@code tex} ({@code texW × texH}) at float (x, y) (see {@link TableGfx#region}). */
-	public static void regionF(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int u, int v, int w, int h, double x, double y, int argb, int k) {
+	public static void regionF(GuiGraphicsExtractor g, ResourceLocation tex, int texW, int texH, int u, int v, int w, int h, double x, double y, int argb, int k) {
 		regionF(g, tex, texW, texH, u, v, w, h, x, y, argb, 1.0, k);
 	}
 
