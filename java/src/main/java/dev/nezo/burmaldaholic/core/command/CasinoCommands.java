@@ -1,6 +1,7 @@
 package dev.nezo.burmaldaholic.core.command;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonPrimitive;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -8,6 +9,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.nezo.burmaldaholic.core.config.CasinoConfig;
 import dev.nezo.burmaldaholic.core.config.ConfigIssue;
 import dev.nezo.burmaldaholic.core.config.ConfigManager;
 import dev.nezo.burmaldaholic.core.economy.Economies;
@@ -29,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * <pre>
  * /casino mode [on|off|status]         (casino mode of this world, saved in data/burmaldaholic/mode.dat)
+ * /casino limits [on|off|status]       (ignore VIP rank requirements and tier max-bet caps for everyone)
  * /casino balance get|set|add|take &lt;player&gt; [amount]
  * /casino config get|reset &lt;key&gt;     /casino config set &lt;key&gt; &lt;value&gt;     /casino config reload
  * </pre>
@@ -112,6 +115,11 @@ public final class CasinoCommands {
 				.then(Commands.literal("on").executes(ctx -> modeSet(ctx.getSource(), true)))
 				.then(Commands.literal("off").executes(ctx -> modeSet(ctx.getSource(), false)))
 				.then(Commands.literal("status").executes(ctx -> modeStatus(ctx.getSource()))))
+			.then(Commands.literal("limits")
+				.executes(ctx -> limitsStatus(ctx.getSource()))
+				.then(Commands.literal("on").executes(ctx -> limitsSet(ctx.getSource(), true)))
+				.then(Commands.literal("off").executes(ctx -> limitsSet(ctx.getSource(), false)))
+				.then(Commands.literal("status").executes(ctx -> limitsStatus(ctx.getSource()))))
 			.then(Commands.literal("balance")
 				.then(Commands.literal("get").then(Commands.argument("player", EntityArgument.player())
 					.executes(ctx -> balanceGet(ctx))))
@@ -152,6 +160,27 @@ public final class CasinoCommands {
 		boolean enabled = CasinoMode.isEnabled(source.getServer());
 		source.sendSuccess(() -> Component.translatable(enabled
 			? "msg.burmaldaholic.core.command.mode_status_on" : "msg.burmaldaholic.core.command.mode_status_off"), false);
+		return enabled ? 1 : 0;
+	}
+
+	/** Config key behind {@code /casino limits} (VIP rank requirements + tier max-bet caps). */
+	public static final String IGNORE_RESTRICTIONS_KEY = "vip.ignoreRestrictions";
+
+	private static int limitsSet(CommandSourceStack source, boolean enabled) {
+		ConfigManager.SetResult result = ConfigManager.get().setWorldValue(IGNORE_RESTRICTIONS_KEY, new JsonPrimitive(enabled));
+		if (!result.ok()) {
+			result.issues().forEach(i -> source.sendFailure(issueMessage(i)));
+			return 0;
+		}
+		source.sendSuccess(() -> Component.translatable(enabled
+			? "msg.burmaldaholic.core.command.limits_on" : "msg.burmaldaholic.core.command.limits_off"), true);
+		return enabled ? 1 : 0;
+	}
+
+	private static int limitsStatus(CommandSourceStack source) {
+		boolean enabled = CasinoConfig.vip().ignoreRestrictions;
+		source.sendSuccess(() -> Component.translatable(enabled
+			? "msg.burmaldaholic.core.command.limits_status_on" : "msg.burmaldaholic.core.command.limits_status_off"), false);
 		return enabled ? 1 : 0;
 	}
 

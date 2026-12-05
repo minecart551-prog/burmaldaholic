@@ -1,6 +1,9 @@
 package dev.nezo.burmaldaholic.core.service;
 
+import dev.nezo.burmaldaholic.core.config.CasinoConfig;
 import java.util.Objects;
+import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * Pluggable providers that feature modules implement for core (no module imports another module):
@@ -22,9 +25,28 @@ public final class CoreServices {
 	private static ClaimProvider claims = ClaimProvider.NONE;
 	private static TablePresetProvider tablePresets = TablePresetProvider.NONE;
 
+	/** {@code vip.ignoreRestrictions}: max rank and a balance-sized cap, so every rank gate passes. */
+	private static final VipTierProvider UNRESTRICTED = new VipTierProvider() {
+		@Override
+		public int tier(MinecraftServer server, UUID player) {
+			return VipTiers.NETHERITE;
+		}
+
+		@Override
+		public long maxBet(MinecraftServer server, UUID player) {
+			return Math.max(1L, CasinoConfig.economy().maxBalance);
+		}
+	};
+
 	private CoreServices() {}
 
+	/** The live provider; when {@code vip.ignoreRestrictions} is on, a provider that ignores rank and caps. */
 	public static VipTierProvider vip() {
+		return CasinoConfig.vip().ignoreRestrictions ? UNRESTRICTED : vip;
+	}
+
+	/** The real rank provider, unaffected by {@code vip.ignoreRestrictions} (HUD badge, progress, rewards). */
+	public static VipTierProvider realVip() {
 		return vip;
 	}
 

@@ -86,5 +86,6 @@
 	"config.burmaldaholic.vip.contractBonus.silver": "Contract bonus: Silver",
 	"config.burmaldaholic.vip.contractBonus.gold": "Contract bonus: Gold and above",
 	"config.burmaldaholic.vip.announceNetherite": "Announce Netherite VIPs",
+	"config.burmaldaholic.vip.ignoreRestrictions": "Ignore VIP restrictions",
 	"subtitles.burmaldaholic.vip_tier_up": "VIP fanfare"
 }

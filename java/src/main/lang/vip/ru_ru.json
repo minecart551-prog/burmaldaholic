@@ -86,5 +86,6 @@
 	"config.burmaldaholic.vip.contractBonus.silver": "Бонус к заказам: Серебро",
 	"config.burmaldaholic.vip.contractBonus.gold": "Бонус к заказам: Золото и выше",
 	"config.burmaldaholic.vip.announceNetherite": "Объявлять незеритовых ВИП",
+	"config.burmaldaholic.vip.ignoreRestrictions": "Игнорировать ограничения VIP",
 	"subtitles.burmaldaholic.vip_tier_up": "Фанфары ВИП"
 }

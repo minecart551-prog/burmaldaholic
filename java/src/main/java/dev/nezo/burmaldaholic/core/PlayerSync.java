@@ -46,7 +46,7 @@ public final class PlayerSync {
 		return new PlayerStatusPayload(
 			Economies.get().balance(player),
 			StreakTracker.get(server, id),
-			CoreServices.vip().tier(server, id),
+			CoreServices.realVip().tier(server, id),
 			CoreServices.goldenHour().remainingTicks(server),
 			CoreServices.debt().owed(server, id),
 			CoreServices.debt().inDefault(server, id),
