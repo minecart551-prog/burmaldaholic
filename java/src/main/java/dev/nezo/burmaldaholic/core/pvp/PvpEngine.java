@@ -2377,7 +2377,7 @@ final class PvpEngine implements PvpService {
 		Eligibility.Facts f = new Eligibility.Facts(CasinoMode.isEnabled(p), c.enabled && md.enabled(), p.isSpectator(), owes, false,
 			onlyHouseBots && m.bankroll.isEmpty(), CasinoConfig.bots().debtorsMayPlay, isBusy(s, id, m), sameDim || !checkDistance,
 			checkDistance ? dist : 0, c.joinRadius, role == Role.TOP_UP ? 0 : stake, c.minStake, tierMax, balance, false, true,
-			owned == null || owned.open(), owned != null && owned.owner().equals(id),
+			owned == null || owned.open(),
 			role != Role.TARGET || rec(s, id).acceptInvites, declinedRecently, pending >= c.maxPendingInvites,
 			houseBots && BotLedger.sulking(s, id));
 		String key = Eligibility.check(f);

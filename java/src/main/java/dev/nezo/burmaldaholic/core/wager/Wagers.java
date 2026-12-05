@@ -16,9 +16,10 @@ import net.minecraft.server.level.ServerLevel;
  * Central wager gate: every NEW stake of any game passes {@link #check} (called by
  * {@link BetLimits#validate}, the table {@code placeBet}, {@link Stakes} pawn stakes and PvP entries).
  *
- * <p>Built-in rules: casino mode on; at an owned table (§18.2) the owner cannot play, a closed /
- * insolvent casino refuses bets and pawn stakes are refused (chips only, review m4). Modules add their own
- * with {@link #addVeto} (loan: Asset Freeze §5.6).
+ * <p>Built-in rules: casino mode on; at an owned table (§18.2) a closed / insolvent casino refuses bets and
+ * pawn stakes are refused (chips only, review m4). The owner may play at their own tables (their stake and
+ * payout both settle through their own bankroll). Modules add their own with {@link #addVeto} (loan: Asset
+ * Freeze §5.6).
  */
 public final class Wagers {
 	private static final List<WagerVeto> VETOES = new CopyOnWriteArrayList<>();
@@ -38,9 +39,6 @@ public final class Wagers {
 		if (ctx.table() != null) {
 			Optional<OwnedTable> owned = CoreServices.tableOwnership().owner(((ServerLevel) player.level()), ctx.table());
 			if (owned.isPresent()) {
-				if (owned.get().owner().equals(player.getUUID())) {
-					return Component.translatable("gui.burmaldaholic.error.owner_cannot_play");
-				}
 				if (!owned.get().open()) {
 					return Component.translatable("gui.burmaldaholic.error.table_closed");
 				}

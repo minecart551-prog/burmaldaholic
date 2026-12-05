@@ -276,11 +276,6 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 			sendError(player, Component.translatable("gui.burmaldaholic.error.card_required"));
 			return false;
 		}
-		Optional<OwnedTable> owned = ownership();
-		if (owned.isPresent() && owned.get().owner().equals(player.getUUID())) {
-			sendError(player, Component.translatable("gui.burmaldaholic.error.owner_cannot_play"));
-			return false;
-		}
 		OptionalInt seat = seats().sit(player.getUUID(), player.getName().getString());
 		if (seat.isEmpty()) {
 			sendError(player, Component.translatable("gui.burmaldaholic.error.table_full"));
@@ -409,8 +404,8 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 	/**
 	 * Per-bet variant: debits {@code amount} into the open bet {@code bet} of the player (created or
 	 * increased, e.g. craps odds behind a line bet). Settle it with {@link #settleBet}, return it with
-	 * {@link #refundBet}. Every new stake passes the wager gate ({@code Wagers.check}: owner can't play,
-	 * closed table, loan Asset Freeze ...); raising an already open stake (double, odds) skips the vetoes.
+	 * {@link #refundBet}. Every new stake passes the wager gate ({@code Wagers.check}: closed table,
+	 * pawn stakes at owned tables, loan Asset Freeze ...); raising an already open stake (double, odds) skips the vetoes.
 	 *
 	 * @return the bet's total amount, or the translated error (already sent to the player's screen)
 	 */

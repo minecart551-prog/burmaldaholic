@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import org.joml.Matrix4f;
 
 /**
  * Stand-in for 26.x's {@code net.minecraft.client.renderer.SubmitNodeCollector}. 26.x collects draw commands and
@@ -41,11 +42,29 @@ public final class SubmitNodeCollector {
 	public void submitText(PoseStack pose, float x, float y, FormattedCharSequence text, boolean shadow, Font.DisplayMode mode,
 			int light, int color, int backgroundColor, int outlineColor) {
 		Font font = Minecraft.getInstance().font;
+		Matrix4f matrix = glyphMatrix(pose);
 		if (outlineColor != 0) {
-			font.drawInBatch8xOutline(text, x, y, color, outlineColor, pose.last().pose(), buffers, light);
+			font.drawInBatch8xOutline(text, x, y, color, outlineColor, matrix, buffers, light);
 			return;
 		}
-		font.drawInBatch(text, x, y, color, shadow, pose.last().pose(), buffers, mode, backgroundColor, light);
+		font.drawInBatch(text, x, y, color, shadow, matrix, buffers, mode, backgroundColor, light);
+	}
+
+	/**
+	 * The matrix the glyph quads are written with. In-world billboards flip Y ({@code scale(px, -px, px)}: font space is
+	 * Y-down, world space Y-up), which makes the pose's determinant negative; 1.20.1's text render types cull back
+	 * faces, so every such billboard would draw its backing panel and no letters. Mirroring Z as well restores the
+	 * winding without moving a vertex — glyphs are written at z = 0, so their x/y (what the reader sees) are unchanged.
+	 */
+	private static Matrix4f glyphMatrix(PoseStack pose) {
+		Matrix4f m = new Matrix4f(pose.last().pose());
+		float det = m.m00() * (m.m11() * m.m22() - m.m12() * m.m21())
+			- m.m01() * (m.m10() * m.m22() - m.m12() * m.m20())
+			+ m.m02() * (m.m10() * m.m21() - m.m11() * m.m20());
+		if (det < 0f) {
+			m.mul(new Matrix4f().scale(1f, 1f, -1f));
+		}
+		return m;
 	}
 
 	/** Draws a component in the world at the current pose. */

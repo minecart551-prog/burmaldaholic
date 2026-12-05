@@ -26,7 +26,6 @@ public final class Eligibility {
 	 * @param self            already a participant
 	 * @param vipOk           machine VIP requirement met
 	 * @param machineOpen     owned machine linked and open
-	 * @param owner           the player owns the anchor's casino
 	 * @param acceptsInvites  target's "Accept PvP challenges" (duels only; true otherwise)
 	 * @param declineCooldown target declined this challenger recently
 	 * @param pendingFull     challenger has {@code pvp.maxPendingInvites} outgoing invites
@@ -34,7 +33,7 @@ public final class Eligibility {
 	 */
 	public record Facts(boolean casinoOn, boolean modeEnabled, boolean spectator, boolean owesDebt, boolean frozen, boolean onlyHouseBots,
 			boolean debtorsMayPlay, boolean busy, boolean sameDimension, double distance, int joinRadius, long stake,
-			long minStake, long tierMax, long balance, boolean self, boolean vipOk, boolean machineOpen, boolean owner,
+			long minStake, long tierMax, long balance, boolean self, boolean vipOk, boolean machineOpen,
 			boolean acceptsInvites, boolean declineCooldown, boolean pendingFull, boolean botsCapped) {}
 
 	/** @return null when eligible, else the error translation key (for the player themself). */
@@ -77,9 +76,6 @@ public final class Eligibility {
 		}
 		if (!f.machineOpen()) {
 			return "gui.burmaldaholic.error.table_closed";
-		}
-		if (f.owner()) {
-			return "gui.burmaldaholic.pvp.error.owner";
 		}
 		if (!f.acceptsInvites()) {
 			return "gui.burmaldaholic.pvp.error.no_invites";
