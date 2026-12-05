@@ -13,7 +13,8 @@ import java.util.Set;
  * logged.
  *
  * <ul>
- *   <li>R1: {@code toChips < fromChips} for every row with a way out.</li>
+ *   <li>R1: {@code toChips < fromChips} for every row with a way out ({@code par} rows are 1:1 form changes — chips ↔ money —
+ *   which win nothing, so they are exempt).</li>
  *   <li>R2: every pair of rows of the same item (duplicates, per-dimension variants) and of craft equivalences ({@code A = k × B}), transitively ({@link #CHAINS}: block ↔ ingot ↔ nugget = 81):
  *   {@code in(A) ≤ k·out(B)} and {@code k·in(B) ≤ out(A)}.</li>
  *   <li>R3: store price per item ≥ 1.25 × pawn appraisal.</li>
@@ -28,7 +29,12 @@ public final class EconomyGuards {
 	private EconomyGuards() {}
 
 	/** An exchange row: {@code item} id, chips per item in, chips per item out (0 = sell-only). */
-	public record Row(String id, String item, int toChips, int fromChips) {}
+	public record Row(String id, String item, int toChips, int fromChips, boolean par) {
+		/** A row that has to lose chips on its round trip (R1 applies). */
+		public Row(String id, String item, int toChips, int fromChips) {
+			this(id, item, toChips, fromChips, false);
+		}
+	}
 
 	/** A store offer: {@code count} items of {@code item} for {@code price} chips. */
 	public record Offer(String id, String item, int count, long price) {
@@ -184,7 +190,7 @@ public final class EconomyGuards {
 		for (Row r : rows) {
 			if (r.toChips() <= 0 && r.fromChips() <= 0) continue;
 			live.add(r);
-			if (r.fromChips() > 0 && r.toChips() >= r.fromChips()) {
+			if (!r.par() && r.fromChips() > 0 && r.toChips() >= r.fromChips()) {
 				out.add(new Violation("R1", r.id(), r.toChips() + " >= " + r.fromChips()));
 			}
 			Double per = r.fromChips() > 0 && villagerValue > 0 ? itemsPerEmerald(r.item()) : null;

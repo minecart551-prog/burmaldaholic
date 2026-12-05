@@ -36,23 +36,22 @@ Percent values are stored as **fractions** (`0.05` = 5 %) unless the key ends in
 | Key | Type | Default | Range | Description |
 |-----|------|---------|-------|-------------|
 | `economy.maxBalance` | long | 1000000000 | 1 000–9 007 199 254 740 991 | Balance cap. |
-| `economy.startingBalance` | int | 50 | 0–1 000 000 | Credited on first join. |
-| `economy.exchange.<row>.item` | string | table below | item id | Item exchanged at the cashier (v0.2.0, EC-SPEC §2). The v0.1 keys `emeraldBuyRate`, `emeraldBuyRateGoldVip`, `emeraldSellRate`, `goldBuyRate`, `goldSellRate` are migrated: a value that differs from its v0.1 default moves into the `emerald` / `gold_ingot` row. |
+| `economy.startingBalance` | int | 0 | 0–1 000 000 | Credited on first join. |
+| `economy.exchange.<row>.item` | string | table below | item id | Item exchanged at the cashier (v0.2.0, EC-SPEC §2). The v0.1 keys `emeraldBuyRate`, `emeraldBuyRateGoldVip`, `emeraldSellRate`, `goldBuyRate`, `goldSellRate` are dropped on load (the rows they fed no longer exist). |
 | `economy.exchange.<row>.toChips` | int | table below | 0–1 000 000 | Chips for one item handed in (0 = cannot hand in). |
-| `economy.exchange.<row>.fromChips` | int | table below | 0–1 000 000 | Chips for one item taken out (0 = sell-only). Must be > `toChips` (R1) and pass the craft rule R2, else set to 0 with a warning. |
+| `economy.exchange.<row>.fromChips` | int | table below | 0–1 000 000 | Chips for one item taken out (0 = sell-only). Must be > `toChips` (R1; equal is allowed on a `par` row) and pass the craft rule R2, else set to 0 with a warning. |
 | `economy.exchange.<row>.dims` | string | table below | letters `O` `N` `E` | Dimensions of the cashier where the row is offered (empty = all). |
 | `economy.exchange.<row>.buyMinTier` | int | table below | 0–5 | VIP tier needed to take the item out. |
+| `economy.exchange.<row>.par` | bool | table below | — | 1:1 form change: allows `fromChips` = `toChips` (R1 is skipped for the row; a par round trip wins nothing). |
 
-Default rows (no Gold VIP bonus: the spread must stay ≥ 1):
+Default rows: the server's three coins at par with the chip (one chip is one cent, so 1 = 1¢, 100 = $1, 10 000 = $100).
+Chips therefore come from money or the cage, never from mined items; a world without these items shows no exchange rows.
 
-| Row | Item | toChips | fromChips | dims | buyMinTier |
-|---|---|---|---|---|---|
-| emerald | minecraft:emerald | 9 | 10 | ONE | 0 |
-| emerald_block | minecraft:emerald_block | 81 | 90 | OE | 0 |
-| diamond | minecraft:diamond | 40 | 55 | ONE | 0 |
-| iron_block | minecraft:iron_block | 16 | 27 | O | 0 |
-| gold_ingot | minecraft:gold_ingot | 6 | 8 | N | 0 |
-| netherite_scrap | minecraft:netherite_scrap | 60 | 160 | N | 4 (Diamond) |
+| Row | Item | toChips | fromChips | dims | buyMinTier | par |
+|---|---|---|---|---|---|---|
+| stone_coin | coins:stone_coin | 1 | 1 | | 0 | true |
+| coal_coin | coins:coal_coin | 100 | 100 | | 0 | true |
+| emerald_coin | coins:emerald_coin | 10000 | 10000 | | 0 | true |
 | `economy.ore.coal` | int | 1 | 0–1000 | |
 | `economy.ore.copper` | int | 1 | 0–1000 | |
 | `economy.ore.iron` | int | 2 | 0–1000 | |

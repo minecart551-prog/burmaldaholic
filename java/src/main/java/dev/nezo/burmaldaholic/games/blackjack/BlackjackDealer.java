@@ -135,7 +135,7 @@ public class BlackjackDealer extends PathfinderMob implements GesturingDealer, d
 
 	@Override
 	public boolean hurt(DamageSource source, float damage) {
-		ServerLevel level = (ServerLevel) this.level();
+		// No level cast here: the client also runs hurt() against a ClientLevel, not a ServerLevel.
 		// Only creative players and /kill-style damage remove the dealer.
 		if (source.isCreativePlayer() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return super.hurt(source, damage);

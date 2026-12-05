@@ -16,9 +16,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import dev.nezo.burmaldaholic.core.nbt.SavedDataType;
 import dev.nezo.burmaldaholic.core.nbt.Tags;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Core world data ({@code <world>/data/burmaldaholic/core.dat}): chip ledger (balances, bankrolls),
+ * the card-wallet index (which player last carried a wallet, and the last card of each player),
  * per-player records (streak, first-join, trade cap, soul-wager cooldown), placed-debris ledger and
  * the first-dragon-kill flag. Server thread only. Get with {@link #get(MinecraftServer)}.
  */
@@ -28,6 +30,10 @@ public final class CasinoWorldData extends SavedData {
 
 	private final Ledger ledger = new Ledger();
 	private final Map<UUID, PlayerRecord> players = new HashMap<>();
+	/** Wallet id -> the player who last carried the card (offline credits still reach a card). */
+	private final Map<UUID, UUID> walletOwners = new HashMap<>();
+	/** Player -> the card they carried last (the fallback while offline or between cards). */
+	private final Map<UUID, UUID> lastWallets = new HashMap<>();
 	/** dimension id -> FIFO of packed block positions of player-placed ancient debris. */
 	private final Map<String, Deque<Long>> placedDebris = new HashMap<>();
 	private final Map<String, Set<Long>> placedDebrisIndex = new HashMap<>();
@@ -41,6 +47,43 @@ public final class CasinoWorldData extends SavedData {
 
 	public Ledger ledger() {
 		return ledger;
+	}
+
+	/** The player a card wallet belongs to (null while unknown). */
+	public @Nullable UUID walletOwner(UUID wallet) {
+		return walletOwners.get(wallet);
+	}
+
+	/** The wallet of the last card this player carried (null if they never carried one). */
+	public @Nullable UUID lastWallet(UUID player) {
+		return lastWallets.get(player);
+	}
+
+	/** Records that {@code player} now carries {@code wallet} (a new card was bound). */
+	public void noteWallet(UUID player, UUID wallet) {
+		walletOwners.put(wallet, player);
+		lastWallets.put(player, wallet);
+		setDirty();
+	}
+
+	/**
+	 * Moves a pre-card per-player balance (an older world) into the wallet now bound to the player, so
+	 * existing chips land on their first card instead of an account nothing can reach.
+	 */
+	public void moveLegacyBalance(UUID player, UUID wallet) {
+		Long legacy = ledger.balances().remove(player);
+		if (legacy != null && legacy > 0) {
+			ledger.balances().merge(wallet, legacy, Long::sum);
+			setDirty();
+		}
+	}
+
+	/** The card of this wallet is gone: its chips go with it. */
+	public void destroyWallet(UUID wallet) {
+		ledger.balances().remove(wallet);
+		walletOwners.remove(wallet);
+		lastWallets.values().removeIf(wallet::equals);
+		setDirty();
 	}
 
 	public PlayerRecord player(UUID id) {
@@ -128,6 +171,12 @@ public final class CasinoWorldData extends SavedData {
 		CompoundTag debris = new CompoundTag();
 		placedDebris.forEach((dim, q) -> debris.put(dim, new LongArrayTag(q.stream().mapToLong(Long::longValue).toArray())));
 		root.put("placed_debris", debris);
+		CompoundTag wallets = new CompoundTag();
+		walletOwners.forEach((wallet, owner) -> wallets.putString(wallet.toString(), owner.toString()));
+		root.put("wallets", wallets);
+		CompoundTag lastWalletsTag = new CompoundTag();
+		lastWallets.forEach((player, wallet) -> lastWalletsTag.putString(player.toString(), wallet.toString()));
+		root.put("last_wallets", lastWalletsTag);
 		root.putBoolean("dragon_killed", dragonKilled);
 		root.putLong("dormant_ticks", dormantTicks);
 		return root;
@@ -160,6 +209,14 @@ public final class CasinoWorldData extends SavedData {
 				data.placedDebris.computeIfAbsent(dim, k -> new ArrayDeque<>()).addLast(packed);
 				data.placedDebrisIndex.computeIfAbsent(dim, k -> new HashSet<>()).add(packed);
 			}
+		}
+		CompoundTag wallets = Tags.compoundOrEmpty(root, "wallets");
+		for (String key : wallets.getAllKeys()) {
+			parse(key).ifPresent(wallet -> parse(Tags.stringOr(wallets, key, "")).ifPresent(owner -> data.walletOwners.put(wallet, owner)));
+		}
+		CompoundTag lastWalletsTag = Tags.compoundOrEmpty(root, "last_wallets");
+		for (String key : lastWalletsTag.getAllKeys()) {
+			parse(key).ifPresent(player -> parse(Tags.stringOr(lastWalletsTag, key, "")).ifPresent(wallet -> data.lastWallets.put(player, wallet)));
 		}
 		data.dragonKilled = Tags.booleanOr(root, "dragon_killed", false);
 		data.dormantTicks = Tags.longOr(root, "dormant_ticks", 0);

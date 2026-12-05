@@ -1,6 +1,5 @@
 package dev.nezo.burmaldaholic.core.config.sections;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.nezo.burmaldaholic.core.config.Family;
 import dev.nezo.burmaldaholic.core.config.Migrates;
@@ -17,7 +16,7 @@ public final class EconomyConfig implements Validatable, Migrates {
 	/** Balance cap. */
 	@Range(min = 1000, max = 9007199254740991.0) public long maxBalance = 1000000000L;
 	/** Credited on first join. */
-	@Range(min = 0, max = 1000000) public int startingBalance = 50;
+	@Range(min = 0, max = 1000000) 	public int startingBalance = 0;
 	/**
 	 * Cashier exchange rows (EC-SPEC §2), by row id: {@code item} ↔ chips. {@code toChips} = chips for one item handed in,
 	 * {@code fromChips} = chips for one item taken out (0 = sell-only), {@code dims} = dimension letters where the row is
@@ -31,29 +30,38 @@ public final class EconomyConfig implements Validatable, Migrates {
 		@Range(min = 0, max = 1000000) public int fromChips = 0;
 		public String dims = "";
 		@Range(min = 0, max = 5) public int buyMinTier = 0;
+		/** 1:1 form change: {@code fromChips == toChips} is allowed (R1 is skipped; a par round trip wins nothing). */
+		public boolean par = false;
 
 		public ExchangeRow() {}
 
 		ExchangeRow(String item, int toChips, int fromChips, String dims, int buyMinTier) {
+			this(item, toChips, fromChips, dims, buyMinTier, false);
+		}
+
+		ExchangeRow(String item, int toChips, int fromChips, String dims, int buyMinTier, boolean par) {
 			this.item = item;
 			this.toChips = toChips;
 			this.fromChips = fromChips;
 			this.dims = dims;
 			this.buyMinTier = buyMinTier;
+			this.par = par;
 		}
 	}
 
 	@Family(open = true)
 	public Map<String, ExchangeRow> exchange = exchangeDefaults();
 
+	/**
+	 * The server's three coins at par with the chip: one chip is one cent (GAME_DESIGN §3.1), so a stone coin is one chip, a
+	 * coal coin a hundred and an emerald coin ten thousand. The vanilla item rows are gone — chips come from the money or the
+	 * cage, never from mined items.
+	 */
 	private static Map<String, ExchangeRow> exchangeDefaults() {
 		Map<String, ExchangeRow> m = new LinkedHashMap<>();
-		m.put("emerald", new ExchangeRow("minecraft:emerald", 9, 10, "ONE", 0));
-		m.put("emerald_block", new ExchangeRow("minecraft:emerald_block", 81, 90, "OE", 0));
-		m.put("diamond", new ExchangeRow("minecraft:diamond", 40, 55, "ONE", 0));
-		m.put("iron_block", new ExchangeRow("minecraft:iron_block", 16, 27, "O", 0));
-		m.put("gold_ingot", new ExchangeRow("minecraft:gold_ingot", 6, 8, "N", 0));
-		m.put("netherite_scrap", new ExchangeRow("minecraft:netherite_scrap", 60, 160, "N", 4));
+		m.put("stone_coin", new ExchangeRow("coins:stone_coin", 1, 1, "", 0, true));
+		m.put("coal_coin", new ExchangeRow("coins:coal_coin", 100, 100, "", 0, true));
+		m.put("emerald_coin", new ExchangeRow("coins:emerald_coin", 10_000, 10_000, "", 0, true));
 		return m;
 	}
 
@@ -129,24 +137,17 @@ public final class EconomyConfig implements Validatable, Migrates {
 	public Trade trade = new Trade();
 
 
-	/** v0.1 keys (and their v0.1 defaults): a value that differs from the old default moves into {@link #exchange}. */
+	/**
+	 * v0.1 emerald / gold rate keys: the rows they fed are gone (the exchange is the coin ↔ chip cage now), so the keys are
+	 * dropped instead of being reported as unknown.
+	 */
 	@Override
 	public void migrate(JsonObject json) {
-		move(json, "emeraldBuyRate", 8, "emerald", "toChips");
-		move(json, "emeraldSellRate", 10, "emerald", "fromChips");
-		move(json, "goldBuyRate", 3, "gold_ingot", "toChips");
-		move(json, "goldSellRate", 12, "gold_ingot", "fromChips");
+		json.remove("emeraldBuyRate");
 		json.remove("emeraldBuyRateGoldVip");
-	}
-
-	private static void move(JsonObject json, String legacy, int legacyDefault, String row, String field) {
-		JsonElement v = json.remove(legacy);
-		if (v == null || !v.isJsonPrimitive() || !v.getAsJsonPrimitive().isNumber() || v.getAsInt() == legacyDefault) return;
-		JsonObject ex = json.has("exchange") && json.get("exchange").isJsonObject() ? json.getAsJsonObject("exchange") : new JsonObject();
-		json.add("exchange", ex);
-		JsonObject r = ex.has(row) && ex.get(row).isJsonObject() ? ex.getAsJsonObject(row) : new JsonObject();
-		ex.add(row, r);
-		if (!r.has(field)) r.addProperty(field, v.getAsInt());
+		json.remove("emeraldSellRate");
+		json.remove("goldBuyRate");
+		json.remove("goldSellRate");
 	}
 
 	@Override
@@ -170,7 +171,7 @@ public final class EconomyConfig implements Validatable, Migrates {
 		return EconomyGuards.rows(guardRows(), villagerValue());
 	}
 
-	/** {@code V} of R4: chips one emerald brings through a villager trade (emerald row in + trade rewards). */
+	/** {@code V} of R4: chips one emerald brings through a villager trade; with no emerald row (the coin cage) it is the trade reward only. */
 	public int villagerValue() {
 		ExchangeRow em = exchange.get("emerald");
 		return EconomyGuards.villagerValue(em == null ? 0 : em.toChips, trade.perTradeBase, trade.perEmerald);
@@ -179,7 +180,7 @@ public final class EconomyConfig implements Validatable, Migrates {
 	/** The rows as {@link EconomyGuards} data. */
 	public List<EconomyGuards.Row> guardRows() {
 		List<EconomyGuards.Row> out = new ArrayList<>();
-		exchange.forEach((id, r) -> out.add(new EconomyGuards.Row(id, r.item, r.toChips, r.fromChips)));
+		exchange.forEach((id, r) -> out.add(new EconomyGuards.Row(id, r.item, r.toChips, r.fromChips, r.par)));
 		return out;
 	}
 }

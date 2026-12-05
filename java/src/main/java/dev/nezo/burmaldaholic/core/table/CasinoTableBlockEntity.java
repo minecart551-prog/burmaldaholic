@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.core.CoreSounds;
 import dev.nezo.burmaldaholic.core.advancement.CasinoAdvancements;
+import dev.nezo.burmaldaholic.core.chips.CardWallets;
 import dev.nezo.burmaldaholic.core.config.CasinoConfig;
 import dev.nezo.burmaldaholic.core.economy.AccountId;
 import dev.nezo.burmaldaholic.core.economy.Economies;
@@ -270,6 +271,11 @@ public abstract class CasinoTableBlockEntity extends BlockEntity implements Exte
 
 	/** Seats the player; sends {@code gui.burmaldaholic.error.table_full} if full. */
 	public boolean sit(ServerPlayer player) {
+		CardWallets.ensureAll(player);
+		if (CardWallets.primary(player) == null) { // chips live on the card: no card, nothing to bet with
+			sendError(player, Component.translatable("gui.burmaldaholic.error.card_required"));
+			return false;
+		}
 		Optional<OwnedTable> owned = ownership();
 		if (owned.isPresent() && owned.get().owner().equals(player.getUUID())) {
 			sendError(player, Component.translatable("gui.burmaldaholic.error.owner_cannot_play"));

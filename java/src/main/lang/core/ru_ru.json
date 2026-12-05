@@ -189,6 +189,7 @@
 	"gui.burmaldaholic.error.vip_required": "Нужен ВИП-статус «%1$s» или выше",
 	"gui.burmaldaholic.error.in_default": "Нельзя, пока займ просрочен",
 	"gui.burmaldaholic.error.casino_off": "В этом мире казино закрыто",
+	"gui.burmaldaholic.error.card_required": "Нужна клубная карта в инвентаре",
 	"gui.burmaldaholic.error.too_far": "Вы слишком далеко от стола",
 	"gui.burmaldaholic.error.busy": "Сначала доиграйте текущую партию",
 	"gui.burmaldaholic.error.round_in_progress": "Дождитесь конца раунда",

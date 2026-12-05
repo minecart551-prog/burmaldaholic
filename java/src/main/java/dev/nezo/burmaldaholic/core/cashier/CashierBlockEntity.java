@@ -1,5 +1,6 @@
 package dev.nezo.burmaldaholic.core.cashier;
 
+import dev.nezo.burmaldaholic.core.chips.CardWallets;
 import dev.nezo.burmaldaholic.core.chips.ChipItem;
 import dev.nezo.burmaldaholic.core.chips.ChipMath;
 import dev.nezo.burmaldaholic.core.chips.Chips;
@@ -32,7 +33,7 @@ import dev.nezo.burmaldaholic.core.nbt.Tags;
 /**
  * Cashier (GAME_DESIGN.md §3.2, UI.md §3, EC-SPEC §1): deposit chip items, withdraw chips (greedy denominations,
  * limited to {@code balance − debt}, frozen in default) and the exchange rows of {@code economy.exchange} for the
- * dimension of the cashier (emerald, diamond, gold ingot, …). Server-driven screen via the generic table framework.
+ * dimension of the cashier (the server's coin items, EC-SPEC §2). Server-driven screen via the generic table framework.
  *
  * <p>Client actions: {@code deposit_all}, {@code deposit_held}, {@code withdraw {amount, denom}},
  * {@code exchange {row, dir: "in" | "out", qty, all}} (the server computes "all"; never drops items at the feet).
@@ -53,9 +54,9 @@ public class CashierBlockEntity extends CasinoTableBlockEntity {
 		DEPOSIT,
 		/** Chip items handed out from the balance. */
 		WITHDRAW,
-		/** Chips credited for emeralds / gold (no chip items moved; the columns show the greedy breakdown). */
+		/** Chips credited for exchanged items (no chip items moved; the columns show the greedy breakdown). */
 		CREDIT,
-		/** Chips paid for emeralds / gold or a shop item (greedy breakdown). */
+		/** Chips paid for exchanged items or a shop item (greedy breakdown). */
 		PAID
 	}
 
@@ -109,6 +110,11 @@ public class CashierBlockEntity extends CasinoTableBlockEntity {
 
 	@Override
 	public void onAction(ServerPlayer player, String action, CompoundTag args) {
+		CardWallets.ensureAll(player);
+		if (CardWallets.primary(player) == null) { // the chips are on the card: nothing to move without one
+			sendError(player, Component.translatable("gui.burmaldaholic.error.card_required"));
+			return;
+		}
 		switch (action) {
 			case "deposit_all" -> depositAll(player);
 			case "deposit_held" -> depositHeld(player);

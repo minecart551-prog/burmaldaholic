@@ -291,7 +291,11 @@ public final class VipService {
 		for (int i = 0; i < inv.getContainerSize(); i++) {
 			ItemStack stack = inv.getItem(i);
 			if (!stack.isEmpty() && stack.is(CoreContent.CASINO_CARD)) {
-				inv.setItem(i, new ItemStack(VipModule.DIAMOND_CARD, stack.getCount()));
+				ItemStack diamond = new ItemStack(VipModule.DIAMOND_CARD, stack.getCount());
+				if (stack.hasTag()) {
+					diamond.setTag(stack.getTag().copy()); // the card's wallet (and chips) come along
+				}
+				inv.setItem(i, diamond);
 			}
 		}
 	}

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.ToLongFunction;
 
 /**
@@ -195,6 +196,15 @@ public final class Ledger {
 	 * (garnishment) — it runs only after the check passed, so a filtered commit never fails.
 	 */
 	public Commit commit(List<Leg> legs, long maxBalance, ToLongFunction<Map.Entry<AccountId, Long>> creditFilter) {
+		return commit(legs, maxBalance, creditFilter, Function.identity());
+	}
+
+	/**
+	 * Commits the legs atomically; {@code ownerWallet} maps a closed bankroll's owner to the account its
+	 * late returns pay into (the card wallet they carry; identity for the plain ledger).
+	 */
+	public Commit commit(List<Leg> legs, long maxBalance, ToLongFunction<Map.Entry<AccountId, Long>> creditFilter,
+			Function<UUID, UUID> ownerWallet) {
 		for (Leg leg : legs) {
 			if (leg.delta() == Long.MIN_VALUE) {
 				throw new IllegalArgumentException("bad delta");
@@ -216,7 +226,7 @@ public final class Ledger {
 			}
 		}
 		for (Map.Entry<String, Long> e : late.entrySet()) {
-			net.merge(AccountId.player(closed.get(e.getKey()).owner()), e.getValue(), Math::addExact);
+			net.merge(AccountId.player(ownerWallet.apply(closed.get(e.getKey()).owner())), e.getValue(), Math::addExact);
 		}
 		AccountId failed = check(net);
 		if (failed != null) {

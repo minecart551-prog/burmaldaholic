@@ -1,15 +1,12 @@
 package dev.nezo.burmaldaholic.lastchance.client;
 
-import dev.nezo.burmaldaholic.Burmaldaholic;
 import dev.nezo.burmaldaholic.client.module.CasinoClientModule;
 import dev.nezo.burmaldaholic.client.module.ClientModuleContext;
-import dev.nezo.burmaldaholic.lastchance.net.CoinFlipPayload;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
 
-/** Client half of Last Chance: the coin-flip overlay shown when the server flips for this player. */
+/**
+ * Client half of Last Chance. The coin flip is off for this build (see {@code LastChance#COIN_FLIP_ON_DEATH}):
+ * nothing is registered, so no overlay is drawn and the server sends no flip payload to show.
+ */
 public final class LastChanceClientModule implements CasinoClientModule {
 	@Override
 	public String id() {
@@ -18,10 +15,6 @@ public final class LastChanceClientModule implements CasinoClientModule {
 
 	@Override
 	public void registerClient(ClientModuleContext ctx) {
-		dev.nezo.burmaldaholic.client.net.ClientNet.receive(CoinFlipPayload.TYPE, (payload, context) -> CoinFlipOverlay.start(payload));
-		ClientTickEvents.END_CLIENT_TICK.register(client -> CoinFlipOverlay.tick());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CoinFlipOverlay.reset());
-		HudElementRegistry.addLast(Burmaldaholic.id("last_chance_flip"), CoinFlipOverlay::extract);
 	}
 
 	/** Client game-test hook: the coin-flip frame shown now, or null (lane J-L3). */

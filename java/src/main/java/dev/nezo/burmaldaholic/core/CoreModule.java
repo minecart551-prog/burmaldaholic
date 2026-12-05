@@ -15,6 +15,7 @@ import dev.nezo.burmaldaholic.core.events.PlayResults;
 import dev.nezo.burmaldaholic.core.menu.CoreMenu;
 import dev.nezo.burmaldaholic.core.mode.CasinoMode;
 import dev.nezo.burmaldaholic.core.module.CasinoModule;
+import dev.nezo.burmaldaholic.core.chips.CardWallets;
 import dev.nezo.burmaldaholic.core.module.ModuleContext;
 import dev.nezo.burmaldaholic.core.network.CasinoModeSyncPayload;
 import dev.nezo.burmaldaholic.core.network.ConfigSyncPayload;
@@ -111,6 +112,7 @@ public final class CoreModule implements CasinoModule {
 			ServerPlayer player = handler.getPlayer();
 			dev.nezo.burmaldaholic.core.network.Net.send(player, new CasinoModeSyncPayload(CasinoMode.isEnabled(s)));
 			sendConfig(player);
+			CardWallets.ensureAll(player); // cards from an older world get their wallet (and chips) on login
 			welcome(player);
 			defaultOnNotice(player);
 		});
@@ -174,11 +176,13 @@ public final class CoreModule implements CasinoModule {
 		rec.welcomed = true;
 		data.setDirty();
 		long start = CasinoConfig.economy().startingBalance;
+		if (CasinoConfig.core().giveCasinoCardOnJoin) {
+			ItemStack card = new ItemStack(CoreContent.CASINO_CARD);
+			CardWallets.ensure(player, card); // the card is the wallet, so it exists before the first chip
+			Inventories.giveOrDrop(player, card);
+		}
 		if (start > 0) {
 			Economies.get().deposit(player, start, new Transaction("core", "starting_balance", Transaction.Kind.OTHER));
-		}
-		if (CasinoConfig.core().giveCasinoCardOnJoin) {
-			Inventories.giveOrDrop(player, new ItemStack(CoreContent.CASINO_CARD));
 		}
 		player.sendSystemMessage(Component.translatable("msg.burmaldaholic.core.welcome", Texts.chipsAcc(start)));
 		player.sendSystemMessage(Component.translatable("msg.burmaldaholic.core.welcome_hint"));

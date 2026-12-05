@@ -92,7 +92,7 @@ public class UthDealer extends PathfinderMob {
 
 	@Override
 	public boolean hurt(DamageSource source, float damage) {
-		ServerLevel level = (ServerLevel) this.level();
+		// No level cast here: the client also runs hurt() against a ClientLevel (class_638), not a ServerLevel.
 		if (source.isCreativePlayer() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return super.hurt(source, damage);
 		}

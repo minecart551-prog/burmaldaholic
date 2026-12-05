@@ -48,9 +48,10 @@ class ConfigBinderTest {
 	@Test
 	void crossFieldValidation() {
 		List<ConfigIssue> issues = new ArrayList<>();
-		EconomyConfig c = binder.bind(new EconomyConfig(), json("{\"exchange\": {\"emerald\": {\"fromChips\": 5}}}"), "economy", issues);
-		assertEquals(0, c.exchange.get("emerald").fromChips, "R1: chips -> emerald cheaper than emerald -> chips disables the way out");
-		assertTrue(has(issues, "economy.exchange.emerald.fromChips", ConfigIssue.Kind.INVALID));
+		EconomyConfig c = binder.bind(new EconomyConfig(), json(
+			"{\"exchange\": {\"x\": {\"item\": \"minecraft:emerald\", \"toChips\": 10, \"fromChips\": 5}}}"), "economy", issues);
+		assertEquals(0, c.exchange.get("x").fromChips, "R1: handing in an item for more than its way out disables the way out");
+		assertTrue(has(issues, "economy.exchange.x.fromChips", ConfigIssue.Kind.INVALID));
 		VipConfig v = binder.bind(new VipConfig(), json("{\"threshold\": {\"gold\": 100}}"), "vip", issues);
 		assertEquals(25001, v.threshold.gold, "thresholds must ascend");
 		StreakConfig s = binder.bind(new StreakConfig(), json("{\"minHouseEdge\": 0.001}"), "streak", issues);
@@ -60,15 +61,12 @@ class ConfigBinderTest {
 	}
 
 	@Test
-	void legacyRatesMigrateIntoTheExchangeTable() {
+	void legacyRatesAreDropped() {
 		List<ConfigIssue> issues = new ArrayList<>();
 		EconomyConfig c = binder.bind(new EconomyConfig(), json("""
 			{"emeraldBuyRate": 8, "emeraldBuyRateGoldVip": 9, "emeraldSellRate": 12, "goldBuyRate": 5, "goldSellRate": 12}"""), "economy", issues);
-		assertEquals(9, c.exchange.get("emerald").toChips, "an untouched v0.1 default takes the new default");
-		assertEquals(12, c.exchange.get("emerald").fromChips, "a customised value moves into the table");
-		assertEquals(5, c.exchange.get("gold_ingot").toChips);
-		assertEquals(8, c.exchange.get("gold_ingot").fromChips);
-		assertEquals(List.of(), issues, "legacy keys are not reported as unknown");
+		assertEquals(100, c.exchange.get("coal_coin").toChips, "the coin rows are unaffected");
+		assertEquals(List.of(), issues, "legacy keys are removed, not reported as unknown");
 	}
 
 	@Test
@@ -117,7 +115,7 @@ class ConfigBinderTest {
 		assertFalse(m.setWorldValue("economy.nope", "1").ok(), "unknown key rejected");
 
 		assertTrue(m.resetWorldValue("economy.startingBalance").ok());
-		assertEquals(50, h.get().startingBalance, "reset = CONFIG.md default");
+		assertEquals(0, h.get().startingBalance, "reset = CONFIG.md default");
 
 		m.setWorldFile(null);
 		m.load();

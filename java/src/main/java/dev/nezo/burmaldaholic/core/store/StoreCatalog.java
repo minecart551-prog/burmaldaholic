@@ -34,6 +34,16 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 public final class StoreCatalog {
 	public static final String GAMES = "games";
 	public static final List<String> CATEGORIES = List.of("food", "potions", "books", "tools", "decor", "rare", GAMES);
+	/**
+	 * Categories temporarily hidden from the cashier store UI: their offers stay in the config and the catalog, but the
+	 * rail has no button for them and they never appear under All. Empty the set to bring the sections back.
+	 */
+	public static final Set<String> HIDDEN = Set.of("food", "rare");
+
+	/** The categories the cashier store shows ({@link #CATEGORIES} minus {@link #HIDDEN}). */
+	public static List<String> visibleCategories() {
+		return CATEGORIES.stream().filter(c -> !HIDDEN.contains(c)).toList();
+	}
 
 	private StoreCatalog() {}
 

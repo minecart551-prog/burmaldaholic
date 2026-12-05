@@ -22,19 +22,20 @@ class EconomyGuardsTest {
 		EconomyConfig e = new EconomyConfig();
 		assertEquals(List.of(), e.rowViolations());
 		assertEquals(List.of(), StoreCatalog.violations(new StoreConfig(), e, new WagerConfig().appraisal));
-		EconomyConfig.ExchangeRow em = e.exchange.get("emerald");
-		assertEquals(V, EconomyGuards.villagerValue(em.toChips, e.trade.perTradeBase, e.trade.perEmerald), "V = 9 + 1 + 1");
+		// the coin rows are 1:1: without `par` R1 would zero their way out
+		assertEquals(1, e.exchange.get("stone_coin").fromChips);
+		assertTrue(e.exchange.get("stone_coin").par);
 	}
 
 	@Test
 	void defaultRates() {
 		EconomyConfig e = new EconomyConfig();
-		assertEquals(9, e.exchange.get("emerald").toChips);
-		assertEquals(10, e.exchange.get("emerald").fromChips);
-		assertEquals(6, e.exchange.get("gold_ingot").toChips);
-		assertEquals(8, e.exchange.get("gold_ingot").fromChips);
-		assertEquals("N", e.exchange.get("gold_ingot").dims);
-		assertEquals(4, e.exchange.get("netherite_scrap").buyMinTier, "Diamond VIP");
+		assertEquals("coins:stone_coin", e.exchange.get("stone_coin").item, "one chip is one cent");
+		assertEquals(1, e.exchange.get("stone_coin").toChips);
+		assertEquals(100, e.exchange.get("coal_coin").toChips, "a coal coin is one dollar");
+		assertEquals(100, e.exchange.get("coal_coin").fromChips);
+		assertEquals(10_000, e.exchange.get("emerald_coin").fromChips, "an emerald coin is a hundred dollars");
+		assertTrue(e.exchange.values().stream().allMatch(r -> r.par), "coins and chips convert 1:1");
 	}
 
 	@Test
@@ -42,6 +43,8 @@ class EconomyGuardsTest {
 		List<EconomyGuards.Violation> v = EconomyGuards.rows(List.of(new EconomyGuards.Row("x", "minecraft:emerald", 10, 10)));
 		assertTrue(v.stream().anyMatch(x -> x.rule().equals("R1")));
 		assertEquals(List.of(), EconomyGuards.rows(List.of(new EconomyGuards.Row("x", "minecraft:emerald", 10, 0))), "sell-only rows are fine");
+		assertEquals(List.of(), EconomyGuards.rows(List.of(new EconomyGuards.Row("p", "coins:coal_coin", 100, 100, true))),
+			"a par row is a 1:1 form change, not a profit loop");
 	}
 
 	@Test

@@ -119,7 +119,7 @@ class ArbitrageSearchTest {
 	void defaultsMarginsPerRow() {
 		EconomyConfig eco = new EconomyConfig();
 		for (EconomyGuards.Row r : eco.guardRows()) {
-			assertTrue(r.fromChips() == 0 || r.fromChips() > r.toChips(), r.id());
+			assertTrue(r.fromChips() == 0 || r.par() || r.fromChips() > r.toChips(), r.id());
 		}
 	}
 
@@ -164,10 +164,11 @@ class ArbitrageSearchTest {
 	@Test
 	void exchangeRowsKeepVillagerFloor() {
 		EconomyConfig eco = new EconomyConfig();
-		eco.exchange.get("gold_ingot").fromChips = 3; // 3 ingots (9 chips) -> 1 emerald (9 + 2 trade bonus)
-		eco.exchange.get("gold_ingot").toChips = 2;
+		eco.exchange.clear();
+		eco.trade.perTradeBase = 20; // V = 20 + 1: an emerald is worth 21 chips to villagers
+		row(eco, "minecraft:gold_ingot", 2, 3); // 3 ingots (9 chips) -> 1 emerald
 		List<EconomyGuards.Violation> v = eco.rowViolations();
-		assertTrue(v.stream().anyMatch(x -> x.rule().equals("R4") && x.id().equals("gold_ingot")), "R4 catches the row: " + v);
+		assertTrue(v.stream().anyMatch(x -> x.rule().equals("R4")), "R4 catches the row: " + v);
 		assertEquals(null, findArbitrage(market(eco, new StoreConfig(), Map.of(), true)), "no loop after the guards");
 	}
 

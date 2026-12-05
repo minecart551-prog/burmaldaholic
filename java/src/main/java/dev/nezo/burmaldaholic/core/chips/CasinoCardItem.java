@@ -21,7 +21,7 @@ import net.minecraft.world.InteractionResultHolder;
  * Casino Card (§3.3). Given on first join. Using it opens the Casino Menu (UI.md §2) and shows the
  * balance in the action bar.
  */
-public class CasinoCardItem extends Item {
+public class CasinoCardItem extends Item implements WalletCard {
 	public CasinoCardItem(Properties properties) {
 		super(properties);
 	}
@@ -31,6 +31,7 @@ public class CasinoCardItem extends Item {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp) {
 			if (CasinoMode.isEnabled(sp)) {
+				CardWallets.ensure(sp, stack);
 				sp.displayClientMessage(Component.translatable("gui.burmaldaholic.common.balance", Texts.number(Economies.get().balance(sp))), true);
 				CasinoMenu.open(sp, "");
 			} else {

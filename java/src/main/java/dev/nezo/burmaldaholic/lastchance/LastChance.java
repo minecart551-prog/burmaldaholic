@@ -74,6 +74,12 @@ public final class LastChance {
 	public static final String GAME_ID = LastChanceModule.ID;
 	private static final ResourceLocation LATE_PHASE = Burmaldaholic.id("last_chance_late");
 	private static final int TOTEM_PARTICLES = 60;
+	/**
+	 * The death coin flip is off for this build: {@link #register} wires the state/sound/payload (so the menu's
+	 * rules page can still read {@link #status}) but never the {@code ALLOW_DEATH} hook, the scar refresh or the
+	 * cooldown messages, so a lethal hit kills exactly as it does without the mod.
+	 */
+	private static final boolean COIN_FLIP_ON_DEATH = false;
 
 	private static AttachmentType<LastChanceState> stateType;
 	private static ResourceLocation scarId;
@@ -99,6 +105,9 @@ public final class LastChance {
 		scarId = ctx.id("last_chance_scar");
 		sound = ctx.registry().sound("last_chance");
 		CoinFlipPayload.TYPE = ctx.payloads().clientbound("last_chance_flip", CoinFlipPayload.CODEC);
+		if (!COIN_FLIP_ON_DEATH) {
+			return; // no death hook at all: lethal hits behave exactly as vanilla
+		}
 
 		ServerLivingEntityEvents.ALLOW_DEATH.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE);
 		ServerLivingEntityEvents.ALLOW_DEATH.register(LATE_PHASE, LastChance::allowDeath);

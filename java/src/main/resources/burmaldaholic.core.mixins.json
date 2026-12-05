@@ -5,6 +5,7 @@
 	"mixins": [
 		"AbstractVillagerMixin",
 		"BlockItemMixin",
+		"EntityMixin",
 		"ItemDisplayAccessor",
 		"JigsawStructureAccessor",
 		"LevelStorageAccessMixin",

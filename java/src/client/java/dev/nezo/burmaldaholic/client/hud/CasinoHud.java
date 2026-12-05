@@ -24,8 +24,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import dev.nezo.burmaldaholic.client.ui.compat.HudElementRegistry;
-import dev.nezo.burmaldaholic.client.ui.compat.VanillaHudElements;
 import dev.nezo.burmaldaholic.client.ui.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -98,7 +96,9 @@ public final class CasinoHud {
 	}
 
 	public static void init() {
-		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Burmaldaholic.id("hud"), CasinoHud::extract);
+		// The on-screen HUD (chip counter, delta pills, streak / VIP / contract / loan rows) is not drawn: no
+		// element is attached to the HUD registry, so nothing of it reaches the screen. Segments may still
+		// register; they are simply never rendered.
 		register(BALANCE_ID, 0, (ctx, out) -> {}); // drawn as the chip counter; kept so others can order around it
 		register(Burmaldaholic.id("streak_vip"), 100, CasinoHud::streakAndVip);
 		register(Burmaldaholic.id("golden_hour"), 300, CasinoHud::goldenHour);

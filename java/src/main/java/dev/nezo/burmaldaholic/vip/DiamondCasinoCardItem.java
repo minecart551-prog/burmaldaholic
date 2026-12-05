@@ -1,5 +1,7 @@
 package dev.nezo.burmaldaholic.vip;
 
+import dev.nezo.burmaldaholic.core.chips.CardWallets;
+import dev.nezo.burmaldaholic.core.chips.WalletCard;
 import dev.nezo.burmaldaholic.core.menu.CasinoMenu;
 import dev.nezo.burmaldaholic.core.mode.CasinoMode;
 import java.util.function.Consumer;
@@ -16,7 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.InteractionResultHolder;
 
 /** Diamond Casino Card (§12 Diamond cosmetic): replaces the Casino Card of Diamond+ VIPs and opens the Casino Menu. */
-public class DiamondCasinoCardItem extends Item {
+public class DiamondCasinoCardItem extends Item implements WalletCard {
 	public DiamondCasinoCardItem(Properties properties) {
 		super(properties);
 	}
@@ -26,6 +28,7 @@ public class DiamondCasinoCardItem extends Item {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp) {
 			if (CasinoMode.isEnabled(sp)) {
+				CardWallets.ensure(sp, stack);
 				VipService.send(sp, false, true);
 				CasinoMenu.open(sp, "");
 			} else {

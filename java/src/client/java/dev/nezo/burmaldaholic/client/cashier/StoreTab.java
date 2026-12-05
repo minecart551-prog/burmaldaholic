@@ -103,7 +103,7 @@ public final class StoreTab implements CounterTab {
 	private List<String> categories() {
 		List<String> c = new ArrayList<>();
 		c.add(ALL);
-		c.addAll(StoreCatalog.CATEGORIES);
+		c.addAll(StoreCatalog.visibleCategories());
 		return c;
 	}
 
@@ -112,6 +112,7 @@ public final class StoreTab implements CounterTab {
 		String q = search.toLowerCase(Locale.ROOT);
 		List<OfferView> f = new ArrayList<>();
 		for (OfferView o : ClientStore.offers()) {
+			if (StoreCatalog.HIDDEN.contains(o.category())) continue; // hidden section (StoreCatalog.HIDDEN)
 			if (!category.equals(ALL) && !o.category().equals(category)) continue;
 			if (!q.isEmpty() && !o.stack().getHoverName().getString().toLowerCase(Locale.ROOT).contains(q)) continue;
 			f.add(o);

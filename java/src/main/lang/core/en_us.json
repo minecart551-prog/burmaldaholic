@@ -189,6 +189,7 @@
 	"gui.burmaldaholic.error.vip_required": "Requires %1$s VIP or higher",
 	"gui.burmaldaholic.error.in_default": "Not while your loan is overdue",
 	"gui.burmaldaholic.error.casino_off": "Casino mode is off in this world",
+	"gui.burmaldaholic.error.card_required": "You need a Casino Card in your inventory",
 	"gui.burmaldaholic.error.too_far": "You are too far from the table",
 	"gui.burmaldaholic.error.busy": "Finish your current game first",
 	"gui.burmaldaholic.error.round_in_progress": "Wait for the current round to finish",
