@@ -9,6 +9,10 @@ import dev.nezo.burmaldaholic.client.render.SpectatorBlockEntityRenderer;
 import dev.nezo.burmaldaholic.client.render.SpectatorRenderState;
 import dev.nezo.burmaldaholic.core.table.CasinoTableBlock;
 import dev.nezo.burmaldaholic.core.table.CasinoTableMenu;
+import dev.nezo.burmaldaholic.core.table.parts.BoardFrame;
+import dev.nezo.burmaldaholic.core.table.parts.MachineKind;
+import dev.nezo.burmaldaholic.core.table.parts.TableFootprint;
+import dev.nezo.burmaldaholic.core.table.parts.TableParts;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.core.ui.v2.board.HoloScale;
 import dev.nezo.burmaldaholic.games.extras.ExtrasModule;
@@ -63,14 +67,20 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 	private static final float T = 1f / 16f;
 	private static final float FACE_Z = 0.5f + 0.002f;
 
-	// ---- the upright board (block-local, front +z, the block's bottom at y 0) ----
+	// ---- the upright board on the compact (1 × 1) face; the multi-block map scales it to the full 4:3 opening ----
+	/**
+	 * The art is authored at compact-face height 1 (width 4:3, i.e. 272 / 204). {@code toFullFace} scales that height
+	 * by {@code full.h / compact.h = 2.0625}, which lands the board exactly on the 3 × 3 cabinet's 2.75 × 2.0625 board
+	 * opening (bottom y 0.5, front z 15.5/16) instead of above and behind the body.
+	 */
+	static final float BOARD_H = 1.0f;
 	/** Board width in blocks; 1 board px (of the 272 × 204 screen art) = {@link #P} block. */
-	static final float BOARD_W = 1.6f;
+	static final float BOARD_W = BOARD_H * PlinkoDraw.BOARD_W / PlinkoDraw.BOARD_H;
 	static final float P = BOARD_W / PlinkoDraw.BOARD_W;
-	static final float BOARD_H = PlinkoDraw.BOARD_H * P;
-	/** Bottom of the board: on the machine's top. */
-	static final float Y0 = 1.0f;
-	static final float Z = 0.0f;
+	/** Bottom of the board on the compact face (the block's bottom); {@code toFullFace} moves it to the cabinet board. */
+	static final float Y0 = 0.0f;
+	/** Raw art-plane z: the renderer's block-centre translate adds 0.5, putting it on the compact front face (z = 1). */
+	static final float Z = 0.5f;
 	static final float DEPTH = 0.06f;
 	private static final int CAP_W = 18;
 
@@ -288,8 +298,18 @@ public final class PlinkoMachineRenderer extends SpectatorBlockEntityRenderer<Pl
 		Minecraft mc = Minecraft.getInstance();
 		float vol = FxSettings.volume();
 		if (mc.level == null || vol <= 0 || ExtrasModule.PLINKO_PEG_SOUND == null) return;
-		mc.level.playLocalSound(be.getBlockPos().getX() + 0.5, be.getBlockPos().getY() + Y0 + BOARD_H / 2, be.getBlockPos().getZ() + 0.5,
-			ExtrasModule.PLINKO_PEG_SOUND, SoundSource.BLOCKS, 0.25f * vol, PlinkoAnim.pegPitch(sync.path(), row), false);
+		double[] at = boardCentre(be);
+		mc.level.playLocalSound(at[0], at[1], at[2], ExtrasModule.PLINKO_PEG_SOUND, SoundSource.BLOCKS, 0.25f * vol,
+			PlinkoAnim.pegPitch(sync.path(), row), false);
+	}
+
+	/** World centre of the drawn board (the full machine's face when multi-block, the compact front otherwise). */
+	private static double[] boardCentre(PlinkoBlockEntity be) {
+		BlockState bs = be.getBlockState();
+		Direction facing = bs.hasProperty(CasinoTableBlock.FACING) ? bs.getValue(CasinoTableBlock.FACING) : Direction.NORTH;
+		BoardFrame f = BoardFrame.of(MachineKind.PLINKO, TableParts.partOf(bs));
+		double[] xz = TableFootprint.toWorld(f.cx(), f.faceZ(), facing.getStepX(), facing.getStepZ());
+		return new double[] {be.getBlockPos().getX() + xz[0], be.getBlockPos().getY() + f.cy(), be.getBlockPos().getZ() + xz[1]};
 	}
 
 	/** Colour of a multiplier as the caps and the v2 screen print it: gold top, green win, cyan even, red loss. */
