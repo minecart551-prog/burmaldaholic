@@ -76,21 +76,32 @@ final class HoloText {
 
 	private HoloText() {}
 
-	/** Draws a panel; returns the number of backing / frame / card quads. */
-	static int panel(PoseStack pose, SubmitNodeCollector out, Font font, Vector3f bottom, Quaternionf rot, float px, Spec s) {
+	/**
+	 * Draws a panel; returns the number of backing / frame / card quads.
+	 *
+	 * <p>1.20.1's {@code camera.rotation()} maps local +X to the viewer's LEFT and local +Z AWAY from the viewer,
+	 * which is the opposite of a billboard frame (and of {@link HoloFrame#yawOnly}): glyph/card triangles would be
+	 * back-facing and culled, the backing at a negative z would sit IN FRONT of the text, and the text would read
+	 * mirrored. A camera-facing panel therefore mirrors both X and Y (exactly like a vanilla name tag, {@code
+	 * scale(-s, -s, s)}) and puts its backing at POSITIVE z, i.e. behind the text. A yaw-only billboard already maps
+	 * +X to the viewer's right and +Z toward the viewer, so it keeps a positive X scale and negative z.
+	 */
+	static int panel(PoseStack pose, SubmitNodeCollector out, Font font, Vector3f bottom, Quaternionf rot, float px, Spec s, boolean cameraFacing) {
 		int w = s.width();
 		int h = s.height();
 		pose.pushPose();
 		pose.translate(bottom.x, bottom.y, bottom.z);
 		pose.rotateAround(rot, 0f, 0f, 0f);
-		pose.scale(px, -px, px);
+		pose.scale(cameraFacing ? -px : px, -px, px);
+		// +Z is "behind the text" for a camera-facing billboard, "in front" for a yaw-only one
+		float zdir = cameraFacing ? 1f : -1f;
 		float x0 = -w / 2f, x1 = w / 2f, y0 = -h, y1 = 0;
 		float alpha = Math.max(0, Math.min(1, s.alpha));
 		int border = fade(s.border, alpha);
 		int backing = fade(BACKING, alpha);
 		out.submitCustomGeometry(pose, RenderType.entityTranslucent(BoardTextures.BACKING), (p, vc) -> {
-			if (border != 0) quad(p, vc, x0 - 1, y0 - 1, x1 + 1, y1 + 1, -0.7f, border);
-			quad(p, vc, x0, y0, x1, y1, -0.6f, backing);
+			if (border != 0) quad(p, vc, x0 - 1, y0 - 1, x1 + 1, y1 + 1, zdir * 0.7f, border);
+			quad(p, vc, x0, y0, x1, y1, zdir * 0.6f, backing);
 		});
 		int quads = border != 0 ? 2 : 1;
 		float y = y0 + PAD_Y;
@@ -107,8 +118,8 @@ final class HoloText {
 					if (ids[i] >= 0) BoardTextures.faceUv(ids[i], uv);
 					else BoardTextures.backUv(back, uv);
 					float a = cx + i * CARD_STEP;
-					// later cards in front (the fan reads left to right, every index corner visible)
-					float z = -0.3f + 0.01f * i;
+					// later cards in front (the fan reads left to right, every index corner visible); smaller = nearer
+					float z = zdir * (0.3f - 0.01f * i);
 					Quads.v(p, vc, a, cy, z, uv[0], uv[1], 0xFFFFFFFF, Quads.FULL_BRIGHT, 0, 0, 1);
 					Quads.v(p, vc, a, cy + CARD_H, z, uv[0], uv[3], 0xFFFFFFFF, Quads.FULL_BRIGHT, 0, 0, 1);
 					Quads.v(p, vc, a + CARD_W, cy + CARD_H, z, uv[2], uv[3], 0xFFFFFFFF, Quads.FULL_BRIGHT, 0, 0, 1);

@@ -73,7 +73,7 @@ final class HoloBoard {
 			// an upright board seen from steeply above or from right next to it is a huge trapezoid: fade it out
 			sp.alpha = fade(f, P);
 			if (HoloScale.drawn(sp.alpha)) {
-				st.backings += HoloText.panel(pose, out, font, P, f.yawOnly, s.boardPx, sp);
+				st.backings += HoloText.panel(pose, out, font, P, f.yawOnly, s.boardPx, sp, false);
 				st.lines += n;
 				occupy(s, f, P, sp.width() * s.boardPx / 2, sp.height() * s.boardPx);
 			}
@@ -87,7 +87,8 @@ final class HoloBoard {
 			pose.translate(P.x, P.y, P.z);
 			pose.rotateAround(f.orientation, 0f, 0f, 0f);
 			float px = s.platePx;
-			pose.scale(px, -px, px);
+			// camera.rotation(): mirror X (and Y) and flip nothing else; see HoloText.panel
+			pose.scale(-px, -px, px);
 			out.submitText(pose, -font.width(l.seq) / 2f, 0, l.seq, false, Font.DisplayMode.POLYGON_OFFSET, Quads.FULL_BRIGHT, l.color, HoloText.BACKING, 0);
 			pose.popPose();
 			st.lines++;

@@ -763,7 +763,8 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 			pose.pushPose();
 			pose.translate(0.5f, 2.35f + f.tierRise + (f.wheelRise > 0 ? 0.95f : 0f), 0.5f);
 			pose.rotateAround(camera.orientation, 0f, 0f, 0f);
-			pose.scale(0.024f, -0.024f, 0.024f);
+			// camera.rotation() maps +X to the viewer's left: mirror X too, or the glyphs are culled/mirrored
+			pose.scale(-0.024f, -0.024f, 0.024f);
 			int outline = withAlpha(0xFF1A0E00, f.tierAlpha);
 			out.submitText(pose, -font.width(s.tierWord) / 2f, 0, s.tierWord, false, Font.DisplayMode.NORMAL, FULL_BRIGHT,
 				withAlpha(s.tierColor, f.tierAlpha), 0, outline);
@@ -779,7 +780,7 @@ public final class SlotCabinetRenderer extends SpectatorBlockEntityRenderer<Slot
 			float d = FACE_Z + 0.06f;
 			pose.translate(0.5f + s.facing.getStepX() * d, WIN_Y1 + 0.05f + 0.15f * f.multRise, 0.5f + s.facing.getStepZ() * d);
 			pose.rotateAround(camera.orientation, 0f, 0f, 0f);
-			pose.scale(0.012f, -0.012f, 0.012f);
+			pose.scale(-0.012f, -0.012f, 0.012f);
 			out.submitText(pose, -font.width(s.mult) / 2f, 0, s.mult, false, Font.DisplayMode.NORMAL, FULL_BRIGHT,
 				withAlpha(0xFFFF7A1A, f.multAlpha), 0, withAlpha(0xFF200800, f.multAlpha));
 			pose.popPose();

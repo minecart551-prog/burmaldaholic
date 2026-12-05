@@ -117,7 +117,7 @@ final class SeatPlates {
 			f.onPlane(OU[i], OV[i] + px, B);
 			HoloText.Spec sp = SPECS[i];
 			sp.alpha = p.alpha;
-			st.backings += HoloText.panel(pose, out, font, B, f.orientation, px, sp);
+			st.backings += HoloText.panel(pose, out, font, B, f.orientation, px, sp, true);
 			st.lines += sp.count;
 			st.plates++;
 			if (LEADER[i]) {
