@@ -28,9 +28,9 @@ public interface BotRng {
 		return list.get(nextInt(list.size()));
 	}
 
-	/** Seeded L64X128MixRandom (tests: {@code debug.fixedSeed ^ 0xB07}). */
+	/** Seeded L64X128MixRandom, or SplittableRandom when the JVM lacks it (tests: {@code debug.fixedSeed ^ 0xB07}). */
 	static BotRng seeded(long seed) {
-		return of(java.util.random.RandomGeneratorFactory.<RandomGenerator>of("L64X128MixRandom").create(seed));
+		return of(dev.nezo.burmaldaholic.core.rng.Rngs.seeded(seed));
 	}
 
 	/** Fresh stream for a new session, seeded from {@link java.security.SecureRandom}. */

@@ -16,11 +16,14 @@ import net.minecraft.world.entity.player.Player;
  * (chat, join/death messages) while casino mode is on.
  */
 public final class VipCosmetics {
+	/** §12 name cosmetics switch: false shows vanilla names (no tier colour, no {@code [Rank]} chat title). */
+	private static final boolean NAME_COSMETICS = false;
+
 	private VipCosmetics() {}
 
 	/** Decorated display name, or null to keep the vanilla one. */
 	public static Component decorateName(Player player, Component original) {
-		if (original == null || !(player.level() instanceof ServerLevel level) || !CasinoMode.isEnabled(level)) {
+		if (!NAME_COSMETICS || original == null || !(player.level() instanceof ServerLevel level) || !CasinoMode.isEnabled(level)) {
 			return null;
 		}
 		int tier = VipService.tier(level.getServer(), player.getUUID());

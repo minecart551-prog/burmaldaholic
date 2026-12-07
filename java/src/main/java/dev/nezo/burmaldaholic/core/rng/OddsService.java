@@ -29,7 +29,7 @@ import java.util.random.RandomGenerator;
  * modifier: it is the re-draw rule in {@link #play}, owned by core.
  */
 public final class OddsService {
-	private static OddsService instance = new OddsService(RandomGenerator.of("L64X128MixRandom"));
+	private static OddsService instance = new OddsService(Rngs.fresh());
 
 	private final List<Registered> modifiers = new CopyOnWriteArrayList<>();
 	private final RandomGenerator random;

@@ -410,7 +410,9 @@ Spin s = OddsService.get().play(ctx, 0.8976 /* RTP §17 */, () -> machine.spin(r
 OddsService.get().addModifier("chaos", 300, (ctx, p) -> p);   // optional tilt of rng.chance()/weighted()
 ```
 `StreakTracker.get(uuid)` reads the persistent streak (decays lazily); core updates it from `PLAY_RESOLVED` and sends
-the §14 streak messages. `debug.fixedSeed ≠ 0` makes all draws deterministic (tests).
+the §14 streak messages. `debug.fixedSeed ≠ 0` makes all draws deterministic (tests). Generators are created
+through `core.rng.Rngs`, which falls back to `SplittableRandom` when the JVM does not expose `L64X128MixRandom`
+(some Java 17 + Fabric loader setups), instead of crashing at class-init.
 
 ### 9.4 Config — `CasinoConfig`
 All 19 CONFIG.md sections are registered by core (`core/config/sections/*Config.java`): `CasinoConfig.core()`,

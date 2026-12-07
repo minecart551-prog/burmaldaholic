@@ -28,7 +28,6 @@ import dev.nezo.burmaldaholic.core.table.TableNetworking;
 import dev.nezo.burmaldaholic.core.text.Texts;
 import dev.nezo.burmaldaholic.core.util.Inventories;
 import dev.nezo.burmaldaholic.core.wager.HeartPenalties;
-import java.util.random.RandomGeneratorFactory;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -68,7 +67,7 @@ public final class CoreModule implements CasinoModule {
 			ConfigManager.get().load();
 			long seed = CasinoConfig.debug().fixedSeed;
 			if (seed != 0) {
-				OddsService.set(new OddsService(RandomGeneratorFactory.of("L64X128MixRandom").create(seed)));
+				OddsService.set(new OddsService(dev.nezo.burmaldaholic.core.rng.Rngs.seeded(seed)));
 				Burmaldaholic.LOGGER.warn("debug.fixedSeed is set: casino RNG is deterministic (tests only)");
 			}
 			StreakTracker.bind(s);
