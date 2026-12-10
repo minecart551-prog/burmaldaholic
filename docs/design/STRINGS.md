@@ -407,9 +407,9 @@ Casino mode lives in world saved data (no game rule); the create-world toggle us
 | `msg.burmaldaholic.core.command.mode_set_off` | Casino mode is now OFF for this world | Режим казино в этом мире теперь ВЫКЛЮЧЕН |
 | `msg.burmaldaholic.core.command.mode_status_on` | Casino mode is ON in this world | В этом мире режим казино ВКЛЮЧЁН |
 | `msg.burmaldaholic.core.command.mode_status_off` | Casino mode is OFF in this world | В этом мире режим казино ВЫКЛЮЧЕН |
-| `msg.burmaldaholic.core.command.limits_on` | VIP rank requirements and max-bet caps are now IGNORED for everyone | Требования рангов VIP и лимиты максимальной ставки теперь ИГНОРИРУЮТСЯ для всех |
+| `msg.burmaldaholic.core.command.limits_on` | VIP rank requirements are now IGNORED for everyone · max bet %1$s | Требования рангов VIP теперь ИГНОРИРУЮТСЯ для всех · макс. ставка %1$s |
 | `msg.burmaldaholic.core.command.limits_off` | VIP rank requirements and max-bet caps are ENFORCED again | Требования рангов VIP и лимиты максимальной ставки снова ДЕЙСТВУЮТ |
-| `msg.burmaldaholic.core.command.limits_status_on` | VIP rank requirements and max-bet caps are being ignored | Требования рангов VIP и лимиты максимальной ставки игнорируются |
+| `msg.burmaldaholic.core.command.limits_status_on` | VIP rank requirements are ignored · max bet %1$s | Требования рангов VIP игнорируются · макс. ставка %1$s |
 | `msg.burmaldaholic.core.command.limits_status_off` | VIP rank requirements and max-bet caps are enforced | Требования рангов VIP и лимиты максимальной ставки действуют |
 | `msg.burmaldaholic.core.earned` | +%1$s (%2$s) | +%1$s (%2$s) |
 | `msg.burmaldaholic.core.source.trade` | Trade | Торговля |
@@ -4022,6 +4022,7 @@ CONFIG.md) use one template key; the code passes the member's display name as `%
 | `config.burmaldaholic.vip.contractBonus.gold` | Contract bonus: Gold and above | Бонус к заказам: Золото и выше |
 | `config.burmaldaholic.vip.announceNetherite` | Announce Netherite VIPs | Объявлять незеритовых ВИП |
 | `config.burmaldaholic.vip.ignoreRestrictions` | Ignore VIP restrictions | Игнорировать ограничения VIP |
+| `config.burmaldaholic.vip.ignoreRestrictionsMaxBet` | Max bet while restrictions are ignored | Макс. ставка при игнорировании ограничений |
 | `config.burmaldaholic.blackjack.enabled` | Blackjack | Блэкджек |
 | `config.burmaldaholic.blackjack.decks` | Decks in the shoe | Колод в шузе |
 | `config.burmaldaholic.blackjack.penetration` | Reshuffle point | Когда перемешивать |

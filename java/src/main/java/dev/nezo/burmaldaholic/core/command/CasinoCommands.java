@@ -172,16 +172,23 @@ public final class CasinoCommands {
 			result.issues().forEach(i -> source.sendFailure(issueMessage(i)));
 			return 0;
 		}
-		source.sendSuccess(() -> Component.translatable(enabled
-			? "msg.burmaldaholic.core.command.limits_on" : "msg.burmaldaholic.core.command.limits_off"), true);
+		if (enabled) {
+			source.sendSuccess(() -> Component.translatable("msg.burmaldaholic.core.command.limits_on",
+				Texts.number(CasinoConfig.vip().ignoreRestrictionsMaxBet)), true);
+		} else {
+			source.sendSuccess(() -> Component.translatable("msg.burmaldaholic.core.command.limits_off"), true);
+		}
 		return enabled ? 1 : 0;
 	}
 
 	private static int limitsStatus(CommandSourceStack source) {
-		boolean enabled = CasinoConfig.vip().ignoreRestrictions;
-		source.sendSuccess(() -> Component.translatable(enabled
-			? "msg.burmaldaholic.core.command.limits_status_on" : "msg.burmaldaholic.core.command.limits_status_off"), false);
-		return enabled ? 1 : 0;
+		if (CasinoConfig.vip().ignoreRestrictions) {
+			source.sendSuccess(() -> Component.translatable("msg.burmaldaholic.core.command.limits_status_on",
+				Texts.number(CasinoConfig.vip().ignoreRestrictionsMaxBet)), false);
+			return 1;
+		}
+		source.sendSuccess(() -> Component.translatable("msg.burmaldaholic.core.command.limits_status_off"), false);
+		return 0;
 	}
 
 	private static int balanceGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

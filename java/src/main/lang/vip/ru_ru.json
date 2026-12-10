@@ -87,5 +87,6 @@
 	"config.burmaldaholic.vip.contractBonus.gold": "Бонус к заказам: Золото и выше",
 	"config.burmaldaholic.vip.announceNetherite": "Объявлять незеритовых ВИП",
 	"config.burmaldaholic.vip.ignoreRestrictions": "Игнорировать ограничения VIP",
+	"config.burmaldaholic.vip.ignoreRestrictionsMaxBet": "Макс. ставка при игнорировании ограничений",
 	"subtitles.burmaldaholic.vip_tier_up": "Фанфары ВИП"
 }

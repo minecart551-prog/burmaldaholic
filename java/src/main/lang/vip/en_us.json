@@ -87,5 +87,6 @@
 	"config.burmaldaholic.vip.contractBonus.gold": "Contract bonus: Gold and above",
 	"config.burmaldaholic.vip.announceNetherite": "Announce Netherite VIPs",
 	"config.burmaldaholic.vip.ignoreRestrictions": "Ignore VIP restrictions",
+	"config.burmaldaholic.vip.ignoreRestrictionsMaxBet": "Max bet while restrictions are ignored",
 	"subtitles.burmaldaholic.vip_tier_up": "VIP fanfare"
 }

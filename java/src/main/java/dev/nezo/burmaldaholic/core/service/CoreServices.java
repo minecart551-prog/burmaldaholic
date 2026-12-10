@@ -25,7 +25,7 @@ public final class CoreServices {
 	private static ClaimProvider claims = ClaimProvider.NONE;
 	private static TablePresetProvider tablePresets = TablePresetProvider.NONE;
 
-	/** {@code vip.ignoreRestrictions}: max rank and a balance-sized cap, so every rank gate passes. */
+	/** {@code vip.ignoreRestrictions}: max rank and a configurable cap, so every rank gate passes. */
 	private static final VipTierProvider UNRESTRICTED = new VipTierProvider() {
 		@Override
 		public int tier(MinecraftServer server, UUID player) {
@@ -34,7 +34,7 @@ public final class CoreServices {
 
 		@Override
 		public long maxBet(MinecraftServer server, UUID player) {
-			return Math.max(1L, CasinoConfig.economy().maxBalance);
+			return Math.max(1L, CasinoConfig.vip().ignoreRestrictionsMaxBet);
 		}
 	};
 

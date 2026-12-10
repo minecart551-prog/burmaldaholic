@@ -61,10 +61,17 @@ public final class VipConfig implements Validatable {
 
 	/**
 	 * Bypass VIP restrictions for everyone on the server: every rank requirement passes and the tier max-bet
-	 * cap becomes the balance cap. Table/owner limits, high-roller minimums and daily purchase limits still
-	 * apply. Toggle with {@code /casino limits on|off} (admin) or {@code /casino config set vip.ignoreRestrictions}.
+	 * cap becomes {@link #ignoreRestrictionsMaxBet}. Table/owner limits, high-roller minimums and daily purchase
+	 * limits still apply. Toggle with {@code /casino limits on|off} (admin) or
+	 * {@code /casino config set vip.ignoreRestrictions}.
 	 */
 	public boolean ignoreRestrictions = false;
+
+	/**
+	 * Max bet used while {@link #ignoreRestrictions} is on (default: the Netherite tier max). The player's balance,
+	 * table/owner limits and the games' own fractions (e.g. wheel ½, plinko ⅕) still apply.
+	 */
+	@Range(min = 1, max = 1000000000.0) public long ignoreRestrictionsMaxBet = 50000L;
 
 	@Override
 	public void validate(Issues issues) {

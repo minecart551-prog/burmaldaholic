@@ -181,7 +181,8 @@ shell 300 (End, Gold, L4), totem of undying 750 (Gold, L1), elytra 5000 (End, Pl
 | `vip.contractBonus.silver` | double | 0.05 | 0.0–5.0 | |
 | `vip.contractBonus.gold` | double | 0.10 | 0.0–5.0 | Applies to Gold and above. |
 | `vip.announceNetherite` | bool | true | — | |
-| `vip.ignoreRestrictions` | bool | false | — | Admin/sandbox: everyone passes VIP rank requirements and the tier max-bet cap becomes the balance cap. Per-table/owner limits, high-roller minimums and daily purchase limits still apply. Toggle with `/casino limits on\|off`. |
+| `vip.ignoreRestrictions` | bool | false | — | Admin/sandbox: everyone passes VIP rank requirements and the tier max-bet cap becomes `vip.ignoreRestrictionsMaxBet`. Per-table/owner limits, high-roller minimums and daily purchase limits still apply. Toggle with `/casino limits on\|off`. |
+| `vip.ignoreRestrictionsMaxBet` | long | 50000 | 1–1000000000 | Max bet while `vip.ignoreRestrictions` is on. Games still apply their own fraction of it (wheel ½, plinko ⅕) and the player's balance. |
 | `vip.compRate.bronze` | double | 0.10 | 0.0–0.35 | Comp points as a fraction of the theoretical loss (GAME_DESIGN §12.1). Validated: `compRate + cashback ≤ 0.35` per tier (clamped). |
 | `vip.compRate.silver` | double | 0.12 | 0.0–0.35 | |
 | `vip.compRate.gold` | double | 0.15 | 0.0–0.35 | |
